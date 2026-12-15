@@ -1,0 +1,72 @@
+import { NextResponse } from "next/server";
+import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
+
+export async function GET(req: Request) {
+  const { searchParams } = new URL(req.url);
+  const clientId = searchParams.get("clientId");
+
+  if (!isSupabaseConfigured()) {
+    return NextResponse.json({ accounts: [], mode: "demo" });
+  }
+
+  const sb = getSupabaseAdmin();
+  let q = sb
+    .from("social_accounts")
+    .select("id, client_id, platform, account_id, account_name, is_active, token_expires_at, created_at")
+    .order("created_at", { ascending: false });
+
+  if (clientId) q = q.eq("client_id", clientId);
+
+  const { data, error } = await q;
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json({ accounts: data || [] });
+}
+
+export async function POST(req: Request) {
+  if (!isSupabaseConfigured()) {
+    return NextResponse.json({ error: "Supabase not configured" }, { status: 400 });
+  }
+  const body = await req.json();
+  const { client_id, platform, account_id, account_name, access_token } = body;
+
+  if (!client_id || !platform || !account_id || !access_token) {
+    return NextResponse.json(
+      { error: "client_id, platform, account_id, and access_token are required." },
+      { status: 400 }
+    );
+  }
+
+  const sb = getSupabaseAdmin();
+  const { data, error } = await sb
+    .from("social_accounts")
+    .upsert(
+      {
+        client_id,
+        platform,
+        account_id: String(account_id).trim(),
+        account_name: account_name ? String(account_name).trim() : String(account_id).trim(),
+        access_token: String(access_token).trim(),
+        is_active: true,
+      },
+      { onConflict: "client_id,platform,account_id" }
+    )
+    .select("id, client_id, platform, account_id, account_name, is_active, created_at")
+    .single();
+
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json({ account: data }, { status: 201 });
+}
+
+export async function DELETE(req: Request) {
+  if (!isSupabaseConfigured()) {
+    return NextResponse.json({ error: "Supabase not configured" }, { status: 400 });
+  }
+  const { searchParams } = new URL(req.url);
+  const id = searchParams.get("id");
+  if (!id) return NextResponse.json({ error: "id is required" }, { status: 400 });
+
+  const sb = getSupabaseAdmin();
+  const { error } = await sb.from("social_accounts").delete().eq("id", id);
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+  return NextResponse.json({ ok: true });
+}

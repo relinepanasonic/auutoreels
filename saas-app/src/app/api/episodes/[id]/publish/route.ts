@@ -1,0 +1,85 @@
+import { NextResponse } from "next/server";
+import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
+import { publishInstagramReel } from "@/lib/publishers";
+
+/**
+ * 1-click Publish Now for a `ready` episode (publishes immediately to connected platforms).
+ */
+export async function POST(
+  _req: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  if (!isSupabaseConfigured()) {
+    return NextResponse.json({ error: "Supabase not configured" }, { status: 400 });
+  }
+  const { id } = await context.params;
+  const sb = getSupabaseAdmin();
+
+  const { data: reel, error } = await sb
+    .from("reels_queue")
+    .select("*")
+    .eq("id", id)
+    .single();
+
+  if (error || !reel) {
+    return NextResponse.json({ error: "Episode not found." }, { status: 404 });
+  }
+  if (!reel.video_url) {
+    return NextResponse.json(
+      { error: "Render the MP4 first before publishing." },
+      { status: 400 }
+    );
+  }
+
+  const { data: accounts } = await sb
+    .from("social_accounts")
+    .select("*")
+    .eq("client_id", reel.client_id)
+    .eq("is_active", true);
+
+  if (!accounts || accounts.length === 0) {
+    return NextResponse.json(
+      { error: "No connected social accounts for this client. Add one in the Social & Auto-Publish tab." },
+      { status: 400 }
+    );
+  }
+
+  const postIds: Record<string, string> = {};
+  const errors: string[] = [];
+
+  for (const acc of accounts) {
+    if (acc.platform === "instagram") {
+      try {
+        const pub = await publishInstagramReel({
+          igUserId: acc.account_id,
+          accessToken: acc.access_token,
+          videoUrl: reel.video_url,
+          caption: reel.caption || reel.title,
+        });
+        postIds.instagram = pub.postId;
+      } catch (err) {
+        errors.push(`Instagram: ${err instanceof Error ? err.message : "publish error"}`);
+      }
+    } else {
+      errors.push(`${acc.platform}: OAuth auto-post connector coming next (token saved & ready).`);
+    }
+  }
+
+  if (Object.keys(postIds).length > 0) {
+    await sb
+      .from("reels_queue")
+      .update({
+        status: "published",
+        platform_post_ids: postIds,
+        published_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", reel.id);
+    return NextResponse.json({ ok: true, published: postIds, warnings: errors });
+  }
+
+  return NextResponse.json(
+    { error: errors.join(" | ") || "Publishing failed." },
+    { status: 500 }
+  );
+}
