@@ -1,0 +1,399 @@
+"""
+Automation Cartoon Reels — Universal Multi-Client Build CLI
+Usage:
+  python scripts/build_reel.py --client umkm-menuju-digital --episode ep02-bhinneka
+  python scripts/build_reel.py --client umkm-menuju-digital --episode ep02-bhinneka --audio-only
+"""
+import argparse
+import asyncio
+import json
+import math
+import os
+import shutil
+import struct
+import subprocess
+import wave
+import edge_tts
+
+WORKSPACE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def probe_duration(path: str) -> float:
+    probe = subprocess.run(
+        [
+            "ffprobe",
+            "-v", "error",
+            "-show_entries", "format=duration",
+            "-of", "default=noprint_wrappers=1:nokey=1",
+            path,
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return float(probe.stdout.strip())
+
+
+def write_silence_wav(path: str, duration: float):
+    subprocess.run(
+        [
+            "ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono",
+            "-t", f"{duration:.4f}", "-ar", "44100", "-ac", "1", path,
+        ],
+        check=True,
+        capture_output=True,
+    )
+
+
+def map_display_words(words: list) -> list:
+    """Map spoken Indonesian acronyms/numbers back to crisp visual caption tokens."""
+    out = []
+    skip_until = -1
+    for idx, w in enumerate(words):
+        if idx <= skip_until:
+            continue
+        low = w["word"].lower().strip(".,?!:")
+        if low == "ce" and idx + 2 < len(words) and words[idx + 1]["word"].lower() == "o" and words[idx + 2]["word"].lower().startswith("de"):
+            out.append({"word": "COD", "start": w["start"], "end": words[idx + 2]["end"]})
+            skip_until = idx + 2
+        elif low == "seribu" and idx + 5 < len(words) and words[idx + 5]["word"].lower().startswith("sembilan"):
+            out.append({"word": "1999", "start": w["start"], "end": words[idx + 5]["end"]})
+            skip_until = idx + 5
+        elif low == "dua" and idx > 0 and words[idx - 1]["word"].lower() in ("part", "episode"):
+            out.append({"word": "2", "start": w["start"], "end": w["end"]})
+        elif low == "tiga" and idx > 0 and words[idx - 1]["word"].lower() in ("part", "episode"):
+            out.append({"word": "3", "start": w["start"], "end": w["end"]})
+        else:
+            out.append(w)
+    return out
+
+
+async def generate_sentence_tts(tag: str, sent: dict, voice: str, default_rate: str, out_dir: str):
+    raw_mp3 = os.path.join(out_dir, f"{tag}_raw.mp3")
+    clean_wav = os.path.join(out_dir, f"{tag}_clean.wav")
+    rate = sent.get("rate") or default_rate
+
+    words = []
+    last_err = None
+    for attempt in range(4):
+        try:
+            words = []
+            communicate = edge_tts.Communicate(
+                sent["tts"],
+                voice,
+                rate=rate,
+                pitch="+0Hz",  # Pure natural neural waveform — zero metallic pitch shift
+                boundary="WordBoundary",
+            )
+            with open(raw_mp3, "wb") as f:
+                async for chunk in communicate.stream():
+                    if chunk["type"] == "audio":
+                        f.write(chunk["data"])
+                    elif chunk["type"] == "WordBoundary":
+                        start_sec = chunk["offset"] / 10_000_000.0
+                        dur_sec = chunk["duration"] / 10_000_000.0
+                        words.append({
+                            "word": chunk["text"],
+                            "start": round(start_sec, 4),
+                            "end": round(start_sec + dur_sec, 4),
+                        })
+            last_err = None
+            break
+        except Exception as e:
+            last_err = e
+            print(f"  Retry {attempt + 1}/4 for {tag} ({e})...")
+            await asyncio.sleep(1.5)
+    if last_err is not None:
+        raise last_err
+
+    raw_dur = probe_duration(raw_mp3)
+    fade_start = max(0.05, raw_dur - 0.04)
+    subprocess.run(
+        [
+            "ffmpeg", "-y", "-i", raw_mp3,
+            "-af", f"afade=t=in:st=0:d=0.012,afade=t=out:st={fade_start:.4f}:d=0.04",
+            "-ar", "44100", "-ac", "1", clean_wav,
+        ],
+        check=True,
+        capture_output=True,
+    )
+    os.remove(raw_mp3)
+    return clean_wav, raw_dur, map_display_words(words)
+
+
+def generate_bgm_and_copy_sfx(out_dir: str, total_duration: float, bpm: float):
+    """Generate clean rhythmic documentary BGM + reuse/copy standard SFX library."""
+    sample_rate = 16000
+    bgm_wav = os.path.join(out_dir, "bgm_raw.wav")
+    bgm_mp3 = os.path.join(out_dir, "bgm.mp3")
+    n_samples = int((total_duration + 1.5) * sample_rate)
+
+    step_sec = 60.0 / bpm / 2.0
+    bass_roots = (146.83, 116.54, 174.61, 130.81)
+    arps = (
+        (293.66, 349.23, 440.00, 523.25, 440.00, 349.23, 329.63, 440.00),
+        (233.08, 293.66, 349.23, 440.00, 349.23, 293.66, 349.23, 440.00),
+        (261.63, 349.23, 440.00, 523.25, 440.00, 349.23, 392.00, 440.00),
+        (261.63, 329.63, 392.00, 523.25, 440.00, 329.63, 293.66, 329.63),
+    )
+
+    two_pi = 2.0 * math.pi
+    sin = math.sin
+    exp = math.exp
+
+    buf = bytearray(n_samples * 2)
+    for i in range(n_samples):
+        t = i / sample_rate
+        step_idx = int(t / step_sec)
+        local_t = t - step_idx * step_sec
+        bar_idx = (step_idx // 8) % 4
+        note_idx = step_idx % 8
+
+        arp_freq = arps[bar_idx][note_idx]
+        arp_env = exp(-local_t * 11.0)
+        arp_val = (sin(two_pi * arp_freq * t) + 0.35 * sin(two_pi * arp_freq * 2.0 * t)) * arp_env * 0.22
+
+        bass_freq = bass_roots[bar_idx]
+        bass_t = t - (step_idx // 4) * (step_sec * 4.0)
+        bass_env = exp(-bass_t * 3.2)
+        bass_val = sin(two_pi * bass_freq * t) * bass_env * 0.24
+
+        tick_val = 0.0
+        if note_idx % 2 == 0:
+            tick_env = exp(-local_t * 48.0)
+            tick_val = sin(two_pi * 1800.0 * t) * tick_env * 0.08
+
+        fade = 1.0
+        if t < 0.8:
+            fade = t / 0.8
+        elif t > total_duration - 1.0:
+            fade = max(0.0, (total_duration - t) / 1.0)
+
+        sample = max(-0.95, min(0.95, (arp_val + bass_val + tick_val) * fade))
+        struct.pack_into("<h", buf, i * 2, int(sample * 32767))
+
+    with wave.open(bgm_wav, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(sample_rate)
+        wf.writeframes(buf)
+
+    subprocess.run(
+        ["ffmpeg", "-y", "-i", bgm_wav, "-ar", "44100", "-ac", "1", "-b:a", "128k", bgm_mp3],
+        check=True,
+        capture_output=True,
+    )
+    os.remove(bgm_wav)
+
+    # Copy shared SFX library
+    src_sfx = os.path.join(WORKSPACE, "public", "ep01", "sfx")
+    dst_sfx = os.path.join(out_dir, "sfx")
+    os.makedirs(dst_sfx, exist_ok=True)
+    if os.path.isdir(src_sfx):
+        for fname in os.listdir(src_sfx):
+            if fname.endswith(".mp3"):
+                shutil.copy2(os.path.join(src_sfx, fname), os.path.join(dst_sfx, fname))
+
+
+async def build_audio_and_manifest(brand: dict, episode: dict) -> tuple[dict, str]:
+    client_id = brand["clientId"]
+    ep_id = episode["episodeId"]
+    audio_rel_dir = f"clients/{client_id}/{ep_id}"
+    audio_dir = os.path.join(WORKSPACE, "public", "clients", client_id, ep_id)
+    os.makedirs(audio_dir, exist_ok=True)
+
+    voice = brand["audio"]["voice"]
+    default_rate = brand["audio"]["defaultRate"]
+    fps = episode.get("fps", 30)
+
+    concat_list = []
+    temp_files = []
+    timeline_beats = []
+    all_words = []
+    cursor = 0.0
+
+    # 0.18s clean opening lead-in
+    open_sil = os.path.join(audio_dir, "sil_open.wav")
+    write_silence_wav(open_sil, 0.18)
+    concat_list.append(open_sil)
+    temp_files.append(open_sil)
+    cursor += 0.18
+
+    print(f"[1/3] Generating single-pass +0Hz TTS for {client_id}/{ep_id}...")
+    for b_idx, beat in enumerate(episode["beats"], start=1):
+        beat_start = round(cursor, 4)
+        hl_set = {h.lower() for h in beat.get("highlights", [])}
+
+        for s_idx, sent in enumerate(beat["sentences"], start=1):
+            tag = f"b{b_idx}_s{s_idx}"
+            wav_path, dur, words = await generate_sentence_tts(tag, sent, voice, default_rate, audio_dir)
+            await asyncio.sleep(0.45)
+
+            for w in words:
+                clean_tok = w["word"].strip(".,?!:;\"'()").lower()
+                all_words.append({
+                    "word": w["word"],
+                    "start": round(cursor + w["start"], 4),
+                    "end": round(cursor + w["end"], 4),
+                    "highlight": clean_tok in hl_set,
+                })
+
+            concat_list.append(wav_path)
+            temp_files.append(wav_path)
+            cursor += dur
+
+            pause = float(sent.get("pause", 0.09))
+            if pause > 0:
+                sil_path = os.path.join(audio_dir, f"sil_{tag}.wav")
+                write_silence_wav(sil_path, pause)
+                concat_list.append(sil_path)
+                temp_files.append(sil_path)
+                cursor += pause
+
+        timeline_beats.append({
+            "id": beat["id"],
+            "label": beat["label"],
+            "start": beat_start,
+            "end": round(cursor, 4),
+            "sfx": beat.get("sfx"),
+        })
+
+    list_txt = os.path.join(audio_dir, "concat.txt")
+    with open(list_txt, "w", encoding="utf-8") as f:
+        for p in concat_list:
+            f.write(f"file '{p.replace(chr(92), '/')}'\n")
+    temp_files.append(list_txt)
+
+    raw_vo_wav = os.path.join(audio_dir, "voiceover_raw.wav")
+    temp_files.append(raw_vo_wav)
+    subprocess.run(
+        ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", list_txt, "-c", "copy", raw_vo_wav],
+        check=True,
+        capture_output=True,
+    )
+
+    # Pure warm Shure SM7B podcast mastering chain (no aecho comb-filter, no atempo distortion)
+    voiceover_mp3 = os.path.join(audio_dir, "voiceover.mp3")
+    vocal_chain = (
+        "highpass=f=80,"
+        "equalizer=f=160:t=q:w=1.1:g=2.8,"
+        "equalizer=f=450:t=q:w=1.4:g=-2.0,"
+        "equalizer=f=3000:t=q:w=1.2:g=1.8,"
+        "equalizer=f=7200:t=q:w=1.6:g=-3.5,"
+        "lowpass=f=13500,"
+        "acompressor=threshold=-18dB:ratio=2.4:attack=15:release=160:makeup=2,"
+        "loudnorm=I=-15:TP=-1.5:LRA=8"
+    )
+    subprocess.run(
+        [
+            "ffmpeg", "-y", "-i", raw_vo_wav,
+            "-af", vocal_chain,
+            "-ar", "44100", "-ac", "1", "-b:a", "192k", voiceover_mp3,
+        ],
+        check=True,
+        capture_output=True,
+    )
+
+    total_duration = round(probe_duration(voiceover_mp3), 3)
+    timeline_beats[-1]["end"] = total_duration
+
+    for p in temp_files:
+        if os.path.exists(p):
+            os.remove(p)
+
+    generate_bgm_and_copy_sfx(audio_dir, total_duration, float(brand["audio"].get("bgmBpm", 122)))
+
+    # 2-3 word caption chunks
+    chunks = []
+    buf = []
+    for idx, w in enumerate(all_words):
+        buf.append(w)
+        ends_sentence = any(w["word"].endswith(ch) for ch in [".", "?", "!", ",", ":"])
+        next_gap = (all_words[idx + 1]["start"] - w["end"]) if idx + 1 < len(all_words) else 1.0
+        if len(buf) >= 3 or ends_sentence or next_gap > 0.25:
+            chunks.append({"start": buf[0]["start"], "end": buf[-1]["end"], "words": buf})
+            buf = []
+    if buf:
+        chunks.append({"start": buf[0]["start"], "end": buf[-1]["end"], "words": buf})
+
+    manifest = {
+        "episodeId": ep_id,
+        "clientId": client_id,
+        "fps": fps,
+        "durationSeconds": total_duration,
+        "durationFrames": int(math.ceil(total_duration * fps)),
+        "audioDir": audio_rel_dir,
+        "beats": timeline_beats,
+        "captionChunks": chunks,
+    }
+
+    out_dir = os.path.join(WORKSPACE, "output", client_id, ep_id)
+    os.makedirs(out_dir, exist_ok=True)
+    props_path = os.path.join(out_dir, "render_props.json")
+    with open(props_path, "w", encoding="utf-8") as f:
+        json.dump({"brand": brand, "episode": episode, "manifest": manifest}, f, ensure_ascii=False, indent=2)
+
+    print(f"  Audio ready: {total_duration}s ({manifest['durationFrames']} frames, {len(all_words)} words)")
+    return manifest, props_path
+
+
+def render_video(client_id: str, ep_id: str, props_path: str):
+    out_dir = os.path.join(WORKSPACE, "output", client_id, ep_id)
+    tmp_dir = os.path.join(out_dir, "_tmp")
+    os.makedirs(tmp_dir, exist_ok=True)
+    tmp_720p = os.path.join(tmp_dir, f"{ep_id}_720p.mp4")
+    final_mp4 = os.path.join(out_dir, f"{ep_id}.mp4")
+
+    print(f"[2/3] Rendering 720p fast pass in Remotion ({client_id}/{ep_id})...")
+    npx_bin = "npx.cmd" if os.name == "nt" else "npx"
+    subprocess.run(
+        [
+            npx_bin, "remotion", "render", "src/index.ts", "UniversalReel", tmp_720p,
+            f"--props={props_path}",
+            "--scale=0.6667",
+            "--gl=angle",
+            "--concurrency=8",
+            "--jpeg-quality=88",
+            "--x264-preset=veryfast",
+            "--crf=18",
+        ],
+        cwd=WORKSPACE,
+        check=True,
+    )
+
+    print(f"[3/3] Upscaling to 1080x1920 -> {final_mp4}...")
+    subprocess.run(
+        [
+            "ffmpeg", "-y", "-i", tmp_720p,
+            "-vf", "scale=1080:1920:flags=bicubic",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "19",
+            "-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart",
+            final_mp4,
+        ],
+        check=True,
+    )
+    print(f"SUCCESS: {final_mp4}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Automation Cartoon Reels — Universal Multi-Client Builder")
+    parser.add_argument("--client", required=True, help="Client ID folder under clients/")
+    parser.add_argument("--episode", required=True, help="Episode ID JSON under clients/<client>/episodes/")
+    parser.add_argument("--audio-only", action="store_true", help="Generate audio + render_props.json only")
+    args = parser.parse_args()
+
+    brand_path = os.path.join(WORKSPACE, "clients", args.client, "brand.json")
+    ep_path = os.path.join(WORKSPACE, "clients", args.client, "episodes", f"{args.episode}.json")
+
+    with open(brand_path, "r", encoding="utf-8") as f:
+        brand = json.load(f)
+    with open(ep_path, "r", encoding="utf-8") as f:
+        episode = json.load(f)
+
+    _, props_path = asyncio.run(build_audio_and_manifest(brand, episode))
+    if not args.audio_only:
+        render_video(args.client, args.episode, props_path)
+
+
+if __name__ == "__main__":
+    main()

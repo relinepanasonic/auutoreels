@@ -1,0 +1,94 @@
+import { NextResponse } from "next/server";
+import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
+import { generateEpisodeWithClaude } from "@/lib/script-generator";
+
+export async function POST(req: Request) {
+  if (!isSupabaseConfigured()) {
+    return NextResponse.json(
+      { error: "Configure Supabase & ANTHROPIC_API_KEY in .env.local first." },
+      { status: 400 }
+    );
+  }
+
+  const body = await req.json();
+  const { clientId, pillar, topic, episodeId } = body;
+  if (!clientId || !pillar || !topic) {
+    return NextResponse.json(
+      { error: "clientId, pillar, and topic are required." },
+      { status: 400 }
+    );
+  }
+
+  const sb = getSupabaseAdmin();
+  const { data: client, error: cErr } = await sb
+    .from("clients")
+    .select("*")
+    .eq("id", clientId)
+    .single();
+
+  if (cErr || !client) {
+    return NextResponse.json({ error: "Client not found." }, { status: 404 });
+  }
+
+  // Pull top-performing past Reels for this client to close the analytics loop!
+  const { data: topMetrics } = await sb
+    .from("reels_metrics")
+    .select("views, shares, saves, avg_watch_seconds, reels_queue(title, hook_text, pillar)")
+    .eq("client_id", clientId)
+    .order("views", { ascending: false })
+    .limit(5);
+
+  const analyticsContext =
+    topMetrics && topMetrics.length > 0
+      ? topMetrics
+          .map((m: Record<string, unknown>, i: number) => {
+            const rq = m.reels_queue as Record<string, string> | null;
+            return `#${i + 1} [${rq?.pillar || ""}] "${rq?.hook_text || rq?.title}" -> ${m.views} views, ${m.shares} shares, ${m.saves} saves, avg watch ${m.avg_watch_seconds ?? "?"}s`;
+          })
+          .join("\n")
+      : undefined;
+
+  const epSlug =
+    episodeId ||
+    `ep-${Date.now().toString().slice(-6)}-${String(topic)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .slice(0, 24)}`;
+
+  try {
+    const generated = await generateEpisodeWithClaude({
+      clientSlug: client.client_slug,
+      clientName: client.name,
+      handle: client.handle,
+      niche: client.niche,
+      pillar,
+      topic,
+      episodeId: epSlug,
+      analyticsContext,
+    });
+
+    const { data: saved, error: insErr } = await sb
+      .from("reels_queue")
+      .insert({
+        client_id: client.id,
+        episode_id: epSlug,
+        pillar,
+        title: generated.title || topic,
+        hook_text: generated.hookText || topic,
+        caption: generated.socialCaption || "",
+        episode_json: generated,
+        status: "draft",
+      })
+      .select()
+      .single();
+
+    if (insErr) {
+      return NextResponse.json({ error: insErr.message }, { status: 500 });
+    }
+
+    return NextResponse.json({ episode: saved }, { status: 201 });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "Script generation failed";
+    return NextResponse.json({ error: msg }, { status: 500 });
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "umkm-menuju-digital",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Automated Reels, Shorts, and TikTok pipeline for UMKMmenujuDigital",
+  "scripts": {
+    "studio": "remotion studio",
+    "render:ep01": "remotion render src/index.ts Ep01Kaskus output/ep01-kaskus/ep01-kaskus.mp4 --gl=angle --concurrency=8 --jpeg-quality=85 --x264-preset=veryfast --crf=20",
+    "render:ep01:thumb": "remotion still src/index.ts Ep01KaskusThumb output/ep01-kaskus/ep01-thumbnail.png"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.286",
+    "@remotion/google-fonts": "4.0.286",
+    "@remotion/media-utils": "4.0.286",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "remotion": "4.0.286"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "typescript": "^5.7.3"
+  }
+}

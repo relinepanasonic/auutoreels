@@ -1,0 +1,221 @@
+{
+  "episodeId": "ep02-bhinneka",
+  "clientId": "umkm-menuju-digital",
+  "pillar": "ARSIP DIGITAL",
+  "title": "Bhinneka.com (1999): Toko Online Pertama di Indonesia (Ep 02)",
+  "fps": 30,
+  "beats": [
+    {
+      "id": "beat1_hook",
+      "label": "ARSIP DIGITAL • EP 02",
+      "highlights": ["Tokopedia", "Shopee", "pertama", "Indonesia", "1999", "Bhinneka"],
+      "sentences": [
+        {
+          "tts": "Banyak yang mengira Tokopedia adalah toko online pertama di Indonesia. Padahal, sepuluh tahun sebelum Tokopedia berdiri, sudah ada toko online asli Indonesia.",
+          "display": "Banyak yang mengira Tokopedia adalah toko online pertama di Indonesia. Padahal, 10 tahun sebelum Tokopedia berdiri, sudah ada toko online asli Indonesia.",
+          "pause": 0.08
+        },
+        {
+          "tts": "Siapa pelopornya, dan kok bisa lahir di tengah krisis moneter seribu sembilan ratus sembilan puluh sembilan.",
+          "display": "Siapa pelopornya, dan kok bisa lahir di tengah krisis moneter 1999?",
+          "pause": 0.12
+        }
+      ],
+      "scenes": [
+        {
+          "type": "question",
+          "tone": "gold",
+          "eyebrow": "BANYAK YANG SALAH TEBAK",
+          "headline": "BUKAN TOKOPEDIA, BUKAN SHOPEE...",
+          "highlight": "SIAPA TOKO ONLINE PERTAMA?",
+          "subline": "Lahir 10 tahun lebih awal dari Tokopedia!"
+        },
+        {
+          "type": "strike_list",
+          "tone": "danger",
+          "headline": "TAHUN 1999 DI INDONESIA:",
+          "items": [
+            { "icon": "📉", "title": "PASCA KRISIS MONETER", "subtitle": "Banyak bisnis fisik tutup & daya beli turun" },
+            { "icon": "🐌", "title": "INTERNET DIAL-UP", "subtitle": "Koneksi masih bunyi kresek lewat telepon rumah" },
+            { "icon": "💳", "title": "BELUM ADA E-WALLET", "subtitle": "Transfer masih lewat ATM & datang ke bank" }
+          ]
+        },
+        {
+          "type": "question",
+          "tone": "primary",
+          "eyebrow": "ARSIP DIGITAL • 1999",
+          "headline": "KOK BISA TOKO ONLINE LAHIR",
+          "highlight": "DI TENGAH KRISIS MONETER?",
+          "subline": "Ini kisah keberanian pionir e-commerce Indonesia..."
+        }
+      ]
+    },
+    {
+      "id": "beat2_origin",
+      "label": "ARSIP DIGITAL • BHINNEKA 1999",
+      "sfx": "whoosh",
+      "highlights": ["Bhinneka", "1999", "Hendrik", "Tio", "komputer", "krisis"],
+      "sentences": [
+        {
+          "tts": "Kenalkan, Bhinneka dot com. Didirikan oleh Hendrik Tio di Jakarta pada tahun seribu sembilan ratus sembilan puluh sembilan.",
+          "display": "Kenalkan, Bhinneka.com. Didirikan oleh Hendrik Tio di Jakarta pada tahun 1999.",
+          "pause": 0.08
+        },
+        {
+          "tts": "Awalnya mereka hanya toko komputer dan percetakan biasa. Tapi saat krisis sembilan delapan menghantam, penjualan fisik anjlok drastis.",
+          "display": "Awalnya mereka hanya toko komputer & percetakan biasa. Tapi saat krisis 98 menghantam, penjualan fisik anjlok drastis.",
+          "pause": 0.10
+        }
+      ],
+      "scenes": [
+        {
+          "type": "kinetic_reveal",
+          "tone": "gold",
+          "eyebrow": "PIONIR E-COMMERCE INDONESIA",
+          "headline": "BHINNEKA",
+          "highlight": "TOKO ONLINE PERTAMA (1999)",
+          "badge": "📍 Didirikan Hendrik Tio • Jakarta"
+        },
+        {
+          "type": "icon_cards",
+          "tone": "info",
+          "headline": "BERAWAL DARI TOKO FISIK",
+          "items": [
+            { "icon": "🖥️", "title": "TOKO KOMPUTER", "subtitle": "Jual perangkat IT & aksesoris kantor" },
+            { "icon": "🖨️", "title": "PERCETAKAN DIGITAL", "subtitle": "Layanan cetak untuk bisnis & korporat" },
+            { "icon": "⚠️", "title": "TERHANTAM KRISIS 98", "subtitle": "Toko sepi, biaya operasional mencekik" }
+          ]
+        },
+        {
+          "type": "metric_gauge",
+          "tone": "danger",
+          "eyebrow": "DAMPAK KRISIS MONETER 1998",
+          "fromValue": 90,
+          "toValue": 20,
+          "suffix": "%",
+          "headline": "PENJUALAN TOKO FISIK ANJLOK",
+          "showBar": true
+        }
+      ]
+    },
+    {
+      "id": "beat3_pivot",
+      "label": "ARSIP DIGITAL • NEKAT GO ONLINE",
+      "sfx": "pop",
+      "highlights": ["katalog", "online", "website", "keranjang", "pertama"],
+      "sentences": [
+        {
+          "tts": "Bukannya menyerah, mereka nekat bikin website katalog online. Saat internet Indonesia baru dipakai kurang dari satu persen penduduk.",
+          "display": "Bukannya menyerah, mereka nekat bikin website katalog online. Saat internet Indonesia baru dipakai kurang dari 1% penduduk.",
+          "pause": 0.08
+        },
+        {
+          "tts": "Di sini orang mulai bisa lihat harga transparan, pilih barang lewat website, lalu bayar transfer atau Ce O De lewat kurir mereka sendiri.",
+          "display": "Di sini orang mulai bisa lihat harga transparan, pilih barang lewat website, lalu bayar transfer atau COD lewat kurir mereka sendiri.",
+          "pause": 0.12
+        }
+      ],
+      "scenes": [
+        {
+          "type": "metric_gauge",
+          "tone": "info",
+          "eyebrow": "PENGGUNA INTERNET INDONESIA 1999",
+          "fromValue": 0,
+          "toValue": 1,
+          "suffix": "%",
+          "headline": "KURANG DARI 1% PENDUDUK!",
+          "showBar": true
+        },
+        {
+          "type": "flow_circuit",
+          "tone": "primary",
+          "headline": "SISTEM BELANJA BHINNEKA",
+          "subline": "Katalog transparan pertama berbasis website",
+          "nodes": ["WEBSITE", "ORDER & BAYAR", "KURIR"],
+          "centerSub": "TRANSFER / COD"
+        },
+        {
+          "type": "alert_stamp",
+          "tone": "primary",
+          "emoji": "✅",
+          "headline": "HARGA TRANSPARAN!",
+          "subline": "Pembeli tak perlu lagi tawar-menawar ke Mangga Dua"
+        }
+      ]
+    },
+    {
+      "id": "beat4_lesson",
+      "label": "ARSIP DIGITAL • PELAJARAN UMKM",
+      "sfx": "cash_chime",
+      "highlights": ["B2B", "bertahan", "UMKM", "krisis", "digital"],
+      "sentences": [
+        {
+          "tts": "Strategi mereka fokus ke pelanggan bisnis dan korporat bikin Bhinneka bertahan lebih dari dua puluh lima tahun, jauh lebih lama dari banyak startup bakar uang.",
+          "display": "Strategi mereka fokus ke pelanggan bisnis & korporat bikin Bhinneka bertahan lebih dari 25 tahun, jauh lebih lama dari banyak startup bakar uang.",
+          "pause": 0.10
+        },
+        {
+          "tts": "Pelajarannya buat UMKM hari ini, krisis bukan akhir bisnis, tapi sinyal paling keras untuk pindah ke digital.",
+          "display": "Pelajarannya buat UMKM hari ini: krisis bukan akhir bisnis, tapi sinyal paling keras untuk pindah ke digital.",
+          "pause": 0.12
+        }
+      ],
+      "scenes": [
+        {
+          "type": "metric_gauge",
+          "tone": "gold",
+          "eyebrow": "BERTAHAN MELINTASI ZAMAN",
+          "fromValue": 1,
+          "toValue": 25,
+          "suffix": "+ THN",
+          "headline": "LEBIH AWET DARI STARTUP BAKAR UANG"
+        },
+        {
+          "type": "slang_pair",
+          "tone": "primary",
+          "eyebrow": "KUNCI SURVIVAL BHINNEKA",
+          "items": [
+            { "title": "FOKUS B2B & KORPORAT", "subtitle": "Margin sehat, pelanggan loyal & repeat order" },
+            { "title": "KRISIS = SINYAL DIGITAL", "subtitle": "Yang cepat adaptasi, dialah yang bertahan" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "beat5_outro",
+      "label": "ARSIP DIGITAL • NEXT EPISODE",
+      "sfx": "cash_chime",
+      "highlights": ["Tokopedia", "Bukalapak", "Episode", "Arsip", "Digital"],
+      "sentences": [
+        {
+          "tts": "Setelah Kaskus dan Bhinneka membuka jalan, bagaimana Tokopedia dan Bukalapak lahir di tahun dua ribu sembilan.",
+          "display": "Setelah Kaskus & Bhinneka membuka jalan, bagaimana Tokopedia & Bukalapak lahir di tahun 2009?",
+          "pause": 0.08
+        },
+        {
+          "tts": "Lanjut Episode tiga di Arsip Digital, follow UMKM Menuju Digital.",
+          "display": "Lanjut Episode 3 di Arsip Digital, follow UMKM Menuju Digital!",
+          "pause": 0.25
+        }
+      ],
+      "scenes": [
+        {
+          "type": "question",
+          "startFrac": 0.0,
+          "tone": "primary",
+          "eyebrow": "BABAK SELANJUTNYA • 2009",
+          "headline": "BAGAIMANA TOKOPEDIA & BUKALAPAK",
+          "highlight": "MENGUBAH E-COMMERCE INDONESIA?",
+          "subline": "Dari warnet ke raksasa marketplace..."
+        },
+        {
+          "type": "prof_outro",
+          "startFrac": 0.56,
+          "tone": "gold",
+          "eyebrow": "Lanjut Episode 03 di Arsip Digital!",
+          "ctaText": "LANJUT EP 03 • FOLLOW @UMKMMENUJUDIGITAL"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "clientId": "sample-client",
+  "name": "Sample Client Brand",
+  "handle": "@SampleClient",
+  "watermarkText": "SAMPLECLIENT",
+  "colors": {
+    "bgDark": "#070C14",
+    "primary": "#10B981",
+    "primaryLight": "#34D399",
+    "gold": "#F5B82E",
+    "goldLight": "#FDE047",
+    "accent": "#F97316",
+    "danger": "#EF4444",
+    "info": "#38BDF8"
+  },
+  "hostVideo": "",
+  "audio": {
+    "ttsProvider": "edge",
+    "voice": "id-ID-ArdiNeural",
+    "defaultRate": "+12%",
+    "bgmBpm": 122,
+    "bgmVolume": 0.24
+  },
+  "defaultCta": "FOLLOW @SAMPLECLIENT"
+}

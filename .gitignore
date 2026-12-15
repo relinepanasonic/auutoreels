@@ -1,0 +1,25 @@
+# Dependencies
+node_modules/
+saas-app/node_modules/
+saas-app/.next/
+saas-app/.vercel/
+
+# Local Secrets (NEVER commit!)
+.env
+.env.local
+.env*.local
+saas-app/.env
+saas-app/.env.local
+saas-app/.env*.local
+
+# Rendered Video Outputs & Temp Files (keep public/3d/host_medium.mp4 & public/ep01/sfx/)
+output/
+public/clients/
+public/ep01/voiceover.mp3
+public/ep01/bgm.mp3
+public/ep01/*.wav
+public/ep01/*.jpg
+blender/*.blend1
+*.log
+*.tsbuildinfo
+.DS_Store

@@ -1,0 +1,2116 @@
+{
+  "episodeId": "ep01-kaskus",
+  "seriesTitle": "ARSIP DIGITAL",
+  "title": "Dari Forum Kaskus ke E-Commerce Indonesia (Ep 01)",
+  "fps": 30,
+  "durationSeconds": 106.51,
+  "durationFrames": 3196,
+  "beats": [
+    {
+      "id": "beat1_hook",
+      "label": "ARSIP DIGITAL • EP 01",
+      "scene": "scene1_hook.png",
+      "callout": "TANPA APLIKASI • TANPA KERANJANG",
+      "calloutColor": "teal",
+      "start": 0.18,
+      "end": 12.62,
+      "text": "Sebelum ada Shopee dan Tokopedia, orang Indonesia belanja online tanpa aplikasi, tanpa keranjang, bahkan tanpa sistem pembayaran. Kok bisa, forum anak kuliahan berubah jadi cikal bakal e-commerce Indonesia?",
+      "sentences": [
+        {
+          "start": 0.18,
+          "end": 7.74
+        },
+        {
+          "start": 7.82,
+          "end": 12.5
+        }
+      ]
+    },
+    {
+      "id": "beat2_seattle",
+      "label": "ARSIP DIGITAL • SEATTLE 1999",
+      "scene": "scene2_seattle.png",
+      "callout": "KASAK-KUSUK (KASKUS)",
+      "calloutColor": "gold",
+      "start": 12.62,
+      "end": 31.61,
+      "text": "Semua bermula di Seattle, tahun 1999. Tiga mahasiswa Indonesia, Andrew Darwis, Ronald Stephanus, dan Budi Dharmawan, bikin forum Kaskus, singkatan Kasak-Kusuk, biar anak rantau tetap terhubung. Tapi kalau awalnya cuma forum ngobrol, kenapa tiba-tiba berubah jadi pasar raksasa?",
+      "sentences": [
+        {
+          "start": 12.62,
+          "end": 16.988
+        },
+        {
+          "start": 17.058,
+          "end": 26.634
+        },
+        {
+          "start": 26.714,
+          "end": 31.49
+        }
+      ]
+    },
+    {
+      "id": "beat3_fjb",
+      "label": "ARSIP DIGITAL • FJB KASKUS",
+      "scene": "scene3_fjb.png",
+      "callout": "PERTAMAX • SUNDUL GAN • NO AFGAN",
+      "calloutColor": "orange",
+      "start": 31.61,
+      "end": 53.812,
+      "text": "Karena lahirnya FJB, Forum Jual Beli. Di sini orang bebas jualan apa aja, dari HP bekas, baju, sampai mobil. Budaya belanja online Indonesia pun lahir lewat istilah ikonik: Pertamax, Sundul Gan, Cendol, sampai No Afgan! Masalahnya, forum bebas itu rawan penipuan. Gimana orang berani transfer uang ke orang asing?",
+      "sentences": [
+        {
+          "start": 31.61,
+          "end": 40.13
+        },
+        {
+          "start": 40.21,
+          "end": 47.434
+        },
+        {
+          "start": 47.524,
+          "end": 53.692
+        }
+      ]
+    },
+    {
+      "id": "beat4_rekber",
+      "label": "ARSIP DIGITAL • COD & REKBER",
+      "scene": "scene4_rekber.png",
+      "callout": "COD & REKBER (REKENING BERSAMA)",
+      "calloutColor": "emerald",
+      "start": 53.812,
+      "end": 75.354,
+      "text": "Dari rasa takut itulah lahir dua jurus legendaris netizen Indonesia. Pertama, COD, alias Cash on Delivery, ketemuan langsung di mal atau parkiran. Kedua, Rekber, Rekening Bersama, pihak ketiga terpercaya yang menahan uang pembeli sampai barang tiba. Kalau FJB dan Rekber sekuat itu, kenapa sekarang hampir nggak ada yang belanja di Kaskus?",
+      "sentences": [
+        {
+          "start": 53.812,
+          "end": 57.94
+        },
+        {
+          "start": 58.01,
+          "end": 63.578
+        },
+        {
+          "start": 63.648,
+          "end": 69.984
+        },
+        {
+          "start": 70.074,
+          "end": 75.234
+        }
+      ]
+    },
+    {
+      "id": "beat5_decline",
+      "label": "ARSIP DIGITAL • TITIK BALIK",
+      "scene": "scene5_decline.png",
+      "callout": "MANUAL • KEPERCAYAAN GOYAH",
+      "calloutColor": "red",
+      "start": 75.354,
+      "end": 89.642,
+      "text": "Karena semuanya masih serba manual. Mau beli harus balas thread, chat satu-satu, dan cek transfer manual. Puncaknya, saat layanan Rekber terbesar bermasalah, kepercayaan pembeli langsung runtuh, tepat ketika era smartphone mulai meledak.",
+      "sentences": [
+        {
+          "start": 75.354,
+          "end": 82.266
+        },
+        {
+          "start": 82.346,
+          "end": 89.522
+        }
+      ]
+    },
+    {
+      "id": "beat6_bridge",
+      "label": "ARSIP DIGITAL • NEXT EPISODE",
+      "scene": "scene6_bridge.png",
+      "callout": "LANJUT EP 02: TOKO ONLINE PERTAMA",
+      "calloutColor": "emerald",
+      "start": 89.642,
+      "end": 106.51,
+      "text": "Dari keterbatasan inilah lahir gelombang toko online dan marketplace otomatis di Indonesia, yang akhirnya membuka jalan bagi jutaan UMKM. Tapi sebelum Tokopedia dan Shopee lahir, siapa toko online pertama di Indonesia? Lanjut Episode 2 di Arsip Digital, follow UMKM Menuju Digital!",
+      "sentences": [
+        {
+          "start": 89.642,
+          "end": 96.89
+        },
+        {
+          "start": 96.97,
+          "end": 106.21
+        }
+      ]
+    }
+  ],
+  "captionChunks": [
+    {
+      "start": 0.2858,
+      "end": 1.0447,
+      "words": [
+        {
+          "word": "Sebelum",
+          "start": 0.2858,
+          "end": 0.5871,
+          "highlight": false
+        },
+        {
+          "word": "ada",
+          "start": 0.5871,
+          "end": 0.7434,
+          "highlight": false
+        },
+        {
+          "word": "Shopee",
+          "start": 0.7434,
+          "end": 1.0447,
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "start": 1.0448,
+      "end": 2.3394,
+      "words": [
+        {
+          "word": "dan",
+          "start": 1.0448,
+          "end": 1.1898,
+          "highlight": false
+        },
+        {
+          "word": "Tokopedia",
+          "start": 1.1898,
+          "end": 1.9041,
+          "highlight": true
+        },
+        {
+          "word": "orang",
+          "start": 2.1496,
+          "end": 2.3394,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 2.3394,
+      "end": 3.2992,
+      "words": [
+        {
+          "word": "Indonesia",
+          "start": 2.3394,
+          "end": 2.7077,
+          "highlight": false
+        },
+        {
+          "word": "belanja",
+          "start": 2.7077,
+          "end": 2.9867,
+          "highlight": false
+        },
+        {
+          "word": "online",
+          "start": 2.9867,
+          "end": 3.2992,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 3.2992,
+      "end": 4.6608,
+      "words": [
+        {
+          "word": "tanpa",
+          "start": 3.2992,
+          "end": 3.5224,
+          "highlight": true
+        },
+        {
+          "word": "aplikasi",
+          "start": 3.5224,
+          "end": 4.1809,
+          "highlight": true
+        },
+        {
+          "word": "tanpa",
+          "start": 4.4152,
+          "end": 4.6608,
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "start": 4.6608,
+      "end": 6.0336,
+      "words": [
+        {
+          "word": "keranjang",
+          "start": 4.6608,
+          "end": 5.2077,
+          "highlight": false
+        },
+        {
+          "word": "bahkan",
+          "start": 5.4309,
+          "end": 5.7992,
+          "highlight": false
+        },
+        {
+          "word": "tanpa",
+          "start": 5.7992,
+          "end": 6.0336,
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "start": 6.0336,
+      "end": 6.9822,
+      "words": [
+        {
+          "word": "sistem",
+          "start": 6.0336,
+          "end": 6.3572,
+          "highlight": false
+        },
+        {
+          "word": "pembayaran",
+          "start": 6.3572,
+          "end": 6.9822,
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "start": 7.9263,
+      "end": 8.557,
+      "words": [
+        {
+          "word": "Kok",
+          "start": 7.9263,
+          "end": 8.0727,
+          "highlight": false
+        },
+        {
+          "word": "bisa",
+          "start": 8.0727,
+          "end": 8.557,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 8.8272,
+      "end": 9.6267,
+      "words": [
+        {
+          "word": "forum",
+          "start": 8.8272,
+          "end": 9.0862,
+          "highlight": true
+        },
+        {
+          "word": "anak",
+          "start": 9.0862,
+          "end": 9.2664,
+          "highlight": false
+        },
+        {
+          "word": "kuliahan",
+          "start": 9.2664,
+          "end": 9.6267,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 9.6268,
+      "end": 10.4601,
+      "words": [
+        {
+          "word": "berubah",
+          "start": 9.6268,
+          "end": 9.9646,
+          "highlight": false
+        },
+        {
+          "word": "jadi",
+          "start": 9.9646,
+          "end": 10.1673,
+          "highlight": false
+        },
+        {
+          "word": "cikal",
+          "start": 10.1673,
+          "end": 10.4601,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 10.4601,
+      "end": 11.7326,
+      "words": [
+        {
+          "word": "bakal",
+          "start": 10.4601,
+          "end": 10.674,
+          "highlight": false
+        },
+        {
+          "word": "e-commerce",
+          "start": 10.674,
+          "end": 11.0457,
+          "highlight": true
+        },
+        {
+          "word": "Indonesia",
+          "start": 11.0457,
+          "end": 11.7326,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 12.7258,
+      "end": 13.4177,
+      "words": [
+        {
+          "word": "Semua",
+          "start": 12.7258,
+          "end": 13.0271,
+          "highlight": false
+        },
+        {
+          "word": "bermula",
+          "start": 13.0271,
+          "end": 13.3396,
+          "highlight": false
+        },
+        {
+          "word": "di",
+          "start": 13.3396,
+          "end": 13.4177,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 13.4177,
+      "end": 13.9535,
+      "words": [
+        {
+          "word": "Seattle",
+          "start": 13.4177,
+          "end": 13.9535,
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "start": 14.2102,
+      "end": 16.2191,
+      "words": [
+        {
+          "word": "tahun",
+          "start": 14.2102,
+          "end": 14.4669,
+          "highlight": false
+        },
+        {
+          "word": "1999",
+          "start": 14.4669,
+          "end": 16.2191,
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "start": 17.1633,
+      "end": 18.4465,
+      "words": [
+        {
+          "word": "Tiga",
+          "start": 17.1633,
+          "end": 17.3735,
+          "highlight": false
+        },
+        {
+          "word": "mahasiswa",
+          "start": 17.3735,
+          "end": 17.8049,
+          "highlight": false
+        },
+        {
+          "word": "Indonesia",
+          "start": 17.8049,
+          "end": 18.4465,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 18.6899,
+      "end": 19.9398,
+      "words": [
+        {
+          "word": "Andrew",
+          "start": 18.6899,
+          "end": 18.9332,
+          "highlight": true
+        },
+        {
+          "word": "Darwis",
+          "start": 18.9332,
+          "end": 19.442,
+          "highlight": true
+        },
+        {
+          "word": "Ronald",
+          "start": 19.6633,
+          "end": 19.9398,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 19.9399,
+      "end": 21.1235,
+      "words": [
+        {
+          "word": "Stephanus",
+          "start": 19.9399,
+          "end": 20.5372,
+          "highlight": false
+        },
+        {
+          "word": "dan",
+          "start": 20.7363,
+          "end": 20.9465,
+          "highlight": false
+        },
+        {
+          "word": "Budi",
+          "start": 20.9465,
+          "end": 21.1235,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 21.1235,
+      "end": 22.473,
+      "words": [
+        {
+          "word": "Dharmawan",
+          "start": 21.1235,
+          "end": 21.7319,
+          "highlight": false
+        },
+        {
+          "word": "bikin",
+          "start": 21.9642,
+          "end": 22.2518,
+          "highlight": false
+        },
+        {
+          "word": "forum",
+          "start": 22.2518,
+          "end": 22.473,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 22.473,
+      "end": 24.1766,
+      "words": [
+        {
+          "word": "Kaskus",
+          "start": 22.473,
+          "end": 22.9708,
+          "highlight": true
+        },
+        {
+          "word": "singkatan",
+          "start": 23.181,
+          "end": 23.5903,
+          "highlight": false
+        },
+        {
+          "word": "Kasak-Kusuk",
+          "start": 23.5903,
+          "end": 24.1766,
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "start": 24.3978,
+      "end": 25.0837,
+      "words": [
+        {
+          "word": "biar",
+          "start": 24.3978,
+          "end": 24.608,
+          "highlight": false
+        },
+        {
+          "word": "anak",
+          "start": 24.608,
+          "end": 24.796,
+          "highlight": false
+        },
+        {
+          "word": "rantau",
+          "start": 24.796,
+          "end": 25.0837,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 25.0837,
+      "end": 25.8912,
+      "words": [
+        {
+          "word": "tetap",
+          "start": 25.0837,
+          "end": 25.327,
+          "highlight": false
+        },
+        {
+          "word": "terhubung",
+          "start": 25.327,
+          "end": 25.8912,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 26.8203,
+      "end": 27.5635,
+      "words": [
+        {
+          "word": "Tapi",
+          "start": 26.8203,
+          "end": 27.0455,
+          "highlight": false
+        },
+        {
+          "word": "kalau",
+          "start": 27.0455,
+          "end": 27.237,
+          "highlight": false
+        },
+        {
+          "word": "awalnya",
+          "start": 27.237,
+          "end": 27.5635,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 27.5635,
+      "end": 28.4307,
+      "words": [
+        {
+          "word": "cuma",
+          "start": 27.5635,
+          "end": 27.755,
+          "highlight": false
+        },
+        {
+          "word": "forum",
+          "start": 27.755,
+          "end": 27.969,
+          "highlight": false
+        },
+        {
+          "word": "ngobrol",
+          "start": 27.969,
+          "end": 28.4307,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 28.6784,
+      "end": 29.6919,
+      "words": [
+        {
+          "word": "kenapa",
+          "start": 28.6784,
+          "end": 28.9374,
+          "highlight": false
+        },
+        {
+          "word": "tiba-tiba",
+          "start": 28.9374,
+          "end": 29.3653,
+          "highlight": false
+        },
+        {
+          "word": "berubah",
+          "start": 29.3653,
+          "end": 29.6919,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 29.6919,
+      "end": 30.728,
+      "words": [
+        {
+          "word": "jadi",
+          "start": 29.6919,
+          "end": 29.8946,
+          "highlight": false
+        },
+        {
+          "word": "pasar",
+          "start": 29.8946,
+          "end": 30.1311,
+          "highlight": true
+        },
+        {
+          "word": "raksasa",
+          "start": 30.1311,
+          "end": 30.728,
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "start": 31.7071,
+      "end": 32.9903,
+      "words": [
+        {
+          "word": "Karena",
+          "start": 31.7071,
+          "end": 31.9726,
+          "highlight": false
+        },
+        {
+          "word": "lahirnya",
+          "start": 31.9726,
+          "end": 32.3598,
+          "highlight": false
+        },
+        {
+          "word": "FJB",
+          "start": 32.3598,
+          "end": 32.9903,
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "start": 33.2115,
+      "end": 34.1076,
+      "words": [
+        {
+          "word": "Forum",
+          "start": 33.2115,
+          "end": 33.5102,
+          "highlight": true
+        },
+        {
+          "word": "Jual",
+          "start": 33.5102,
+          "end": 33.7204,
+          "highlight": true
+        },
+        {
+          "word": "Beli",
+          "start": 33.7204,
+          "end": 34.1076,
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "start": 34.843,
+      "end": 35.4071,
+      "words": [
+        {
+          "word": "Di",
+          "start": 34.843,
+          "end": 34.9867,
+          "highlight": false
+        },
+        {
+          "word": "sini",
+          "start": 34.9867,
+          "end": 35.219,
+          "highlight": false
+        },
+        {
+          "word": "orang",
+          "start": 35.2191,
+          "end": 35.4071,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 35.4071,
+      "end": 36.1151,
+      "words": [
+        {
+          "word": "bebas",
+          "start": 35.4071,
+          "end": 35.6947,
+          "highlight": false
+        },
+        {
+          "word": "jualan",
+          "start": 35.6947,
+          "end": 35.9602,
+          "highlight": false
+        },
+        {
+          "word": "apa",
+          "start": 35.9602,
+          "end": 36.1151,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 36.1151,
+      "end": 37.166,
+      "words": [
+        {
+          "word": "aja",
+          "start": 36.1151,
+          "end": 36.5686,
+          "highlight": false
+        },
+        {
+          "word": "dari",
+          "start": 36.8009,
+          "end": 36.989,
+          "highlight": false
+        },
+        {
+          "word": "HP",
+          "start": 36.989,
+          "end": 37.166,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 37.166,
+      "end": 38.8916,
+      "words": [
+        {
+          "word": "bekas",
+          "start": 37.166,
+          "end": 37.6305,
+          "highlight": false
+        },
+        {
+          "word": "baju",
+          "start": 37.8186,
+          "end": 38.3828,
+          "highlight": false
+        },
+        {
+          "word": "sampai",
+          "start": 38.5487,
+          "end": 38.8916,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 38.8916,
+      "end": 39.3673,
+      "words": [
+        {
+          "word": "mobil",
+          "start": 38.8916,
+          "end": 39.3673,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 40.3071,
+      "end": 41.2031,
+      "words": [
+        {
+          "word": "Budaya",
+          "start": 40.3071,
+          "end": 40.6611,
+          "highlight": false
+        },
+        {
+          "word": "belanja",
+          "start": 40.6611,
+          "end": 40.9487,
+          "highlight": false
+        },
+        {
+          "word": "online",
+          "start": 40.9487,
+          "end": 41.2031,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 41.2031,
+      "end": 41.9996,
+      "words": [
+        {
+          "word": "Indonesia",
+          "start": 41.2031,
+          "end": 41.5793,
+          "highlight": false
+        },
+        {
+          "word": "pun",
+          "start": 41.5793,
+          "end": 41.712,
+          "highlight": false
+        },
+        {
+          "word": "lahir",
+          "start": 41.712,
+          "end": 41.9996,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 41.9996,
+      "end": 42.9841,
+      "words": [
+        {
+          "word": "lewat",
+          "start": 41.9996,
+          "end": 42.2208,
+          "highlight": false
+        },
+        {
+          "word": "istilah",
+          "start": 42.2208,
+          "end": 42.5085,
+          "highlight": false
+        },
+        {
+          "word": "ikonik",
+          "start": 42.5085,
+          "end": 42.9841,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 43.2053,
+      "end": 44.6987,
+      "words": [
+        {
+          "word": "Pertamax",
+          "start": 43.2053,
+          "end": 43.8359,
+          "highlight": true
+        },
+        {
+          "word": "Sundul",
+          "start": 44.0129,
+          "end": 44.3337,
+          "highlight": true
+        },
+        {
+          "word": "Gan",
+          "start": 44.3337,
+          "end": 44.6987,
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "start": 44.9421,
+      "end": 46.1589,
+      "words": [
+        {
+          "word": "Cendol",
+          "start": 44.9421,
+          "end": 45.462,
+          "highlight": true
+        },
+        {
+          "word": "sampai",
+          "start": 45.6611,
+          "end": 46.0151,
+          "highlight": false
+        },
+        {
+          "word": "No",
+          "start": 46.0151,
+          "end": 46.1589,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 46.1589,
+      "end": 46.6898,
+      "words": [
+        {
+          "word": "Afgan",
+          "start": 46.1589,
+          "end": 46.6898,
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "start": 47.6215,
+      "end": 49.108,
+      "words": [
+        {
+          "word": "Masalahnya",
+          "start": 47.6215,
+          "end": 48.3648,
+          "highlight": false
+        },
+        {
+          "word": "forum",
+          "start": 48.6013,
+          "end": 48.849,
+          "highlight": true
+        },
+        {
+          "word": "bebas",
+          "start": 48.849,
+          "end": 49.108,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 49.108,
+      "end": 50.099,
+      "words": [
+        {
+          "word": "itu",
+          "start": 49.108,
+          "end": 49.3107,
+          "highlight": false
+        },
+        {
+          "word": "rawan",
+          "start": 49.3107,
+          "end": 49.5247,
+          "highlight": false
+        },
+        {
+          "word": "penipuan",
+          "start": 49.5247,
+          "end": 50.099,
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "start": 50.8498,
+      "end": 51.6381,
+      "words": [
+        {
+          "word": "Gimana",
+          "start": 50.8498,
+          "end": 51.2102,
+          "highlight": false
+        },
+        {
+          "word": "orang",
+          "start": 51.2102,
+          "end": 51.4241,
+          "highlight": false
+        },
+        {
+          "word": "berani",
+          "start": 51.4241,
+          "end": 51.6381,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 51.6381,
+      "end": 52.2687,
+      "words": [
+        {
+          "word": "transfer",
+          "start": 51.6381,
+          "end": 51.9759,
+          "highlight": false
+        },
+        {
+          "word": "uang",
+          "start": 51.9759,
+          "end": 52.2124,
+          "highlight": false
+        },
+        {
+          "word": "ke",
+          "start": 52.2124,
+          "end": 52.2687,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 52.2687,
+      "end": 52.9331,
+      "words": [
+        {
+          "word": "orang",
+          "start": 52.2687,
+          "end": 52.4489,
+          "highlight": false
+        },
+        {
+          "word": "asing",
+          "start": 52.4489,
+          "end": 52.9331,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 53.9093,
+      "end": 54.6571,
+      "words": [
+        {
+          "word": "Dari",
+          "start": 53.9093,
+          "end": 54.1549,
+          "highlight": false
+        },
+        {
+          "word": "rasa",
+          "start": 54.1549,
+          "end": 54.3557,
+          "highlight": false
+        },
+        {
+          "word": "takut",
+          "start": 54.3557,
+          "end": 54.6571,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 54.6571,
+      "end": 55.3937,
+      "words": [
+        {
+          "word": "itulah",
+          "start": 54.6571,
+          "end": 54.9472,
+          "highlight": false
+        },
+        {
+          "word": "lahir",
+          "start": 54.9473,
+          "end": 55.2263,
+          "highlight": false
+        },
+        {
+          "word": "dua",
+          "start": 55.2263,
+          "end": 55.3937,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 55.3937,
+      "end": 56.5098,
+      "words": [
+        {
+          "word": "jurus",
+          "start": 55.3937,
+          "end": 55.6727,
+          "highlight": false
+        },
+        {
+          "word": "legendaris",
+          "start": 55.6727,
+          "end": 56.1191,
+          "highlight": false
+        },
+        {
+          "word": "netizen",
+          "start": 56.1191,
+          "end": 56.5098,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 56.5098,
+      "end": 57.1905,
+      "words": [
+        {
+          "word": "Indonesia",
+          "start": 56.5098,
+          "end": 57.1905,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 58.1153,
+      "end": 58.7016,
+      "words": [
+        {
+          "word": "Pertama",
+          "start": 58.1153,
+          "end": 58.7016,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 58.956,
+      "end": 60.3056,
+      "words": [
+        {
+          "word": "COD",
+          "start": 58.956,
+          "end": 59.5866,
+          "highlight": true
+        },
+        {
+          "word": "alias",
+          "start": 59.8078,
+          "end": 60.1175,
+          "highlight": false
+        },
+        {
+          "word": "Cash",
+          "start": 60.1175,
+          "end": 60.3056,
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "start": 60.3056,
+      "end": 61.5556,
+      "words": [
+        {
+          "word": "on",
+          "start": 60.3056,
+          "end": 60.4272,
+          "highlight": false
+        },
+        {
+          "word": "Delivery",
+          "start": 60.4273,
+          "end": 61.0135,
+          "highlight": true
+        },
+        {
+          "word": "ketemuan",
+          "start": 61.2458,
+          "end": 61.5556,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 61.5556,
+      "end": 62.0755,
+      "words": [
+        {
+          "word": "langsung",
+          "start": 61.5556,
+          "end": 61.821,
+          "highlight": false
+        },
+        {
+          "word": "di",
+          "start": 61.821,
+          "end": 61.8985,
+          "highlight": false
+        },
+        {
+          "word": "mal",
+          "start": 61.8985,
+          "end": 62.0755,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 62.0755,
+      "end": 62.8387,
+      "words": [
+        {
+          "word": "atau",
+          "start": 62.0755,
+          "end": 62.2525,
+          "highlight": false
+        },
+        {
+          "word": "parkiran",
+          "start": 62.2525,
+          "end": 62.8387,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 63.7538,
+      "end": 65.5842,
+      "words": [
+        {
+          "word": "Kedua",
+          "start": 63.7538,
+          "end": 64.2783,
+          "highlight": false
+        },
+        {
+          "word": "Rekber",
+          "start": 64.5016,
+          "end": 65.0261,
+          "highlight": true
+        },
+        {
+          "word": "Rekening",
+          "start": 65.2605,
+          "end": 65.5842,
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "start": 65.5842,
+      "end": 66.1868,
+      "words": [
+        {
+          "word": "Bersama",
+          "start": 65.5842,
+          "end": 66.1868,
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "start": 66.4659,
+      "end": 67.4145,
+      "words": [
+        {
+          "word": "pihak",
+          "start": 66.4659,
+          "end": 66.7002,
+          "highlight": false
+        },
+        {
+          "word": "ketiga",
+          "start": 66.7002,
+          "end": 66.9457,
+          "highlight": false
+        },
+        {
+          "word": "terpercaya",
+          "start": 66.9458,
+          "end": 67.4145,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 67.4145,
+      "end": 67.9837,
+      "words": [
+        {
+          "word": "yang",
+          "start": 67.4145,
+          "end": 67.5373,
+          "highlight": false
+        },
+        {
+          "word": "menahan",
+          "start": 67.5373,
+          "end": 67.794,
+          "highlight": false
+        },
+        {
+          "word": "uang",
+          "start": 67.794,
+          "end": 67.9837,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 67.9837,
+      "end": 68.7985,
+      "words": [
+        {
+          "word": "pembeli",
+          "start": 67.9837,
+          "end": 68.2739,
+          "highlight": false
+        },
+        {
+          "word": "sampai",
+          "start": 68.2739,
+          "end": 68.5752,
+          "highlight": false
+        },
+        {
+          "word": "barang",
+          "start": 68.5752,
+          "end": 68.7985,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 68.7985,
+      "end": 69.2226,
+      "words": [
+        {
+          "word": "tiba",
+          "start": 68.7985,
+          "end": 69.2226,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 70.1803,
+      "end": 71.0925,
+      "words": [
+        {
+          "word": "Kalau",
+          "start": 70.1803,
+          "end": 70.4843,
+          "highlight": false
+        },
+        {
+          "word": "FJB",
+          "start": 70.4844,
+          "end": 70.9348,
+          "highlight": false
+        },
+        {
+          "word": "dan",
+          "start": 70.9348,
+          "end": 71.0925,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 71.0925,
+      "end": 72.0272,
+      "words": [
+        {
+          "word": "Rekber",
+          "start": 71.0925,
+          "end": 71.3402,
+          "highlight": true
+        },
+        {
+          "word": "sekuat",
+          "start": 71.3402,
+          "end": 71.6105,
+          "highlight": false
+        },
+        {
+          "word": "itu",
+          "start": 71.6105,
+          "end": 72.0272,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 72.3087,
+      "end": 73.1758,
+      "words": [
+        {
+          "word": "kenapa",
+          "start": 72.3087,
+          "end": 72.5789,
+          "highlight": false
+        },
+        {
+          "word": "sekarang",
+          "start": 72.579,
+          "end": 72.8942,
+          "highlight": false
+        },
+        {
+          "word": "hampir",
+          "start": 72.8943,
+          "end": 73.1758,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 73.1758,
+      "end": 73.57,
+      "words": [
+        {
+          "word": "nggak",
+          "start": 73.1758,
+          "end": 73.2997,
+          "highlight": false
+        },
+        {
+          "word": "ada",
+          "start": 73.2997,
+          "end": 73.4461,
+          "highlight": false
+        },
+        {
+          "word": "yang",
+          "start": 73.4461,
+          "end": 73.57,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 73.57,
+      "end": 74.4596,
+      "words": [
+        {
+          "word": "belanja",
+          "start": 73.57,
+          "end": 73.8402,
+          "highlight": false
+        },
+        {
+          "word": "di",
+          "start": 73.8402,
+          "end": 73.9078,
+          "highlight": false
+        },
+        {
+          "word": "Kaskus",
+          "start": 73.9078,
+          "end": 74.4596,
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "start": 75.4511,
+      "end": 76.3914,
+      "words": [
+        {
+          "word": "Karena",
+          "start": 75.4511,
+          "end": 75.7498,
+          "highlight": false
+        },
+        {
+          "word": "semuanya",
+          "start": 75.7498,
+          "end": 76.1591,
+          "highlight": false
+        },
+        {
+          "word": "masih",
+          "start": 76.1591,
+          "end": 76.3914,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 76.3914,
+      "end": 77.1325,
+      "words": [
+        {
+          "word": "serba",
+          "start": 76.3914,
+          "end": 76.6237,
+          "highlight": false
+        },
+        {
+          "word": "manual",
+          "start": 76.6237,
+          "end": 77.1325,
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "start": 77.8761,
+      "end": 78.396,
+      "words": [
+        {
+          "word": "Mau",
+          "start": 77.8761,
+          "end": 78.031,
+          "highlight": false
+        },
+        {
+          "word": "beli",
+          "start": 78.031,
+          "end": 78.1969,
+          "highlight": false
+        },
+        {
+          "word": "harus",
+          "start": 78.1969,
+          "end": 78.396,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 78.396,
+      "end": 79.3584,
+      "words": [
+        {
+          "word": "balas",
+          "start": 78.396,
+          "end": 78.6283,
+          "highlight": false
+        },
+        {
+          "word": "thread",
+          "start": 78.6283,
+          "end": 78.9602,
+          "highlight": true
+        },
+        {
+          "word": "chat",
+          "start": 79.1925,
+          "end": 79.3584,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 79.3584,
+      "end": 80.6416,
+      "words": [
+        {
+          "word": "satu-satu",
+          "start": 79.3584,
+          "end": 80.0442,
+          "highlight": false
+        },
+        {
+          "word": "dan",
+          "start": 80.2655,
+          "end": 80.4978,
+          "highlight": false
+        },
+        {
+          "word": "cek",
+          "start": 80.4978,
+          "end": 80.6416,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 80.6416,
+      "end": 81.5045,
+      "words": [
+        {
+          "word": "transfer",
+          "start": 80.6416,
+          "end": 80.9845,
+          "highlight": false
+        },
+        {
+          "word": "manual",
+          "start": 80.9845,
+          "end": 81.5045,
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "start": 82.4518,
+      "end": 83.8915,
+      "words": [
+        {
+          "word": "Puncaknya",
+          "start": 82.4518,
+          "end": 83.0991,
+          "highlight": false
+        },
+        {
+          "word": "saat",
+          "start": 83.3447,
+          "end": 83.6125,
+          "highlight": false
+        },
+        {
+          "word": "layanan",
+          "start": 83.6125,
+          "end": 83.8915,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 83.8915,
+      "end": 85.1304,
+      "words": [
+        {
+          "word": "Rekber",
+          "start": 83.8915,
+          "end": 84.1594,
+          "highlight": true
+        },
+        {
+          "word": "terbesar",
+          "start": 84.1594,
+          "end": 84.483,
+          "highlight": false
+        },
+        {
+          "word": "bermasalah",
+          "start": 84.483,
+          "end": 85.1304,
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "start": 85.3647,
+      "end": 86.4138,
+      "words": [
+        {
+          "word": "kepercayaan",
+          "start": 85.3647,
+          "end": 85.9005,
+          "highlight": false
+        },
+        {
+          "word": "pembeli",
+          "start": 85.9005,
+          "end": 86.1348,
+          "highlight": false
+        },
+        {
+          "word": "langsung",
+          "start": 86.1348,
+          "end": 86.4138,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 86.4139,
+      "end": 87.5522,
+      "words": [
+        {
+          "word": "runtuh",
+          "start": 86.4139,
+          "end": 86.8603,
+          "highlight": true
+        },
+        {
+          "word": "tepat",
+          "start": 87.0835,
+          "end": 87.3179,
+          "highlight": false
+        },
+        {
+          "word": "ketika",
+          "start": 87.3179,
+          "end": 87.5522,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 87.5522,
+      "end": 88.3,
+      "words": [
+        {
+          "word": "era",
+          "start": 87.5522,
+          "end": 87.6639,
+          "highlight": false
+        },
+        {
+          "word": "smartphone",
+          "start": 87.6639,
+          "end": 88.0991,
+          "highlight": true
+        },
+        {
+          "word": "mulai",
+          "start": 88.0991,
+          "end": 88.3,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 88.3,
+      "end": 88.7687,
+      "words": [
+        {
+          "word": "meledak",
+          "start": 88.3,
+          "end": 88.7687,
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "start": 89.7478,
+      "end": 90.7634,
+      "words": [
+        {
+          "word": "Dari",
+          "start": 89.7478,
+          "end": 89.9375,
+          "highlight": false
+        },
+        {
+          "word": "keterbatasan",
+          "start": 89.9375,
+          "end": 90.4621,
+          "highlight": false
+        },
+        {
+          "word": "inilah",
+          "start": 90.4621,
+          "end": 90.7634,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 90.7634,
+      "end": 91.5,
+      "words": [
+        {
+          "word": "lahir",
+          "start": 90.7634,
+          "end": 90.9866,
+          "highlight": false
+        },
+        {
+          "word": "gelombang",
+          "start": 90.9866,
+          "end": 91.3215,
+          "highlight": false
+        },
+        {
+          "word": "toko",
+          "start": 91.3215,
+          "end": 91.5,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 91.5,
+      "end": 92.4375,
+      "words": [
+        {
+          "word": "online",
+          "start": 91.5,
+          "end": 91.846,
+          "highlight": false
+        },
+        {
+          "word": "dan",
+          "start": 91.846,
+          "end": 91.9799,
+          "highlight": false
+        },
+        {
+          "word": "marketplace",
+          "start": 91.98,
+          "end": 92.4375,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 92.4375,
+      "end": 93.5647,
+      "words": [
+        {
+          "word": "otomatis",
+          "start": 92.4375,
+          "end": 92.8951,
+          "highlight": true
+        },
+        {
+          "word": "di",
+          "start": 92.8951,
+          "end": 92.9621,
+          "highlight": false
+        },
+        {
+          "word": "Indonesia",
+          "start": 92.9621,
+          "end": 93.5647,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 93.855,
+      "end": 94.6362,
+      "words": [
+        {
+          "word": "yang",
+          "start": 93.855,
+          "end": 94.0224,
+          "highlight": false
+        },
+        {
+          "word": "akhirnya",
+          "start": 94.0224,
+          "end": 94.346,
+          "highlight": false
+        },
+        {
+          "word": "membuka",
+          "start": 94.346,
+          "end": 94.6362,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 94.6362,
+      "end": 95.4621,
+      "words": [
+        {
+          "word": "jalan",
+          "start": 94.6362,
+          "end": 94.9264,
+          "highlight": false
+        },
+        {
+          "word": "bagi",
+          "start": 94.9264,
+          "end": 95.1161,
+          "highlight": false
+        },
+        {
+          "word": "jutaan",
+          "start": 95.1161,
+          "end": 95.4621,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 95.4621,
+      "end": 96.1429,
+      "words": [
+        {
+          "word": "UMKM",
+          "start": 95.4621,
+          "end": 96.1429,
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "start": 97.0758,
+      "end": 98.0802,
+      "words": [
+        {
+          "word": "Tapi",
+          "start": 97.0758,
+          "end": 97.2878,
+          "highlight": false
+        },
+        {
+          "word": "sebelum",
+          "start": 97.2879,
+          "end": 97.578,
+          "highlight": false
+        },
+        {
+          "word": "Tokopedia",
+          "start": 97.578,
+          "end": 98.0802,
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "start": 98.0802,
+      "end": 98.9285,
+      "words": [
+        {
+          "word": "dan",
+          "start": 98.0802,
+          "end": 98.2253,
+          "highlight": false
+        },
+        {
+          "word": "Shopee",
+          "start": 98.2254,
+          "end": 98.4709,
+          "highlight": true
+        },
+        {
+          "word": "lahir",
+          "start": 98.4709,
+          "end": 98.9285,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 99.1852,
+      "end": 99.9106,
+      "words": [
+        {
+          "word": "siapa",
+          "start": 99.1852,
+          "end": 99.4865,
+          "highlight": false
+        },
+        {
+          "word": "toko",
+          "start": 99.4865,
+          "end": 99.6651,
+          "highlight": false
+        },
+        {
+          "word": "online",
+          "start": 99.6651,
+          "end": 99.9106,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 99.9106,
+      "end": 100.9932,
+      "words": [
+        {
+          "word": "pertama",
+          "start": 99.9106,
+          "end": 100.2566,
+          "highlight": true
+        },
+        {
+          "word": "di",
+          "start": 100.2566,
+          "end": 100.3459,
+          "highlight": false
+        },
+        {
+          "word": "Indonesia",
+          "start": 100.3459,
+          "end": 100.9932,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 101.7468,
+      "end": 102.6173,
+      "words": [
+        {
+          "word": "Lanjut",
+          "start": 101.7468,
+          "end": 102.037,
+          "highlight": false
+        },
+        {
+          "word": "Episode",
+          "start": 102.037,
+          "end": 102.4164,
+          "highlight": true
+        },
+        {
+          "word": "2",
+          "start": 102.4164,
+          "end": 102.6173,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 102.6173,
+      "end": 103.5883,
+      "words": [
+        {
+          "word": "di",
+          "start": 102.6173,
+          "end": 102.7066,
+          "highlight": false
+        },
+        {
+          "word": "Arsip",
+          "start": 102.7066,
+          "end": 102.9745,
+          "highlight": true
+        },
+        {
+          "word": "Digital",
+          "start": 102.9745,
+          "end": 103.5883,
+          "highlight": true
+        }
+      ]
+    },
+    {
+      "start": 103.8227,
+      "end": 104.8606,
+      "words": [
+        {
+          "word": "follow",
+          "start": 103.8227,
+          "end": 104.1017,
+          "highlight": false
+        },
+        {
+          "word": "UMKM",
+          "start": 104.1017,
+          "end": 104.5705,
+          "highlight": true
+        },
+        {
+          "word": "Menuju",
+          "start": 104.5705,
+          "end": 104.8606,
+          "highlight": false
+        }
+      ]
+    },
+    {
+      "start": 104.8606,
+      "end": 105.4521,
+      "words": [
+        {
+          "word": "Digital",
+          "start": 104.8606,
+          "end": 105.4521,
+          "highlight": true
+        }
+      ]
+    }
+  ]
+}

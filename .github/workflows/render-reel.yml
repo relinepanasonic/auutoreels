@@ -1,0 +1,64 @@
+name: Cloud Render Reel (Automation Cartoon Reels)
+
+on:
+  workflow_dispatch:
+    inputs:
+      client_id:
+        description: "Client ID folder under clients/ (e.g. umkm-menuju-digital)"
+        required: true
+        default: "umkm-menuju-digital"
+      episode_id:
+        description: "Episode JSON ID under clients/<client>/episodes/ (e.g. ep02-bhinneka)"
+        required: true
+        default: "ep02-bhinneka"
+  repository_dispatch:
+    types: [render-reel]
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout Automation Cartoon Reels
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg & Chrome Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg libnss3 libatk1.0-0 libatk-bridge2.0-0 libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 libxrandr2 libgbm1 libasound2t64 || sudo apt-get install -y ffmpeg
+
+      - name: Install Node & Python Dependencies
+        run: |
+          npm ci
+          pip install edge-tts
+
+      - name: Render Client Reel & Upload to Supabase Storage
+        env:
+          CLIENT_ID: ${{ github.event.inputs.client_id || github.event.client_payload.client_id }}
+          EPISODE_ID: ${{ github.event.inputs.episode_id || github.event.client_payload.episode_id }}
+          JOB_ID: ${{ github.event.client_payload.job_id || '' }}
+          CALLBACK_URL: ${{ github.event.client_payload.callback_url || '' }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RENDER_WEBHOOK_SECRET: ${{ secrets.RENDER_WEBHOOK_SECRET }}
+        run: |
+          python scripts/cloud_render_job.py
+
+      - name: Upload Rendered MP4 Artifact (Backup)
+        uses: actions/upload-artifact@v4
+        with:
+          name: reel-${{ github.event.inputs.client_id || github.event.client_payload.client_id }}-${{ github.event.inputs.episode_id || github.event.client_payload.episode_id }}
+          path: output/*/*/*.mp4
+          retention-days: 14
