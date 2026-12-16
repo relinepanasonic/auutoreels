@@ -19,6 +19,20 @@ export async function PATCH(
   if (typeof body.posts_per_week === "number") update.posts_per_week = body.posts_per_week;
   if (Array.isArray(body.pillars)) update.pillars = body.pillars;
   if (body.brand_kit && typeof body.brand_kit === "object") update.brand_kit = body.brand_kit;
+  if (typeof body.sample_approved === "boolean") update.sample_approved = body.sample_approved;
+
+  if (
+    body.automation_status === "sample" ||
+    body.automation_status === "active" ||
+    body.automation_status === "suspended"
+  ) {
+    update.automation_status = body.automation_status;
+    // Automatically align auto_publish with lifecycle status
+    update.auto_publish = body.automation_status === "active";
+    if (body.automation_status === "active") {
+      update.sample_approved = true;
+    }
+  }
 
   const sb = getSupabaseAdmin();
   const { data, error } = await sb
@@ -29,6 +43,24 @@ export async function PATCH(
     .single();
 
   if (error) {
+    // Graceful fallback if 02.workspace_lifecycle.sql hasn't been executed yet
+    if (error.message.includes("automation_status") || error.message.includes("sample_approved")) {
+      delete update.automation_status;
+      delete update.sample_approved;
+      const retry = await sb
+        .from("clients")
+        .update(update)
+        .eq("id", id)
+        .select()
+        .single();
+      if (retry.error) {
+        return NextResponse.json({ error: retry.error.message }, { status: 500 });
+      }
+      return NextResponse.json({
+        client: retry.data,
+        warning: "Run 02.workspace_lifecycle.sql in Supabase to persist Sample/Suspended states.",
+      });
+    }
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
   return NextResponse.json({ client: data });

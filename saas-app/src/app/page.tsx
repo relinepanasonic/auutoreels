@@ -1,8 +1,14 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { RefreshCw, Menu, X } from "lucide-react";
-import { ClientRow, EpisodeRow, NavPage } from "@/lib/studio-types";
+import { RefreshCw, Menu, X, PauseCircle, PlayCircle, CheckCircle2 } from "lucide-react";
+import {
+  AutomationStatus,
+  ClientRow,
+  EpisodeRow,
+  NavPage,
+  getEffectiveAutomationStatus,
+} from "@/lib/studio-types";
 import { StudioSidebar } from "@/components/StudioSidebar";
 import { CommandCenterView } from "@/components/CommandCenterView";
 import { ContentPlanView } from "@/components/ContentPlanView";
@@ -133,6 +139,31 @@ export default function ReelsStudioApp() {
     await loadData(selectedWorkspace);
   }
 
+  async function handleChangeAutomationStatus(
+    clientId: string,
+    status: AutomationStatus
+  ) {
+    setToast(null);
+    const res = await fetch(`/api/clients/${clientId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ automation_status: status }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setToast(`Status error: ${data.error}`);
+    } else {
+      const label =
+        status === "active"
+          ? "🟢 Sample Approved & Automation ACTIVE (Daily Crons unlocked!)"
+          : status === "suspended"
+          ? "🔴 Workspace SUSPENDED (All automation & auto-publishing paused)"
+          : "🟡 Workspace set to SAMPLE MODE (Review samples before automating)";
+      setToast(data.warning ? `${label} — ${data.warning}` : label);
+      await loadData(selectedWorkspace);
+    }
+  }
+
   async function handleCreateClient(e: React.FormEvent) {
     e.preventDefault();
     const res = await fetch("/api/clients", {
@@ -233,13 +264,54 @@ export default function ReelsStudioApp() {
             </div>
           </div>
 
-          <button
-            onClick={() => loadData(selectedWorkspace)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-[#0D1524] px-3.5 py-2 text-xs font-bold text-slate-200 hover:bg-slate-800"
-          >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-            Sync
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Master Automation / Suspend / Sample Approval Pill (for single workspace) */}
+            {selectedWorkspace !== "all" && activeClient && (() => {
+              const st = getEffectiveAutomationStatus(activeClient);
+              if (st === "sample") {
+                return (
+                  <button
+                    onClick={() => handleChangeAutomationStatus(activeClient.id, "active")}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-2 text-xs font-bold text-amber-200 transition hover:bg-emerald-500 hover:text-slate-950"
+                    title="Currently in Sample Mode — click once client approves sample Reels"
+                  >
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    🟡 Sample Mode → Approve &amp; Automate
+                  </button>
+                );
+              }
+              if (st === "active") {
+                return (
+                  <button
+                    onClick={() => handleChangeAutomationStatus(activeClient.id, "suspended")}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-bold text-emerald-300 transition hover:border-red-500/50 hover:bg-red-500/20 hover:text-red-200"
+                    title="Automation is LIVE — click to suspend"
+                  >
+                    <PauseCircle className="h-3.5 w-3.5" />
+                    🟢 Automated (Click to Suspend)
+                  </button>
+                );
+              }
+              return (
+                <button
+                  onClick={() => handleChangeAutomationStatus(activeClient.id, "active")}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/40 bg-red-500/15 px-3.5 py-2 text-xs font-bold text-red-200 transition hover:bg-emerald-500 hover:text-slate-950"
+                  title="Workspace is suspended — click to resume automation"
+                >
+                  <PlayCircle className="h-3.5 w-3.5" />
+                  🔴 Suspended (Click to Resume)
+                </button>
+              );
+            })()}
+
+            <button
+              onClick={() => loadData(selectedWorkspace)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-[#0D1524] px-3.5 py-2 text-xs font-bold text-slate-200 hover:bg-slate-800"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+              Sync
+            </button>
+          </div>
         </header>
 
         <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-6 py-6">
@@ -260,6 +332,7 @@ export default function ReelsStudioApp() {
               onSelectWorkspace={handleSelectWorkspace}
               onNavigate={setActivePage}
               onOpenNewClient={() => setShowNewClient(true)}
+              onChangeAutomationStatus={handleChangeAutomationStatus}
             />
           )}
 

@@ -70,17 +70,90 @@ const StudioHostLayer: React.FC<{
   );
 };
 
+function getPresetTheme(brand: BrandKit) {
+  const preset = brand.stylePreset || 'dark-studio';
+  if (preset === 'clean-white') {
+    return {
+      isLight: true,
+      bg: '#F8FAFC',
+      gridStroke: 'rgba(15, 23, 42, 0.08)',
+      cardBg: 'rgba(255, 255, 255, 0.96)',
+      cardShadow: '0 14px 34px rgba(15, 23, 42, 0.12)',
+      borderWidth: '3px',
+      textPrimary: '#0F172A',
+      textMuted: '#475569',
+      badgeBg: 'rgba(255, 255, 255, 0.95)',
+      halftone: false,
+    };
+  }
+  if (preset === 'cartoon-comic') {
+    return {
+      isLight: true,
+      bg: '#FFFBEB',
+      gridStroke: 'rgba(15, 23, 42, 0.10)',
+      cardBg: '#FFFFFF',
+      cardShadow: '10px 10px 0px #0F172A',
+      borderWidth: '5px',
+      textPrimary: '#0F172A',
+      textMuted: '#334155',
+      badgeBg: '#FEF08A',
+      halftone: true,
+    };
+  }
+  if (preset === 'paper-cutout') {
+    return {
+      isLight: true,
+      bg: '#F5EFE6',
+      gridStroke: 'rgba(120, 113, 108, 0.10)',
+      cardBg: '#FFFDF9',
+      cardShadow: '0 16px 28px rgba(68, 64, 60, 0.18)',
+      borderWidth: '3px',
+      textPrimary: '#1C1917',
+      textMuted: '#57534E',
+      badgeBg: '#FAF5EE',
+      halftone: false,
+    };
+  }
+  if (preset === 'kinetic-bold') {
+    return {
+      isLight: false,
+      bg: '#000000',
+      gridStroke: 'rgba(255, 255, 255, 0.05)',
+      cardBg: 'rgba(12, 12, 14, 0.96)',
+      cardShadow: '0 0 40px rgba(16, 185, 129, 0.25)',
+      borderWidth: '4px',
+      textPrimary: '#FFFFFF',
+      textMuted: '#D4D4D8',
+      badgeBg: 'rgba(0, 0, 0, 0.95)',
+      halftone: false,
+    };
+  }
+  return {
+    isLight: false,
+    bg: brand.colors.bgDark,
+    gridStroke: 'rgba(148, 163, 184, 0.095)',
+    cardBg: 'rgba(11, 20, 32, 0.90)',
+    cardShadow: '0 18px 42px rgba(0, 0, 0, 0.55)',
+    borderWidth: '2.5px',
+    textPrimary: '#FFFFFF',
+    textMuted: '#94A3B8',
+    badgeBg: 'rgba(8, 14, 22, 0.90)',
+    halftone: false,
+  };
+}
+
 const DarkStudioCanvas: React.FC<{
   brand: BrandKit;
   frame: number;
   glowColor: string;
 }> = ({ brand, frame, glowColor }) => {
+  const theme = getPresetTheme(brand);
   const driftY = (frame * 0.6) % 80;
   const driftX = (frame * 0.25) % 80;
   const pulse = 1 + Math.sin(frame * 0.08) * 0.07;
 
   return (
-    <AbsoluteFill style={{ backgroundColor: brand.colors.bgDark, overflow: 'hidden' }}>
+    <AbsoluteFill style={{ backgroundColor: theme.bg, overflow: 'hidden' }}>
       <svg width="1080" height="1920" viewBox="0 0 1080 1920">
         <defs>
           <radialGradient id="univGlow" cx="50%" cy="40%" r="58%">
@@ -89,26 +162,30 @@ const DarkStudioCanvas: React.FC<{
           </radialGradient>
           <pattern
             id="univGrid"
-            width="80"
-            height="80"
+            width={theme.halftone ? 44 : 80}
+            height={theme.halftone ? 44 : 80}
             patternUnits="userSpaceOnUse"
             patternTransform={`translate(${driftX}, ${driftY})`}
           >
-            <path
-              d="M 80 0 L 0 0 0 80"
-              fill="none"
-              stroke="rgba(148, 163, 184, 0.095)"
-              strokeWidth="1.5"
-            />
+            {theme.halftone ? (
+              <circle cx="14" cy="14" r="4" fill={theme.gridStroke} />
+            ) : (
+              <path
+                d="M 80 0 L 0 0 0 80"
+                fill="none"
+                stroke={theme.gridStroke}
+                strokeWidth="1.5"
+              />
+            )}
           </pattern>
         </defs>
         <ellipse cx="540" cy="740" rx={650 * pulse} ry={650 * pulse} fill="url(#univGlow)" />
         <rect width="1080" height="1920" fill="url(#univGrid)" />
         {[
-          [140, 320, 44, brand.colors.gold, 0.14],
-          [920, 420, 52, brand.colors.info, 0.12],
-          [210, 1460, 58, brand.colors.primary, 0.12],
-          [880, 1380, 46, brand.colors.gold, 0.14],
+          [140, 320, 44, brand.colors.gold, theme.isLight ? 0.22 : 0.14],
+          [920, 420, 52, brand.colors.info, theme.isLight ? 0.20 : 0.12],
+          [210, 1460, 58, brand.colors.primary, theme.isLight ? 0.20 : 0.12],
+          [880, 1380, 46, brand.colors.gold, theme.isLight ? 0.22 : 0.14],
         ].map(([bx, by, br, col, op], idx) => (
           <circle
             key={idx}

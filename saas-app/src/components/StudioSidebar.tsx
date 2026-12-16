@@ -14,7 +14,12 @@ import {
   ChevronRight,
   Cpu,
 } from "lucide-react";
-import { ClientRow, EpisodeRow, NavPage } from "@/lib/studio-types";
+import {
+  ClientRow,
+  EpisodeRow,
+  NavPage,
+  getEffectiveAutomationStatus,
+} from "@/lib/studio-types";
 
 export function StudioSidebar({
   clients,
@@ -173,7 +178,13 @@ export function StudioSidebar({
           {/* Individual Client Workspaces */}
           {clients.map((c) => {
             const active = selectedWorkspace === c.id;
-            const dotColor = c.brand_kit?.colors?.primary || "#10B981";
+            const st = getEffectiveAutomationStatus(c);
+            const statusDot =
+              st === "active"
+                ? "#34D399"
+                : st === "suspended"
+                ? "#F87171"
+                : "#FBBF24";
             return (
               <button
                 key={c.id}
@@ -187,7 +198,8 @@ export function StudioSidebar({
                 <span className="flex min-w-0 items-center gap-2.5">
                   <span
                     className="h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: dotColor }}
+                    style={{ backgroundColor: statusDot }}
+                    title={`Status: ${st}`}
                   />
                   <span className="truncate text-xs font-semibold">{c.name}</span>
                 </span>

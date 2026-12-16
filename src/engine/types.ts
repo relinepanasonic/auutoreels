@@ -1,8 +1,17 @@
+export type StylePresetId =
+  | 'dark-studio'
+  | 'clean-white'
+  | 'cartoon-comic'
+  | 'paper-cutout'
+  | 'kinetic-bold';
+
 export interface BrandKit {
   clientId: string;
   name: string;
   handle: string; // e.g. "@UMKMmenujuDigital"
   watermarkText: string; // e.g. "UMKMMENUJUDIGITAL"
+  stylePreset?: StylePresetId;
+  styleNotes?: string;
   colors: {
     bgDark: string;
     primary: string;      // e.g. emerald #10B981

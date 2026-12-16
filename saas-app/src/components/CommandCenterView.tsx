@@ -13,7 +13,13 @@ import {
   AlertTriangle,
   Plus,
 } from "lucide-react";
-import { ClientRow, EpisodeRow, NavPage } from "@/lib/studio-types";
+import {
+  AutomationStatus,
+  ClientRow,
+  EpisodeRow,
+  NavPage,
+  getEffectiveAutomationStatus,
+} from "@/lib/studio-types";
 
 export function CommandCenterView({
   clients,
@@ -22,6 +28,7 @@ export function CommandCenterView({
   onSelectWorkspace,
   onNavigate,
   onOpenNewClient,
+  onChangeAutomationStatus,
 }: {
   clients: ClientRow[];
   selectedWorkspace: string;
@@ -29,6 +36,7 @@ export function CommandCenterView({
   onSelectWorkspace: (id: string) => void;
   onNavigate: (page: NavPage) => void;
   onOpenNewClient: () => void;
+  onChangeAutomationStatus: (clientId: string, status: AutomationStatus) => void;
 }) {
   const isAll = selectedWorkspace === "all";
   const activeClient = clients.find((c) => c.id === selectedWorkspace);
@@ -171,13 +179,19 @@ export function CommandCenterView({
                         </div>
                       </div>
                       <span
-                        className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
-                          c.auto_publish
-                            ? "bg-emerald-500/15 text-emerald-300"
-                            : "bg-slate-800 text-slate-400"
+                        className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                          getEffectiveAutomationStatus(c) === "active"
+                            ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
+                            : getEffectiveAutomationStatus(c) === "suspended"
+                            ? "border-red-500/40 bg-red-500/15 text-red-300"
+                            : "border-amber-500/40 bg-amber-500/15 text-amber-300"
                         }`}
                       >
-                        {c.auto_publish ? "Auto-Publish ON" : "Manual Review"}
+                        {getEffectiveAutomationStatus(c) === "active"
+                          ? "🟢 Automated"
+                          : getEffectiveAutomationStatus(c) === "suspended"
+                          ? "🔴 Suspended"
+                          : "🟡 Sample Mode"}
                       </span>
                     </div>
 
@@ -220,15 +234,34 @@ export function CommandCenterView({
                         <CheckCircle2 className="h-3.5 w-3.5" /> Queue healthy
                       </span>
                     )}
-                    <button
-                      onClick={() => {
-                        onSelectWorkspace(c.id);
-                        onNavigate("plan");
-                      }}
-                      className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-700"
-                    >
-                      Open Workspace <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
+                    <div className="flex items-center gap-2">
+                      {getEffectiveAutomationStatus(c) === "active" ? (
+                        <button
+                          onClick={() => onChangeAutomationStatus(c.id, "suspended")}
+                          className="rounded-lg border border-red-500/40 bg-red-500/10 px-2.5 py-1.5 text-[11px] font-bold text-red-300 hover:bg-red-500/20"
+                        >
+                          Suspend
+                        </button>
+                      ) : (
+                        <button
+                          onClick={() => onChangeAutomationStatus(c.id, "active")}
+                          className="rounded-lg bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/25"
+                        >
+                          {getEffectiveAutomationStatus(c) === "sample"
+                            ? "Approve Sample"
+                            : "Resume"}
+                        </button>
+                      )}
+                      <button
+                        onClick={() => {
+                          onSelectWorkspace(c.id);
+                          onNavigate("plan");
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-700"
+                      >
+                        Open <ArrowRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               );

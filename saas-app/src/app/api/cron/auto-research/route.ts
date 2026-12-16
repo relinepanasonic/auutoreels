@@ -2,8 +2,7 @@ import { NextResponse } from "next/server";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
 
 /**
- * Daily Vercel Cron (01:00 UTC / 08:00 WIB):
- * Checks each client's upcoming queue depth and flags clients needing fresh episodes.
+ * Checks upcoming queue depth ONLY for active workspaces (skips 'sample' and 'suspended').
  */
 export async function GET(req: Request) {
   const cronSecret = process.env.CRON_SECRET;
@@ -16,10 +15,18 @@ export async function GET(req: Request) {
   }
 
   const sb = getSupabaseAdmin();
-  const { data: clients } = await sb.from("clients").select("id, client_slug, name");
+  const { data: clients } = await sb
+    .from("clients")
+    .select("id, client_slug, name, automation_status, auto_publish");
   const summary: Array<Record<string, unknown>> = [];
 
   for (const c of clients || []) {
+    const status = c.automation_status || (c.auto_publish ? "active" : "sample");
+    if (status !== "active") {
+      summary.push({ client: c.client_slug, status, skipped: true });
+      continue;
+    }
+
     const { count } = await sb
       .from("reels_queue")
       .select("id", { count: "exact", head: true })
@@ -28,6 +35,7 @@ export async function GET(req: Request) {
 
     summary.push({
       client: c.client_slug,
+      status,
       queued_episodes: count ?? 0,
       needs_research: (count ?? 0) < 3,
     });

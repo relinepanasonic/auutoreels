@@ -4,7 +4,7 @@ import { publishInstagramReel } from "@/lib/publishers";
 
 /**
  * Daily Vercel Cron (04:00 UTC / 11:00 WIB):
- * Auto-publishes `ready` Reels for clients with `auto_publish = true`.
+ * Auto-publishes `ready` Reels ONLY for workspaces with `automation_status = 'active'` (skips 'sample' and 'suspended'!).
  */
 export async function GET(req: Request) {
   const cronSecret = process.env.CRON_SECRET;
@@ -19,7 +19,7 @@ export async function GET(req: Request) {
   const sb = getSupabaseAdmin();
   const { data: readyReels, error } = await sb
     .from("reels_queue")
-    .select("*, clients!inner(id, name, auto_publish)")
+    .select("*, clients!inner(id, name, auto_publish, automation_status)")
     .eq("status", "ready")
     .eq("clients.auto_publish", true)
     .not("video_url", "is", null)
@@ -32,6 +32,11 @@ export async function GET(req: Request) {
   const results: Array<Record<string, unknown>> = [];
 
   for (const reel of readyReels || []) {
+    const clientMeta = reel.clients as { automation_status?: string } | null;
+    if (clientMeta?.automation_status && clientMeta.automation_status !== "active") {
+      continue; // Never auto-publish Sample or Suspended workspaces!
+    }
+
     const { data: accounts } = await sb
       .from("social_accounts")
       .select("*")
