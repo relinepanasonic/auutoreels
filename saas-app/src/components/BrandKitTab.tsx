@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Palette, Save, Smartphone, Sparkles, UserRound, Layers, Cpu } from "lucide-react";
+import { Palette, Save, Smartphone, Sparkles, UserRound, Layers, Cpu, Volume2, VolumeX } from "lucide-react";
 import { BrandKitJson, ClientRow, STYLE_PRESETS, StylePresetId } from "@/lib/studio-types";
 
 export function BrandKitTab({
@@ -35,6 +35,7 @@ export function BrandKitTab({
     bk.defaultCta || `FOLLOW ${client.handle.toUpperCase()}`
   );
   const [saving, setSaving] = useState(false);
+  const [muted, setMuted] = useState(true);
 
   const activePreset = STYLE_PRESETS.find((p) => p.id === stylePreset) || STYLE_PRESETS[0];
 
@@ -314,99 +315,38 @@ export function BrandKitTab({
           </button>
         </div>
 
-        {/* Right: Live 9:16 Character + Caption Preview */}
+        {/* Right: Live 10-Second Looping 9:16 Sample Video Player */}
         <div className="flex flex-col items-center rounded-2xl border border-slate-800 bg-[#0D1524] p-6 lg:col-span-5">
-          <div className="mb-3 flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-400">
-            <Smartphone className="h-4 w-4 text-emerald-400" />
-            9:16 Concept Preview — #{activePreset.conceptNumber}
+          <div className="mb-3 flex w-full items-center justify-between">
+            <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-400">
+              <Smartphone className="h-4 w-4 text-emerald-400" />
+              10s Motion Sample — Concept #{activePreset.conceptNumber}
+            </div>
+            <button
+              type="button"
+              onClick={() => setMuted(!muted)}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-slate-200 hover:bg-slate-800"
+            >
+              {muted ? <VolumeX className="h-3.5 w-3.5 text-slate-400" /> : <Volume2 className="h-3.5 w-3.5 text-emerald-400" />}
+              {muted ? "Unmute" : "Sound ON"}
+            </button>
           </div>
 
-          <div
-            className="relative flex aspect-[9/16] w-64 flex-col justify-between overflow-hidden rounded-[28px] border-4 border-slate-700 p-4 shadow-2xl transition-colors"
-            style={{ backgroundColor: activePreset.previewBg }}
-          >
-            {/* Top Bar */}
-            <div className="mt-1 flex items-center justify-between gap-1">
-              <span
-                className="rounded px-2 py-0.5 text-[7px] font-black tracking-wider"
-                style={{
-                  backgroundColor: activePreset.previewCard,
-                  color: activePreset.previewText,
-                  borderLeft: `3px solid ${primary}`,
-                }}
-              >
-                CONCEPT #{activePreset.conceptNumber}
-              </span>
-              <span
-                className="rounded-full px-2 py-0.5 text-[7px] font-black"
-                style={{
-                  border: `1px solid ${gold}`,
-                  color: activePreset.previewText,
-                  backgroundColor: activePreset.previewCard,
-                }}
-              >
-                ▲ {handle.replace(/^@/, "").toUpperCase()}
-              </span>
-            </div>
+          <div className="relative aspect-[9/16] w-64 overflow-hidden rounded-[28px] border-4 border-slate-700 bg-black shadow-2xl">
+            <video
+              key={activePreset.sampleVideo}
+              src={activePreset.sampleVideo}
+              autoPlay
+              loop
+              muted={muted}
+              playsInline
+              controls
+              className="h-full w-full object-cover"
+            />
+          </div>
 
-            {/* Concept-Specific Character & Layout Preview */}
-            {activePreset.captionStyle === "ink-top" ? (
-              <div className="flex flex-1 flex-col items-center justify-center gap-4 py-4 text-center">
-                <p className="font-serif text-xs font-bold leading-snug text-stone-900">
-                  “In the forest, a Little Fire Fox learns why setting yourself on fire never warms the ungrateful...”
-                </p>
-                <div className="flex h-28 w-28 items-center justify-center rounded-full border-2 border-dashed border-amber-700/50 bg-amber-100/70 text-5xl">
-                  🦊
-                </div>
-                <span className="text-[9px] font-semibold italic text-stone-600">
-                  Hand-drawn ink &amp; watercolor fable
-                </span>
-              </div>
-            ) : activePreset.captionStyle === "yellow-stroke" ? (
-              <div className="flex flex-1 flex-col items-center justify-center gap-3 py-4 text-center">
-                <div className="flex h-28 w-28 items-center justify-center rounded-full border-4 border-slate-950 bg-white text-5xl shadow-xl">
-                  😤
-                </div>
-                <div
-                  className="text-sm font-black leading-tight text-yellow-300"
-                  style={{ textShadow: "2px 2px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000" }}
-                >
-                  47 SAMURAI PURA-PURA JADI PEMABUK 2 TAHUN!
-                </div>
-                <span className="text-[9px] text-amber-200/80">
-                  Round-head costumed stickman + painted scene
-                </span>
-              </div>
-            ) : (
-              <div
-                className="rounded-2xl p-4 text-center shadow-xl"
-                style={{
-                  border: `1.5px solid ${gold}`,
-                  backgroundColor: activePreset.previewCard,
-                }}
-              >
-                <div className="mb-1.5 text-4xl">{activePreset.previewEmoji}</div>
-                <div className="text-[8px] font-extrabold uppercase tracking-widest" style={{ color: gold }}>
-                  {activePreset.tag}
-                </div>
-                <div className="mt-1 text-xs font-black leading-tight" style={{ color: activePreset.previewText }}>
-                  GIMANA CARA KERJA
-                </div>
-                <div className="text-xs font-black leading-tight" style={{ color: gold }}>
-                  BISNIS VIRAL INI?
-                </div>
-              </div>
-            )}
-
-            {/* Bottom Caption / CTA */}
-            <div className="space-y-2 text-center">
-              <div
-                className="rounded-full px-3 py-1.5 text-[8px] font-black tracking-wider text-slate-950"
-                style={{ background: `linear-gradient(90deg, ${gold}, #FDE047)` }}
-              >
-                {defaultCta}
-              </div>
-            </div>
+          <div className="mt-2.5 text-center text-[11px] text-slate-400">
+            Click any of the 5 Concept cards above to watch its 10s motion style live.
           </div>
 
           {/* Concept Architecture Breakdown */}

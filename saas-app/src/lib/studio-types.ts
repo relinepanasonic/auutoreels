@@ -23,6 +23,7 @@ export interface StylePresetMeta {
   previewCard: string;
   previewText: string;
   previewEmoji: string;
+  sampleVideo: string;
   captionStyle: "pill-gold" | "yellow-stroke" | "ink-top" | "cinematic-pop" | "vector-bold";
 }
 
@@ -43,6 +44,7 @@ export const STYLE_PRESETS: StylePresetMeta[] = [
     previewCard: "rgba(13,25,40,0.96)",
     previewText: "#FFFFFF",
     previewEmoji: "🧑‍🏫",
+    sampleVideo: "/samples/concept1_dark_studio.mp4",
     captionStyle: "pill-gold",
   },
   {
@@ -61,6 +63,7 @@ export const STYLE_PRESETS: StylePresetMeta[] = [
     previewCard: "rgba(42,24,18,0.92)",
     previewText: "#FEF08A",
     previewEmoji: "😤",
+    sampleVideo: "/samples/concept2_stickman_lore.mp4",
     captionStyle: "yellow-stroke",
   },
   {
@@ -79,6 +82,7 @@ export const STYLE_PRESETS: StylePresetMeta[] = [
     previewCard: "#FFFDF8",
     previewText: "#1C1917",
     previewEmoji: "🦊",
+    sampleVideo: "/samples/concept3_sketchbook_fable.mp4",
     captionStyle: "ink-top",
   },
   {
@@ -97,6 +101,7 @@ export const STYLE_PRESETS: StylePresetMeta[] = [
     previewCard: "rgba(30,41,59,0.92)",
     previewText: "#FFFFFF",
     previewEmoji: "🎬",
+    sampleVideo: "/samples/concept4_pixar_3d.mp4",
     captionStyle: "cinematic-pop",
   },
   {
@@ -115,6 +120,7 @@ export const STYLE_PRESETS: StylePresetMeta[] = [
     previewCard: "rgba(23,37,84,0.92)",
     previewText: "#FFFFFF",
     previewEmoji: "🐦",
+    sampleVideo: "/samples/concept5_kurzgesagt_vector.mp4",
     captionStyle: "vector-bold",
   },
 ];

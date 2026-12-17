@@ -5,6 +5,7 @@ import { Ep01Kaskus } from './compositions/Ep01Kaskus';
 import { Ep01KaskusThumb } from './compositions/Ep01KaskusThumb';
 import { UniversalReelComposition } from './engine/UniversalReelComposition';
 import { UniversalReelProps } from './engine/types';
+import { SampleConcept4Pixar, SampleConcept5Kurzgesagt } from './compositions/ConceptSamples';
 import defaultBrand from '../clients/umkm-menuju-digital/brand.json';
 
 const FALLBACK_PROPS: UniversalReelProps = {
@@ -63,6 +64,22 @@ export const RemotionRoot: React.FC = () => {
       <Still
         id="Ep01KaskusThumb"
         component={Ep01KaskusThumb}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="SampleConcept4Pixar"
+        component={SampleConcept4Pixar}
+        durationInFrames={300}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="SampleConcept5Kurzgesagt"
+        component={SampleConcept5Kurzgesagt}
+        durationInFrames={300}
+        fps={30}
         width={1080}
         height={1920}
       />
