@@ -1,5 +1,9 @@
 export type StylePresetId =
   | 'dark-studio'
+  | 'stickman-lore'
+  | 'sketchbook-fable'
+  | 'pixar-3d-story'
+  | 'kurzgesagt-vector'
   | 'clean-white'
   | 'cartoon-comic'
   | 'paper-cutout'

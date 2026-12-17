@@ -56,6 +56,7 @@ export async function POST(req: Request) {
       .slice(0, 24)}`;
 
   try {
+    const bk = (client.brand_kit || {}) as { stylePreset?: string; styleNotes?: string };
     const generated = await generateEpisodeWithClaude({
       clientSlug: client.client_slug,
       clientName: client.name,
@@ -64,6 +65,8 @@ export async function POST(req: Request) {
       pillar,
       topic,
       episodeId: epSlug,
+      stylePreset: bk.stylePreset,
+      styleNotes: bk.styleNotes,
       analyticsContext,
     });
 

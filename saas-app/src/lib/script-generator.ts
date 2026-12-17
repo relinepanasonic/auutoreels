@@ -8,6 +8,8 @@ export interface GenerateScriptInput {
   pillar: string;
   topic: string;
   episodeId: string;
+  stylePreset?: string;
+  styleNotes?: string;
   analyticsContext?: string;
 }
 
@@ -38,8 +40,11 @@ export async function generateEpisodeWithClaude(input: GenerateScriptInput) {
 - Client Slug: ${input.clientSlug}
 - Niche: ${input.niche}
 - Content Pillar: ${input.pillar}
+- Visual Concept Preset: ${input.stylePreset || "dark-studio"}
+${input.styleNotes ? `- Custom Style & Character Notes: ${input.styleNotes}` : ""}
 - Episode ID: ${input.episodeId}
 - Topic: ${input.topic}
+(For character-driven presets like stickman-lore, sketchbook-fable, or pixar-3d-story, also include an "imagePrompt" field on each scene describing the exact character pose, expression, and background for AI frame generation.)
 ${input.analyticsContext ? `\nANALYTICS FEEDBACK FROM PAST REELS (apply these winning patterns!):\n${input.analyticsContext}` : ""}
 
 Return JSON with this exact top-level structure:
