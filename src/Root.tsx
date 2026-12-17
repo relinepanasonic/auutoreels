@@ -5,7 +5,13 @@ import { Ep01Kaskus } from './compositions/Ep01Kaskus';
 import { Ep01KaskusThumb } from './compositions/Ep01KaskusThumb';
 import { UniversalReelComposition } from './engine/UniversalReelComposition';
 import { UniversalReelProps } from './engine/types';
-import { SampleConcept4Pixar, SampleConcept5Kurzgesagt } from './compositions/ConceptSamples';
+import {
+  SampleConcept1Diorama,
+  SampleConcept2Stickman,
+  SampleConcept3Sketchbook,
+  SampleConcept4Pixar,
+  SampleConcept5VectorHuman,
+} from './compositions/ConceptSamples';
 import defaultBrand from '../clients/umkm-menuju-digital/brand.json';
 
 const FALLBACK_PROPS: UniversalReelProps = {
@@ -68,17 +74,41 @@ export const RemotionRoot: React.FC = () => {
         height={1920}
       />
       <Composition
-        id="SampleConcept4Pixar"
-        component={SampleConcept4Pixar}
-        durationInFrames={300}
+        id="SampleConcept1Diorama"
+        component={SampleConcept1Diorama}
+        durationInFrames={330}
         fps={30}
         width={1080}
         height={1920}
       />
       <Composition
-        id="SampleConcept5Kurzgesagt"
-        component={SampleConcept5Kurzgesagt}
-        durationInFrames={300}
+        id="SampleConcept2Stickman"
+        component={SampleConcept2Stickman}
+        durationInFrames={315}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="SampleConcept3Sketchbook"
+        component={SampleConcept3Sketchbook}
+        durationInFrames={345}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="SampleConcept4Pixar"
+        component={SampleConcept4Pixar}
+        durationInFrames={315}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="SampleConcept5VectorHuman"
+        component={SampleConcept5VectorHuman}
+        durationInFrames={420}
         fps={30}
         width={1080}
         height={1920}
