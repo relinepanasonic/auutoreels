@@ -73,7 +73,7 @@ export function CommandCenterView({
       desc: "IG Reels, YT Shorts, TikTok or DigitalApps Bridge",
       icon: CloudUpload,
       color: "from-sky-500/20 to-sky-500/5 border-sky-500/35 text-sky-300",
-      target: "channels" as NavPage,
+      target: "brand" as NavPage,
     },
     {
       num: "04",

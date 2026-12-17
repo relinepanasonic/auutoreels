@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { RefreshCw, Menu, X, PauseCircle, PlayCircle, CheckCircle2 } from "lucide-react";
+import { RefreshCw, Menu, X, PauseCircle, PlayCircle, CheckCircle2, Palette, Share2 } from "lucide-react";
 import {
   AutomationStatus,
   ClientRow,
@@ -11,7 +11,7 @@ import {
 } from "@/lib/studio-types";
 import { StudioSidebar } from "@/components/StudioSidebar";
 import { CommandCenterView } from "@/components/CommandCenterView";
-import { ContentPlanView } from "@/components/ContentPlanView";
+import { ModularPlanningView } from "@/components/ModularPlanningView";
 import { ExecutionPipelineView } from "@/components/ExecutionPipelineView";
 import { AnalyticsTab } from "@/components/AnalyticsTab";
 import { BrandKitTab } from "@/components/BrandKitTab";
@@ -21,27 +21,23 @@ import { ScriptEditorModal } from "@/components/ScriptEditorModal";
 const PAGE_META: Record<NavPage, { title: string; subtitle: string }> = {
   command: {
     title: "Command Center",
-    subtitle: "Bird's-eye overview of your closed-loop video factory",
-  },
-  plan: {
-    title: "1. Content Plan & AI Research",
-    subtitle: "Draft 3–4s pattern-interrupt scripts powered by winning hook analytics",
-  },
-  execute: {
-    title: "2. Execution Pipeline",
-    subtitle: "Kanban board for Script Review → Cloud Render → 1080p MP4 → Live Publish",
-  },
-  results: {
-    title: "3. Data Results & Repeat Loop",
-    subtitle: "Track views, saves, shares & feed winning hooks back into Claude",
+    subtitle: "Bird's-eye view across all workspaces & closed-loop status",
   },
   brand: {
-    title: "Brand Kit & Visual Style",
-    subtitle: "Customize colors, watermark, voice, BPM, and 3D Prof Outro per client",
+    title: "1. Brand Kit & Platform Accounts",
+    subtitle: "Connect your Brand Identity, 5 Video Concepts & Social Channels (IG, YT, TikTok, DigitalApps)",
   },
-  channels: {
-    title: "Channels & DigitalApps Bridge",
-    subtitle: "Connect IG/YT/TikTok directly or sync into ProfessorOnline DigitalApps",
+  plan: {
+    title: "2. Planning — Goals & Modular Matrix",
+    subtitle: "First Plan (Baseline) vs. Auto-Plan (AI Data Review) — HOOK × BODY × CTA",
+  },
+  execute: {
+    title: "3. Execution Pipeline",
+    subtitle: "Script Review → Cloud Render (No PC) → 1080p MP4 → Live Publish",
+  },
+  results: {
+    title: "4. Data & Analytics",
+    subtitle: "Views, saves, shares & winning modules that feed back into Auto-Plan",
   },
 };
 
@@ -49,15 +45,13 @@ export default function ReelsStudioApp() {
   const [clients, setClients] = useState<ClientRow[]>([]);
   const [selectedWorkspace, setSelectedWorkspace] = useState<string>("all");
   const [activePage, setActivePage] = useState<NavPage>("command");
+  const [brandSubTab, setBrandSubTab] = useState<"kit" | "channels">("kit");
   const [episodes, setEpisodes] = useState<EpisodeRow[]>([]);
   const [mode, setMode] = useState<"demo" | "live">("demo");
   const [loading, setLoading] = useState(true);
   const [publishingId, setPublishingId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  // Repeat-winner prefill for Content Plan
-  const [planPrefill, setPlanPrefill] = useState<{ pillar?: string; topic?: string }>({});
 
   // Modals
   const [editingEpisode, setEditingEpisode] = useState<EpisodeRow | null>(null);
@@ -158,7 +152,7 @@ export default function ReelsStudioApp() {
           ? "🟢 Sample Approved & Automation ACTIVE (Daily Crons unlocked!)"
           : status === "suspended"
           ? "🔴 Workspace SUSPENDED (All automation & auto-publishing paused)"
-          : "🟡 Workspace set to SAMPLE MODE (Review samples before automating)";
+          : "🟡 Workspace set to SAMPLE MODE";
       setToast(data.warning ? `${label} — ${data.warning}` : label);
       await loadData(selectedWorkspace);
     }
@@ -183,8 +177,9 @@ export default function ReelsStudioApp() {
       setNewName("");
       setNewHandle("");
       setNewNiche("");
-      setToast(`Onboarded workspace "${data.client.name}"!`);
+      setToast(`Created workspace "${data.client.name}" in Sample Mode!`);
       setSelectedWorkspace(data.client.id);
+      setActivePage("brand");
       await loadData(data.client.id);
     }
   }
@@ -243,8 +238,7 @@ export default function ReelsStudioApp() {
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Top Context Header */}
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-slate-800/80 bg-[#070C14]/90 px-6 py-4 backdrop-blur">
+        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 bg-[#070C14]/90 px-6 py-4 backdrop-blur">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setMobileMenuOpen(true)}
@@ -265,7 +259,6 @@ export default function ReelsStudioApp() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Master Automation / Suspend / Sample Approval Pill (for single workspace) */}
             {selectedWorkspace !== "all" && activeClient && (() => {
               const st = getEffectiveAutomationStatus(activeClient);
               if (st === "sample") {
@@ -273,7 +266,6 @@ export default function ReelsStudioApp() {
                   <button
                     onClick={() => handleChangeAutomationStatus(activeClient.id, "active")}
                     className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-2 text-xs font-bold text-amber-200 transition hover:bg-emerald-500 hover:text-slate-950"
-                    title="Currently in Sample Mode — click once client approves sample Reels"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     🟡 Sample Mode → Approve &amp; Automate
@@ -285,7 +277,6 @@ export default function ReelsStudioApp() {
                   <button
                     onClick={() => handleChangeAutomationStatus(activeClient.id, "suspended")}
                     className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-bold text-emerald-300 transition hover:border-red-500/50 hover:bg-red-500/20 hover:text-red-200"
-                    title="Automation is LIVE — click to suspend"
                   >
                     <PauseCircle className="h-3.5 w-3.5" />
                     🟢 Automated (Click to Suspend)
@@ -296,7 +287,6 @@ export default function ReelsStudioApp() {
                 <button
                   onClick={() => handleChangeAutomationStatus(activeClient.id, "active")}
                   className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/40 bg-red-500/15 px-3.5 py-2 text-xs font-bold text-red-200 transition hover:bg-emerald-500 hover:text-slate-950"
-                  title="Workspace is suspended — click to resume automation"
                 >
                   <PlayCircle className="h-3.5 w-3.5" />
                   🔴 Suspended (Click to Resume)
@@ -314,7 +304,7 @@ export default function ReelsStudioApp() {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-6 py-6">
+        <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-6 py-6">
           {toast && (
             <div className="flex items-center justify-between rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs font-semibold text-amber-200">
               <span>{toast}</span>
@@ -336,22 +326,77 @@ export default function ReelsStudioApp() {
             />
           )}
 
-          {activePage === "plan" && (
-            <ContentPlanView
-              key={`${selectedWorkspace}-${planPrefill.topic || ""}`}
-              clients={clients}
-              selectedWorkspace={selectedWorkspace}
-              initialPillar={planPrefill.pillar}
-              initialTopic={planPrefill.topic}
-              onGenerated={(cid) => {
-                setPlanPrefill({});
-                loadData(selectedWorkspace === "all" ? "all" : cid);
-                setActivePage("execute");
-              }}
-              onToast={setToast}
-            />
+          {/* STEP 1: MERGED BRAND KIT + PLATFORM ACCOUNTS */}
+          {activePage === "brand" && activeClient && (
+            <div className="space-y-5">
+              {selectedWorkspace === "all" && (
+                <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-2.5 text-xs text-sky-200">
+                  Configuring Step 1 for <strong>{activeClient.name}</strong>. Pick another workspace in the left sidebar to switch.
+                </div>
+              )}
+
+              <div className="inline-flex rounded-xl border border-slate-800 bg-[#0D1524] p-1">
+                <button
+                  onClick={() => setBrandSubTab("kit")}
+                  className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition ${
+                    brandSubTab === "kit"
+                      ? "bg-emerald-500 text-slate-950"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  <Palette className="h-3.5 w-3.5" /> 1A. Brand Identity &amp; 5 Video Concepts
+                </button>
+                <button
+                  onClick={() => setBrandSubTab("channels")}
+                  className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition ${
+                    brandSubTab === "channels"
+                      ? "bg-emerald-500 text-slate-950"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  <Share2 className="h-3.5 w-3.5" /> 1B. Platform Accounts &amp; DigitalApps Bridge
+                </button>
+              </div>
+
+              {brandSubTab === "kit" ? (
+                <BrandKitTab
+                  key={activeClient.id}
+                  client={activeClient}
+                  onSaved={() => loadData(selectedWorkspace)}
+                  onToast={setToast}
+                />
+              ) : (
+                <SocialTab
+                  key={activeClient.id}
+                  client={activeClient}
+                  onClientUpdated={() => loadData(selectedWorkspace)}
+                  onToast={setToast}
+                />
+              )}
+            </div>
           )}
 
+          {/* STEP 2: MODULAR PLANNING (FIRST PLAN vs AUTO-PLAN) */}
+          {activePage === "plan" && activeClient && (
+            <div className="space-y-4">
+              {selectedWorkspace === "all" && (
+                <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-2.5 text-xs text-sky-200">
+                  Viewing Modular Planning for <strong>{activeClient.name}</strong>. Select any client in the sidebar to plan their matrix.
+                </div>
+              )}
+              <ModularPlanningView
+                key={activeClient.id}
+                client={activeClient}
+                onToast={setToast}
+                onEpisodeDrafted={() => {
+                  loadData(selectedWorkspace);
+                  setActivePage("execute");
+                }}
+              />
+            </div>
+          )}
+
+          {/* STEP 3: EXECUTION */}
           {activePage === "execute" && (
             <ExecutionPipelineView
               episodes={episodes}
@@ -365,52 +410,19 @@ export default function ReelsStudioApp() {
             />
           )}
 
+          {/* STEP 4: DATA & ANALYTICS */}
           {activePage === "results" && (
             <AnalyticsTab
               clientId={selectedWorkspace}
-              onRepeatWinner={(pillar, topic) => {
-                setPlanPrefill({ pillar, topic });
+              onRepeatWinner={() => {
                 setActivePage("plan");
-                setToast(`Loaded winning ${pillar} formula into Content Plan!`);
+                setToast("Jumped to Step 2: Planning — click 'Run AI Data Review' in Auto-Plan!");
               }}
             />
-          )}
-
-          {activePage === "brand" && activeClient && (
-            <div className="space-y-4">
-              {selectedWorkspace === "all" && (
-                <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-2.5 text-xs text-sky-200">
-                  Editing Brand Kit for <strong>{activeClient.name}</strong>. Select another workspace in the left sidebar to edit its Brand Kit.
-                </div>
-              )}
-              <BrandKitTab
-                key={activeClient.id}
-                client={activeClient}
-                onSaved={() => loadData(selectedWorkspace)}
-                onToast={setToast}
-              />
-            </div>
-          )}
-
-          {activePage === "channels" && activeClient && (
-            <div className="space-y-4">
-              {selectedWorkspace === "all" && (
-                <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-2.5 text-xs text-sky-200">
-                  Managing Channels &amp; DigitalApps Bridge for <strong>{activeClient.name}</strong>. Pick any client in the sidebar to switch.
-                </div>
-              )}
-              <SocialTab
-                key={activeClient.id}
-                client={activeClient}
-                onClientUpdated={() => loadData(selectedWorkspace)}
-                onToast={setToast}
-              />
-            </div>
           )}
         </main>
       </div>
 
-      {/* Script Preview / Edit Modal */}
       {editingEpisode && (
         <ScriptEditorModal
           episode={editingEpisode}
@@ -422,13 +434,12 @@ export default function ReelsStudioApp() {
         />
       )}
 
-      {/* Onboard New Client Workspace Modal */}
       {showNewClient && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl border border-slate-700 bg-[#0D1524] p-6 shadow-2xl">
             <h3 className="text-lg font-bold text-white">Create New Client Workspace</h3>
             <p className="mt-1 text-xs text-slate-400">
-              Isolates Brand Kit, content pillars, social channels, and analytics for a new brand or paying client.
+              Starts in 🟡 Sample Mode so you can approve sample content before enabling automation.
             </p>
             <form onSubmit={handleCreateClient} className="mt-4 space-y-3">
               <input

@@ -31,34 +31,34 @@ export const STYLE_PRESETS: StylePresetMeta[] = [
   {
     id: "dark-studio",
     conceptNumber: 1,
-    name: "Concept 1: 3D Low-Poly Prof & Dark Studio",
-    tag: "OUR CURRENT CONCEPT",
+    name: "Concept 1: 2.5D Cartoon Diorama Storyteller",
+    tag: "REFERENCE #0 (@GarisPustaka)",
     markets: "🇮🇩 ID & 🌍 Global",
-    characterSpec: "Low-poly 3D Male Prof (emerald jacket, gold glasses) at studio desk for Outro sign-off",
-    worldSpec: "Midnight-navy glassmorphic 3–4s motion cards, animated charts, glowing circuits & bokeh",
-    captionSpec: "Dark glass pill with gold/orange keyword highlight",
-    engineMode: "Procedural Remotion + Blender",
-    references: "Johnny Harris, Raymond Chin, UMKM Menuju Digital",
-    bestFor: "Business History (Arsip Digital), E-Commerce News (Radar UMKM), Finance, Tech",
-    previewBg: "#070C14",
-    previewCard: "rgba(13,25,40,0.96)",
+    characterSpec: "Expressive thick-outlined 2.5D cartoon characters with exaggerated eyes, uniforms & office props",
+    worldSpec: "3D-depth office/street diorama scenes with floating Rp badges, contracts & calendars",
+    captionSpec: "Bold white center pop words with thick black outline",
+    engineMode: "AI Scene Frames + Remotion",
+    references: "@GarisPustaka, Indonesian Workplace & UMKM Drama Shorts",
+    bestFor: "Relatable UMKM & Office Drama, Business Case Studies, Financial Lessons",
+    previewBg: "#1F140E",
+    previewCard: "rgba(45,24,16,0.95)",
     previewText: "#FFFFFF",
-    previewEmoji: "🧑‍🏫",
-    sampleVideo: "/samples/concept1_dark_studio.mp4",
+    previewEmoji: "💼",
+    sampleVideo: "/samples/concept1_diorama_cartoon.mp4",
     captionStyle: "pill-gold",
   },
   {
     id: "stickman-lore",
     conceptNumber: 2,
     name: "Concept 2: 2D Stickman-Lore Storyteller",
-    tag: "REFERENCE #1",
+    tag: "REFERENCE #1 (@Aryuzaanimation)",
     markets: "🇮🇩 ID & 🌍 Global",
     characterSpec: "Expressive round-headed white 2D stickman with anime eyes, blush cheeks & detailed costumes",
     worldSpec: "Rich painted atmospheric 2D scenes (streets, offices, historical rooms) with snappy 2–3s cuts",
     captionSpec: "Bold yellow center subtitles with thick black outline",
     engineMode: "AI Scene Frames + Remotion",
     references: "@Aryuzaanimation, OverSimplified, Sam O'Nella, Vernalta",
-    bestFor: "Viral History, Business Drama, Brand Rivalries, Relatable Office/UMKM Comedy",
+    bestFor: "Viral History, Business Drama, Brand Rivalries, Relatable Comedy",
     previewBg: "#1C1412",
     previewCard: "rgba(42,24,18,0.92)",
     previewText: "#FEF08A",
@@ -70,7 +70,7 @@ export const STYLE_PRESETS: StylePresetMeta[] = [
     id: "sketchbook-fable",
     conceptNumber: 3,
     name: "Concept 3: Hand-Drawn Sketchbook Fable",
-    tag: "REFERENCE #2",
+    tag: "REFERENCE #2 (@thesimpletruth)",
     markets: "🌍 Global & 🇮🇩 ID",
     characterSpec: "Hand-drawn pencil-ink & watercolor animal/metaphor characters (fox, owl, monster, traveler)",
     worldSpec: "Warm off-white sketchbook paper with cross-hatched ink lines & expressive watercolor splashes",
@@ -88,15 +88,15 @@ export const STYLE_PRESETS: StylePresetMeta[] = [
   {
     id: "pixar-3d-story",
     conceptNumber: 4,
-    name: "Concept 4: Pixar-Style 3D Micro-Fable",
+    name: "Concept 4: 3D Prof / Pixar Micro-Fable",
     tag: "VIRAL GLOBAL #1",
     markets: "🌍 Global & 🇮🇩 ID",
-    characterSpec: "Expressive stylized 3D character (big eyes, cinematic Pixar lighting, exaggerated emotions)",
-    worldSpec: "Rich 3D depth-of-field environments with 30–50s plot-twist storytelling & seamless loop endings",
+    characterSpec: "Expressive stylized 3D character (our Blender 3D Prof or custom Pixar-style 3D avatar)",
+    worldSpec: "Cinematic 3D depth-of-field studio with dramatic push-ins, order bursts & plot-twist endings",
     captionSpec: "Bold white-to-gold pop captions with heavy drop shadow",
-    engineMode: "AI Scene Frames + Remotion",
-    references: "Zack D. Films 3D, Viral 3D AI Story Shorts (100M+ views/mo)",
-    bestFor: "What-If Scenarios, Product Origin Stories, Viral Moral Twists, Kid/Family & Brand Mascots",
+    engineMode: "Procedural Remotion + Blender",
+    references: "Zack D. Films 3D, Our 3D Prof Studio, Viral 3D Shorts",
+    bestFor: "Business History (Arsip Digital), E-Commerce News (Radar UMKM), Product Origin Twists",
     previewBg: "#0F172A",
     previewCard: "rgba(30,41,59,0.92)",
     previewText: "#FFFFFF",
@@ -124,6 +124,76 @@ export const STYLE_PRESETS: StylePresetMeta[] = [
     captionStyle: "vector-bold",
   },
 ];
+
+// === Modular Planning Types (Hormozi / @wasjiher HOOK x BODY x CTA Matrix) ===
+export type HookSource =
+  | "Winning Past Content"
+  | "Best Organic"
+  | "Competitor Ads"
+  | "Viral Organic Posts"
+  | "Ad Library";
+
+export type AwarenessLevel =
+  | "Belum sadar masalah"
+  | "Sadar masalah"
+  | "Kenal solusi"
+  | "Siap beli";
+
+export type BodyFormat =
+  | "Edukasi"
+  | "Storytelling"
+  | "Demo Produk"
+  | "Testimoni"
+  | "Faceless";
+
+export interface HookItem {
+  id: string;
+  text: string;
+  source: HookSource;
+  awareness: AwarenessLevel;
+}
+
+export interface BodyItem {
+  id: string;
+  title: string;
+  format: BodyFormat;
+  outline: string;
+}
+
+export interface CtaItem {
+  id: string;
+  label: string;
+  whatToDo: string;
+  whyImportant: string;
+  whenToDo: string;
+  howEasy: string;
+  whatNext: string;
+}
+
+export interface ModularPlanBlock {
+  hooks: HookItem[];
+  bodies: BodyItem[];
+  ctas: CtaItem[];
+}
+
+export interface AutoPlanBlock extends ModularPlanBlock {
+  diagnosis?: {
+    bestHook?: string;
+    bestBodyFormat?: string;
+    bestCta?: string;
+    summary?: string;
+  } | null;
+  updatedAt?: string | null;
+}
+
+export interface ContentPlanRecord {
+  client_id: string;
+  goal: string;
+  funnel_type: "standard" | "lead_dm" | "high_ticket_video_page";
+  awareness_levels: AwarenessLevel[];
+  first_plan: ModularPlanBlock;
+  auto_plan: AutoPlanBlock;
+}
 
 export interface BrandKitJson {
   clientId?: string;
@@ -198,10 +268,4 @@ export interface EpisodeRow {
   created_at: string;
 }
 
-export type NavPage =
-  | "command"
-  | "plan"
-  | "execute"
-  | "results"
-  | "brand"
-  | "channels";
+export type NavPage = "command" | "brand" | "plan" | "execute" | "results";

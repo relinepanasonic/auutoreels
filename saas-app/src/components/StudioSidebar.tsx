@@ -3,11 +3,10 @@
 import React from "react";
 import {
   LayoutDashboard,
+  Palette,
   CalendarRange,
   Clapperboard,
   BarChart3,
-  Palette,
-  PlugZap,
   Globe,
   FolderKanban,
   Plus,
@@ -32,7 +31,7 @@ export function StudioSidebar({
   mode,
 }: {
   clients: ClientRow[];
-  selectedWorkspace: string; // "all" or client.id
+  selectedWorkspace: string;
   onSelectWorkspace: (id: string) => void;
   activePage: NavPage;
   onSelectPage: (page: NavPage) => void;
@@ -40,7 +39,6 @@ export function StudioSidebar({
   episodes: EpisodeRow[];
   mode: "demo" | "live";
 }) {
-  const draftCount = episodes.filter((e) => e.status === "draft" || e.status === "approved").length;
   const renderCount = episodes.filter((e) => e.status === "rendering").length;
   const readyCount = episodes.filter((e) => e.status === "ready").length;
 
@@ -61,25 +59,29 @@ export function StudioSidebar({
         {
           id: "command",
           label: "Command Center",
-          sub: selectedWorkspace === "all" ? "Agency bird's-eye view" : "Loop health & today's tasks",
+          sub: selectedWorkspace === "all" ? "All workspaces health" : "Workspace overview",
           icon: LayoutDashboard,
         },
       ],
     },
     {
-      title: "CLOSED GROWTH LOOP",
+      title: "4-STEP GROWTH WORKFLOW",
       items: [
         {
+          id: "brand",
+          label: "1. Brand Kit & Channels",
+          sub: "Concept, voice & IG/YT/TT",
+          icon: Palette,
+        },
+        {
           id: "plan",
-          label: "1. Content Plan",
-          sub: "Research, AI ideas & scripts",
+          label: "2. Planning",
+          sub: "Goals • First Plan | Auto-Plan",
           icon: CalendarRange,
-          badge: draftCount > 0 ? `${draftCount}` : undefined,
-          badgeColor: "bg-amber-500/20 text-amber-300 border-amber-500/40",
         },
         {
           id: "execute",
-          label: "2. Execution Pipeline",
+          label: "3. Execution",
           sub: "Cloud render & publish queue",
           icon: Clapperboard,
           badge:
@@ -95,26 +97,9 @@ export function StudioSidebar({
         },
         {
           id: "results",
-          label: "3. Data & Repeat",
-          sub: "Retention, winners & AI memory",
+          label: "4. Data & Analytics",
+          sub: "Hook/Body/CTA results ↺",
           icon: BarChart3,
-        },
-      ],
-    },
-    {
-      title: "WORKSPACE CONFIG",
-      items: [
-        {
-          id: "brand",
-          label: "Brand Kit & Style",
-          sub: "9:16 preview, voice & 3D host",
-          icon: Palette,
-        },
-        {
-          id: "channels",
-          label: "Channels & Bridge",
-          sub: "IG, YT, TikTok & DigitalApps",
-          icon: PlugZap,
         },
       ],
     },
@@ -122,7 +107,6 @@ export function StudioSidebar({
 
   return (
     <aside className="flex w-72 shrink-0 flex-col border-r border-slate-800/90 bg-[#090F1A]">
-      {/* Brand Header */}
       <div className="flex items-center gap-3 border-b border-slate-800/80 px-5 py-4">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 via-emerald-500 to-amber-400 font-black text-slate-950 shadow-lg shadow-emerald-500/20">
           ▲
@@ -157,7 +141,6 @@ export function StudioSidebar({
         </div>
 
         <div className="space-y-1">
-          {/* All Workspaces Option */}
           <button
             onClick={() => onSelectWorkspace("all")}
             className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-bold transition ${
@@ -175,7 +158,6 @@ export function StudioSidebar({
             </span>
           </button>
 
-          {/* Individual Client Workspaces */}
           {clients.map((c) => {
             const active = selectedWorkspace === c.id;
             const st = getEffectiveAutomationStatus(c);
@@ -214,7 +196,7 @@ export function StudioSidebar({
         </div>
       </div>
 
-      {/* Main Navigation */}
+      {/* Main 4-Step Workflow Nav */}
       <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
         {navGroups.map((g) => (
           <div key={g.title}>
@@ -262,7 +244,6 @@ export function StudioSidebar({
         ))}
       </nav>
 
-      {/* Bottom Engine Status Footer */}
       <div className="border-t border-slate-800/80 bg-[#070C14] p-4">
         <div className="flex items-center gap-2 text-[11px] font-bold text-slate-300">
           <Cpu className="h-3.5 w-3.5 text-emerald-400" />
