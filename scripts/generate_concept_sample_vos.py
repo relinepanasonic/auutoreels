@@ -14,40 +14,40 @@ os.makedirs(OUT_DIR, exist_ok=True)
 SCRIPTS = {
     "c1": {
         "voice": "id-ID-ArdiNeural",
-        "rate": "+10%",
-        "text": "Halo! Saya Concept Satu, Cartoon Diorama. Gaya drama kantor dan UMKM dengan karakter ekspresif ini bikin penonton langsung relate dan betah nonton sampai habis.",
+        "rate": "+5%",
+        "text": "Halo, saya Komik Kantor! Ekspresi lucu dan latar meja nyata, bikin cerita bisnis dan U M K M terasa dekat, seru, dan ditonton sampai habis.",
     },
     "c2": {
         "voice": "id-ID-ArdiNeural",
-        "rate": "+12%",
-        "text": "Kenalkan, Concept Dua, Stickman Lore. Karakter simpel dengan ekspresi anime tajam ini juara untuk cerita sejarah, drama bisnis, dan bikin retensi penonton melonjak.",
+        "rate": "+5%",
+        "text": "Halo, saya Stikman! Karakter sederhana dengan ekspresi tajam ini, jagoan untuk cerita sejarah dan drama bisnis yang bikin penonton ketagihan.",
     },
     "c3": {
         "voice": "id-ID-GadisNeural",
-        "rate": "+8%",
-        "text": "Saya Concept Tiga, Sketchbook Fable. Ilustrasi tinta tangan yang hangat ini menyentuh emosi, membuat penonton rajin menyimpan dan membagikan kontenmu.",
+        "rate": "+3%",
+        "text": "Halo, saya Dongeng. Ilustrasi cat air yang hangat ini menyentuh hati penonton, membuat kontenmu lebih sering disimpan dan dibagikan.",
     },
     "c4": {
         "voice": "id-ID-ArdiNeural",
-        "rate": "+10%",
-        "text": "Halo! Saya Prof dari Concept Empat, Tiga D Micro Story. Visual tiga dimensi yang hidup dan sinematik bikin brand kamu tampil premium dan langsung dipercaya.",
+        "rate": "+5%",
+        "text": "Halo, saya Prof Tiga De! Visual tiga dimensi yang hidup dan sinematik, membuat merekmu tampil berkelas dan langsung dipercaya pembeli.",
     },
     "c5": {
         "voice": "id-ID-GadisNeural",
-        "rate": "+10%",
-        "text": "Halo! Saya Concept Lima, Flat Vector Human Explainer. Karakter manusia modern dengan infografis bersih ini bikin edukasi bisnis dan angka jadi sangat mudah dipahami.",
+        "rate": "+5%",
+        "text": "Halo, saya Infografis! Presenter modern dengan grafik bersih ini, paling pas untuk edukasi data, angka, dan konten bisnis yang profesional.",
     },
 }
 
 VOCAL_CHAIN = (
-    "highpass=f=80,"
-    "equalizer=f=160:t=q:w=1.1:g=2.5,"
-    "equalizer=f=450:t=q:w=1.4:g=-1.8,"
-    "equalizer=f=3000:t=q:w=1.2:g=1.8,"
-    "equalizer=f=7200:t=q:w=1.6:g=-3.2,"
-    "lowpass=f=13500,"
-    "acompressor=threshold=-18dB:ratio=2.4:attack=15:release=160:makeup=2,"
-    "loudnorm=I=-15:TP=-1.5:LRA=8"
+    "highpass=f=75,"
+    "equalizer=f=180:t=q:w=1.0:g=2.2,"
+    "equalizer=f=500:t=q:w=1.2:g=-2.0,"
+    "equalizer=f=2800:t=q:w=1.2:g=1.4,"
+    "equalizer=f=6500:t=q:w=1.4:g=-4.5,"
+    "lowpass=f=12000,"
+    "acompressor=threshold=-16dB:ratio=2.2:attack=12:release=140:makeup=2,"
+    "loudnorm=I=-14:TP=-1.0:LRA=7"
 )
 
 

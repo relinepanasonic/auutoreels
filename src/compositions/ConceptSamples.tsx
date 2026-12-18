@@ -155,15 +155,15 @@ export const SampleConcept1Diorama: React.FC = () => {
   const pop = spring({ frame: localFrame, fps, config: { damping: 12, stiffness: 240 } });
 
   const lines = [
-    { badge: 'CONCEPT #1 • 2.5D DIORAMA', main: 'CARTOON DIORAMA', sub: 'Halo! Saya karakter 2.5D kamu!' },
-    { badge: 'DRAMA KANTOR & UMKM', main: 'LANGSUNG RELATE!', sub: 'Ekspresi tajam + properti 3D nyata' },
-    { badge: 'RETENSI TINGGI', main: 'NONTON SAMPAI HABIS!', sub: 'Juara untuk cerita bisnis & finansial' },
+    { badge: '2.5D DIORAMA', main: 'KOMIK KANTOR', sub: 'Halo, saya Komik Kantor!' },
+    { badge: 'CERITA BISNIS & UMKM', main: 'DEKAT & SERU!', sub: 'Ekspresi lucu + latar meja nyata' },
+    { badge: 'RETENSI TINGGI', main: 'DITONTON HABIS!', sub: 'Pas untuk cerita kantor & UMKM' },
   ][act];
 
   return (
     <AbsoluteFill style={{ backgroundColor: '#2A1810', overflow: 'hidden' }}>
       <Audio src={staticFile('samples_vo/c1.mp3')} volume={1.0} />
-      <Audio src={staticFile('ep01/bgm.mp3')} volume={0.18} />
+      <Audio src={staticFile('ep01/bgm.mp3')} volume={0.11} />
 
       <CinematicArtStage
         img1="samples_art/c1_1.jpg"
@@ -190,7 +190,7 @@ export const SampleConcept1Diorama: React.FC = () => {
           letterSpacing: '0.1em',
         }}
       >
-        CONCEPT #1 • 2.5D DIORAMA
+        KOMIK KANTOR • 2.5D DIORAMA
       </div>
 
       {/* Bold White Black-Stroked Center Pop Caption */}
@@ -265,15 +265,15 @@ export const SampleConcept2Stickman: React.FC = () => {
   const pop = spring({ frame: localFrame, fps, config: { damping: 12, stiffness: 240 } });
 
   const lines = [
-    { main: 'CONCEPT 2: STICKMAN LORE', sub: 'Karakter simpel + ekspresi anime tajam!' },
-    { main: 'JUARA CERITA SEJARAH', sub: 'Drama bisnis & rivalitas brand jadi seru' },
-    { main: 'RETENSI MELONJAK!', sub: 'Cepat dicerna • Bikin penonton nagih' },
+    { main: 'HALO, SAYA STIKMAN!', sub: 'Karakter sederhana + ekspresi tajam' },
+    { main: 'JAGOAN CERITA SEJARAH', sub: 'Drama bisnis & rivalitas merek seru' },
+    { main: 'BIKIN KETAGIHAN!', sub: 'Cepat dicerna • Retensi penonton naik' },
   ][act];
 
   return (
     <AbsoluteFill style={{ backgroundColor: '#181010', overflow: 'hidden' }}>
       <Audio src={staticFile('samples_vo/c2.mp3')} volume={1.0} />
-      <Audio src={staticFile('ep01/bgm.mp3')} volume={0.18} />
+      <Audio src={staticFile('ep01/bgm.mp3')} volume={0.11} />
 
       <CinematicArtStage
         img1="samples_art/c2_1.jpg"
@@ -300,7 +300,7 @@ export const SampleConcept2Stickman: React.FC = () => {
           letterSpacing: '0.1em',
         }}
       >
-        CONCEPT #2 • STICKMAN LORE
+        STIKMAN • ANIME LORE
       </div>
 
       {/* Bold Yellow Black-Stroked Center Subtitles */}
@@ -360,15 +360,15 @@ export const SampleConcept3Sketchbook: React.FC = () => {
   const slideY = interpolate(localFrame, [0, 14], [14, 0], { extrapolateRight: 'clamp' });
 
   const narration = [
-    'Concept 3: Sketchbook Fable.\nIlustrasi tinta tangan yang hangat & menyentuh.',
-    'Gaya dongeng visual ini membangun\nkedekatan emosi yang dalam dengan penonton.',
-    'Hasilnya? Penonton rajin SAVE\ndan SHARE kontenmu ke orang terdekat.',
+    'Halo, saya Dongeng.\nIlustrasi cat air yang hangat & menyentuh.',
+    'Gaya cerita ini menyentuh hati\ndan membangun kedekatan dengan penonton.',
+    'Hasilnya? Kontenmu lebih sering\ndisimpan dan dibagikan.',
   ][act];
 
   return (
     <AbsoluteFill style={{ backgroundColor: '#FAF6EE', overflow: 'hidden' }}>
       <Audio src={staticFile('samples_vo/c3.mp3')} volume={1.0} />
-      <Audio src={staticFile('ep01/bgm.mp3')} volume={0.16} />
+      <Audio src={staticFile('ep01/bgm.mp3')} volume={0.1} />
 
       <CinematicArtStage
         img1="samples_art/c3_1.jpg"
@@ -405,7 +405,7 @@ export const SampleConcept3Sketchbook: React.FC = () => {
             letterSpacing: '0.12em',
           }}
         >
-          CONCEPT #3 • SKETCHBOOK FABLE
+          DONGENG • CAT AIR & TINTA
         </div>
         <div
           style={{
@@ -431,24 +431,25 @@ export const SampleConcept3Sketchbook: React.FC = () => {
  * ============================================================================ */
 export const SampleConcept4Pixar: React.FC = () => {
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
-  const sec = frame / fps;
-  const act = sec < 3.3 ? 0 : sec < 6.7 ? 1 : 2;
-  const localFrame = act === 0 ? frame : act === 1 ? frame - 99 : frame - 201;
+  const { fps, durationInFrames } = useVideoConfig();
+  const t1 = Math.floor(durationInFrames / 3);
+  const t2 = Math.floor((durationInFrames * 2) / 3);
+  const act = frame < t1 ? 0 : frame < t2 ? 1 : 2;
+  const localFrame = act === 0 ? frame : act === 1 ? frame - t1 : frame - t2;
 
-  const camScale = interpolate(frame, [0, 300], [1.02, 1.15], { extrapolateRight: 'clamp' });
+  const camScale = interpolate(frame, [0, durationInFrames], [1.02, 1.15], { extrapolateRight: 'clamp' });
   const pop = spring({ frame: localFrame, fps, config: { damping: 12, stiffness: 240 } });
 
   const captions = [
-    { top: 'HALO! SAYA PROF...', main: 'CONCEPT 4: 3D STORY', color: '#FDE047' },
-    { top: 'VISUAL 3D HIDUP & SINEMATIK', main: 'BRAND TAMPIL PREMIUM!', color: '#34D399' },
+    { top: 'HALO, SAYA PROF 3D!', main: 'VISUAL 3D HIDUP', color: '#FDE047' },
+    { top: 'GAYA SINEMATIK & MODERN', main: 'MEREK TAMPIL BERKELAS!', color: '#34D399' },
     { top: 'HASILNYA UNTUK BISNISMU', main: 'LANGSUNG DIPERCAYA!', color: '#F5B82E' },
   ][act];
 
   return (
     <AbsoluteFill style={{ backgroundColor: '#0A0F1E', overflow: 'hidden' }}>
       <Audio src={staticFile('samples_vo/c4.mp3')} volume={1.0} />
-      <Audio src={staticFile('ep01/bgm.mp3')} volume={0.18} />
+      <Audio src={staticFile('ep01/bgm.mp3')} volume={0.11} />
 
       <Loop durationInFrames={180}>
         <OffthreadVideo
@@ -487,7 +488,7 @@ export const SampleConcept4Pixar: React.FC = () => {
           letterSpacing: '0.1em',
         }}
       >
-        CONCEPT #4 • 3D MICRO-STORY
+        PROF 3D • 3D SINEMATIK
       </div>
 
       <div
@@ -546,15 +547,15 @@ export const SampleConcept5VectorHuman: React.FC = () => {
   const pop = spring({ frame: localFrame, fps, config: { damping: 12, stiffness: 220 } });
 
   const headline = [
-    { badge: 'CONCEPT #5', main: 'FLAT-VECTOR HUMAN', hi: 'MODERN & BERSIH!', col: '#38BDF8' },
+    { badge: 'VEKTOR MODERN', main: 'HALO, SAYA INFOGRAFIS!', hi: 'MODERN & BERSIH!', col: '#38BDF8' },
     { badge: 'EDUKASI & DATA', main: 'ANGKA & GRAFIK', hi: 'MUDAH DIPAHAMI!', col: '#F5B82E' },
-    { badge: 'COCOK UNTUK', main: 'BRAND & KORPORAT', hi: 'PROFESIONAL & TRUST!', col: '#34D399' },
+    { badge: 'COCOK UNTUK', main: 'KONTEN BISNIS', hi: 'PROFESIONAL & JELAS!', col: '#34D399' },
   ][act];
 
   return (
     <AbsoluteFill style={{ backgroundColor: '#0B1124', overflow: 'hidden' }}>
       <Audio src={staticFile('samples_vo/c5.mp3')} volume={1.0} />
-      <Audio src={staticFile('ep01/bgm.mp3')} volume={0.18} />
+      <Audio src={staticFile('ep01/bgm.mp3')} volume={0.11} />
 
       <CinematicArtStage
         img1="samples_art/c5_1.jpg"
@@ -581,7 +582,7 @@ export const SampleConcept5VectorHuman: React.FC = () => {
           letterSpacing: '0.1em',
         }}
       >
-        CONCEPT #5 • FLAT-VECTOR HUMAN EXPLAINER
+        INFOGRAFIS • VEKTOR MODERN
       </div>
 
       {/* Bottom Kinetic Caption */}

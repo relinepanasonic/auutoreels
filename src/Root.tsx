@@ -76,7 +76,7 @@ export const RemotionRoot: React.FC = () => {
       <Composition
         id="SampleConcept1Diorama"
         component={SampleConcept1Diorama}
-        durationInFrames={330}
+        durationInFrames={315}
         fps={30}
         width={1080}
         height={1920}
@@ -84,7 +84,7 @@ export const RemotionRoot: React.FC = () => {
       <Composition
         id="SampleConcept2Stickman"
         component={SampleConcept2Stickman}
-        durationInFrames={315}
+        durationInFrames={290}
         fps={30}
         width={1080}
         height={1920}
@@ -92,7 +92,7 @@ export const RemotionRoot: React.FC = () => {
       <Composition
         id="SampleConcept3Sketchbook"
         component={SampleConcept3Sketchbook}
-        durationInFrames={345}
+        durationInFrames={340}
         fps={30}
         width={1080}
         height={1920}
@@ -100,7 +100,7 @@ export const RemotionRoot: React.FC = () => {
       <Composition
         id="SampleConcept4Pixar"
         component={SampleConcept4Pixar}
-        durationInFrames={315}
+        durationInFrames={280}
         fps={30}
         width={1080}
         height={1920}
@@ -108,7 +108,7 @@ export const RemotionRoot: React.FC = () => {
       <Composition
         id="SampleConcept5VectorHuman"
         component={SampleConcept5VectorHuman}
-        durationInFrames={420}
+        durationInFrames={395}
         fps={30}
         width={1080}
         height={1920}

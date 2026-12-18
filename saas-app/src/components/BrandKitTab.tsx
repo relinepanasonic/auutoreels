@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Palette, Save, Smartphone, Sparkles, UserRound, Layers, Cpu, Volume2, VolumeX } from "lucide-react";
+import { Palette, Save, Smartphone, Sparkles, Volume2, VolumeX, CheckCircle2 } from "lucide-react";
 import { BrandKitJson, ClientRow, STYLE_PRESETS, StylePresetId } from "@/lib/studio-types";
 
 export function BrandKitTab({
@@ -96,77 +96,100 @@ export function BrandKitTab({
 
   return (
     <form onSubmit={handleSave} className="space-y-6">
-      {/* 5 Complete Character + World Video Concepts */}
+      {/* 5 Video Concepts (Left: Compact Picker Buttons | Right: Live 9:16 Phone Preview) */}
       <section className="rounded-2xl border border-slate-800 bg-[#0D1524] p-6">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
           <div>
             <div className="flex items-center gap-2 text-base font-extrabold text-white">
               <Sparkles className="h-4 w-4 text-amber-400" />
-              5 Video Concepts (Character + World + Captions — 🇮🇩 Indonesia &amp; 🌍 Global)
+              Pilih Gaya Video
             </div>
-            <p className="mt-1 text-xs text-slate-400">
-              Each concept defines the complete character design, background world, caption style, and render engine — not just fonts &amp; colors.
+            <p className="mt-0.5 text-xs text-slate-400">
+              Klik salah satu gaya di kiri untuk langsung menonton contohnya di kanan.
             </p>
           </div>
-          <span className="rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 py-1 text-[11px] font-bold text-emerald-300">
-            Selected: Concept #{activePreset.conceptNumber}
+          <span className="rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-300">
+            Dipilih: {activePreset.previewEmoji} {activePreset.name}
           </span>
         </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-5">
-          {STYLE_PRESETS.map((preset) => {
-            const selected = stylePreset === preset.id;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                onClick={() => setStylePreset(preset.id)}
-                className={`flex flex-col justify-between rounded-xl border p-4 text-left transition ${
-                  selected
-                    ? "border-emerald-400 bg-emerald-500/10 ring-1 ring-emerald-400/50"
-                    : "border-slate-800 bg-slate-900/60 hover:border-slate-700"
-                }`}
-              >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-1.5">
-                    <span className="rounded bg-amber-500/15 px-2 py-0.5 text-[9px] font-black tracking-wider text-amber-300">
-                      {preset.tag}
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_300px]">
+          {/* Left: Clean Simplified Concept Buttons */}
+          <div className="space-y-2.5">
+            {STYLE_PRESETS.map((preset) => {
+              const selected = stylePreset === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => setStylePreset(preset.id)}
+                  className={`flex w-full items-center justify-between gap-4 rounded-xl border px-4 py-3.5 text-left transition ${
+                    selected
+                      ? "border-emerald-400 bg-emerald-500/12 ring-1 ring-emerald-400/50"
+                      : "border-slate-800 bg-slate-900/60 hover:border-slate-700 hover:bg-slate-900"
+                  }`}
+                >
+                  <div className="flex items-center gap-3.5">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-800/90 text-2xl">
+                      {preset.previewEmoji}
                     </span>
-                    <span className="text-[10px] font-bold text-slate-300">{preset.markets}</span>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <span className="text-xl">{preset.previewEmoji}</span>
-                    <div className="text-xs font-extrabold leading-snug text-white">
-                      {preset.name}
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-extrabold text-white">{preset.name}</span>
+                        <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                          {preset.tag}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-xs text-slate-400">{preset.bestFor}</p>
                     </div>
                   </div>
+                  {selected && (
+                    <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
 
-                  <div className="space-y-1.5 border-t border-slate-800/80 pt-2 text-[10px] leading-relaxed">
-                    <div className="text-slate-300">
-                      <span className="font-bold text-emerald-300">Character:</span> {preset.characterSpec}
-                    </div>
-                    <div className="text-slate-400">
-                      <span className="font-bold text-sky-300">World:</span> {preset.worldSpec}
-                    </div>
-                    <div className="text-amber-300/90">
-                      <span className="font-bold">Ref:</span> {preset.references}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="mt-3 border-t border-slate-800 pt-2 text-[9px] font-bold uppercase tracking-wider text-slate-500">
-                  Engine: <span className="text-slate-300">{preset.engineMode}</span>
-                </div>
+          {/* Right: Live 9:16 Phone Sample right beside the chosen buttons */}
+          <div className="flex flex-col items-center rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
+            <div className="mb-3 flex w-full items-center justify-between">
+              <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-300">
+                <Smartphone className="h-3.5 w-3.5 text-emerald-400" />
+                {activePreset.name}
+              </div>
+              <button
+                type="button"
+                onClick={() => setMuted(!muted)}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-slate-200 hover:bg-slate-800"
+              >
+                {muted ? (
+                  <VolumeX className="h-3.5 w-3.5 text-slate-400" />
+                ) : (
+                  <Volume2 className="h-3.5 w-3.5 text-emerald-400" />
+                )}
+                {muted ? "Unmute" : "Sound ON"}
               </button>
-            );
-          })}
+            </div>
+
+            <div className="relative aspect-[9/16] w-60 overflow-hidden rounded-[26px] border-4 border-slate-700 bg-black shadow-2xl">
+              <video
+                key={activePreset.sampleVideo}
+                src={activePreset.sampleVideo}
+                autoPlay
+                loop
+                muted={muted}
+                playsInline
+                controls
+                className="h-full w-full object-cover"
+              />
+            </div>
+          </div>
         </div>
       </section>
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left: Brand Details & Audio Engine */}
-        <div className="space-y-4 rounded-2xl border border-slate-800 bg-[#0D1524] p-6 lg:col-span-7">
+      {/* Brand Details & Audio Engine */}
+      <div className="space-y-4 rounded-2xl border border-slate-800 bg-[#0D1524] p-6">
           <div className="flex items-center gap-2 text-base font-extrabold text-white">
             <Palette className="h-4 w-4 text-amber-400" />
             Workspace Brand Kit &amp; Character Notes — {client.client_slug}
@@ -311,60 +334,8 @@ export function BrandKitTab({
             className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
           >
             <Save className="h-4 w-4" />
-            {saving ? "Saving Concept..." : "Save Video Concept & Brand Kit"}
+            {saving ? "Saving..." : `Simpan Gaya "${activePreset.name}" & Brand Kit`}
           </button>
-        </div>
-
-        {/* Right: Live 10-Second Looping 9:16 Sample Video Player */}
-        <div className="flex flex-col items-center rounded-2xl border border-slate-800 bg-[#0D1524] p-6 lg:col-span-5">
-          <div className="mb-3 flex w-full items-center justify-between">
-            <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-400">
-              <Smartphone className="h-4 w-4 text-emerald-400" />
-              10s Motion Sample — Concept #{activePreset.conceptNumber}
-            </div>
-            <button
-              type="button"
-              onClick={() => setMuted(!muted)}
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-slate-200 hover:bg-slate-800"
-            >
-              {muted ? <VolumeX className="h-3.5 w-3.5 text-slate-400" /> : <Volume2 className="h-3.5 w-3.5 text-emerald-400" />}
-              {muted ? "Unmute" : "Sound ON"}
-            </button>
-          </div>
-
-          <div className="relative aspect-[9/16] w-64 overflow-hidden rounded-[28px] border-4 border-slate-700 bg-black shadow-2xl">
-            <video
-              key={activePreset.sampleVideo}
-              src={activePreset.sampleVideo}
-              autoPlay
-              loop
-              muted={muted}
-              playsInline
-              controls
-              className="h-full w-full object-cover"
-            />
-          </div>
-
-          <div className="mt-2.5 text-center text-[11px] text-slate-400">
-            Click any of the 5 Concept cards above to watch its 10s motion style live.
-          </div>
-
-          {/* Concept Architecture Breakdown */}
-          <div className="mt-4 w-full space-y-2 rounded-xl border border-slate-800 bg-slate-900/70 p-3.5 text-[11px]">
-            <div className="flex items-start gap-2 text-slate-300">
-              <UserRound className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
-              <span><strong>Character:</strong> {activePreset.characterSpec}</span>
-            </div>
-            <div className="flex items-start gap-2 text-slate-300">
-              <Layers className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
-              <span><strong>Captions:</strong> {activePreset.captionSpec}</span>
-            </div>
-            <div className="flex items-start gap-2 text-slate-300">
-              <Cpu className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-400" />
-              <span><strong>Pipeline:</strong> {activePreset.engineMode}</span>
-            </div>
-          </div>
-        </div>
       </div>
     </form>
   );
