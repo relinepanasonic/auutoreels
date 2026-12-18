@@ -40,12 +40,13 @@ SCRIPTS = {
 }
 
 VOCAL_CHAIN = (
+    "aresample=48000,"
     "highpass=f=75,"
-    "equalizer=f=180:t=q:w=1.0:g=2.2,"
-    "equalizer=f=500:t=q:w=1.2:g=-2.0,"
-    "equalizer=f=2800:t=q:w=1.2:g=1.4,"
-    "equalizer=f=6500:t=q:w=1.4:g=-4.5,"
-    "lowpass=f=12000,"
+    "equalizer=f=180:t=q:w=1.0:g=2.0,"
+    "equalizer=f=500:t=q:w=1.2:g=-1.8,"
+    "equalizer=f=2800:t=q:w=1.2:g=1.2,"
+    "equalizer=f=6500:t=q:w=1.4:g=-3.5,"
+    "lowpass=f=10500,"
     "acompressor=threshold=-16dB:ratio=2.2:attack=12:release=140:makeup=2,"
     "loudnorm=I=-14:TP=-1.0:LRA=7"
 )
@@ -63,7 +64,7 @@ async def gen_one(key: str, cfg: dict):
             print(f"Retry {attempt+1}/4 for {key}: {e}")
             await asyncio.sleep(1.2)
     subprocess.run(
-        ["ffmpeg", "-y", "-i", raw_mp3, "-af", VOCAL_CHAIN, "-ar", "44100", "-ac", "1", "-b:a", "192k", out_mp3],
+        ["ffmpeg", "-y", "-i", raw_mp3, "-af", VOCAL_CHAIN, "-ar", "48000", "-ac", "1", "-b:a", "192k", out_mp3],
         check=True,
         capture_output=True,
     )
