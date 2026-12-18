@@ -108,9 +108,11 @@ export function StudioSidebar({
   return (
     <aside className="flex w-72 shrink-0 flex-col border-r border-slate-800/90 bg-[#090F1A]">
       <div className="flex items-center gap-3 border-b border-slate-800/80 px-5 py-4">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 via-emerald-500 to-amber-400 font-black text-slate-950 shadow-lg shadow-emerald-500/20">
-          ▲
-        </div>
+        <img
+          src="/logo.png"
+          alt="Automation Cartoon Reels"
+          className="h-10 w-10 shrink-0 rounded-xl shadow-lg shadow-emerald-500/20 ring-1 ring-emerald-500/30"
+        />
         <div className="min-w-0">
           <div className="truncate text-sm font-extrabold tracking-tight text-white">
             Automation Cartoon Reels

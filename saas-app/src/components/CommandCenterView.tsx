@@ -91,13 +91,20 @@ export function CommandCenterView({
       {/* Interactive 4-Stage Closed-Loop Architecture Strip */}
       <section className="rounded-2xl border border-slate-800 bg-[#0D1524] p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-base font-extrabold text-white">
-              Closed-Loop Growth Engine {isAll ? "(All Workspaces)" : `— ${activeClient?.name}`}
-            </h2>
-            <p className="text-xs text-slate-400">
-              Click any stage to jump directly into Plan, Execution, Channels, or Data Results.
-            </p>
+          <div className="flex items-center gap-3">
+            <img
+              src="/logo.png"
+              alt="Automation Cartoon Reels"
+              className="h-10 w-10 shrink-0 rounded-xl shadow-md shadow-emerald-500/20 ring-1 ring-emerald-500/30"
+            />
+            <div>
+              <h2 className="text-base font-extrabold text-white">
+                Closed-Loop Growth Engine {isAll ? "(All Workspaces)" : `— ${activeClient?.name}`}
+              </h2>
+              <p className="text-xs text-slate-400">
+                Click any stage to jump directly into Plan, Execution, Channels, or Data Results.
+              </p>
+            </div>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-bold text-emerald-300">
             <RefreshCw className="h-3 w-3" /> Self-Improving Loop Active

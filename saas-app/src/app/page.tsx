@@ -246,6 +246,11 @@ export default function ReelsStudioApp() {
             >
               <Menu className="h-4 w-4" />
             </button>
+            <img
+              src="/logo.png"
+              alt="Automation Cartoon Reels"
+              className="h-9 w-9 shrink-0 rounded-xl shadow-md shadow-emerald-500/15 ring-1 ring-emerald-500/30 md:hidden"
+            />
             <div>
               <div className="flex items-center gap-2 text-[11px] font-bold text-emerald-400">
                 <span>{workspaceLabel}</span>
@@ -420,6 +425,17 @@ export default function ReelsStudioApp() {
               }}
             />
           )}
+          <footer className="mt-10 flex items-center justify-between border-t border-slate-800/70 pt-5 text-xs text-slate-500">
+            <div className="flex items-center gap-2.5">
+              <img
+                src="/logo.png"
+                alt="Automation Cartoon Reels"
+                className="h-6 w-6 rounded-md ring-1 ring-emerald-500/25"
+              />
+              <span className="font-semibold text-slate-400">Automation Cartoon Reels</span>
+            </div>
+            <span>Multi-Client AI Video Factory</span>
+          </footer>
         </main>
       </div>
 
@@ -437,10 +453,19 @@ export default function ReelsStudioApp() {
       {showNewClient && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl border border-slate-700 bg-[#0D1524] p-6 shadow-2xl">
-            <h3 className="text-lg font-bold text-white">Create New Client Workspace</h3>
-            <p className="mt-1 text-xs text-slate-400">
-              Starts in 🟡 Sample Mode so you can approve sample content before enabling automation.
-            </p>
+            <div className="flex items-center gap-3">
+              <img
+                src="/logo.png"
+                alt="Automation Cartoon Reels"
+                className="h-10 w-10 shrink-0 rounded-xl ring-1 ring-emerald-500/30"
+              />
+              <div>
+                <h3 className="text-lg font-bold text-white">Create New Client Workspace</h3>
+                <p className="text-xs text-slate-400">
+                  Starts in 🟡 Sample Mode so you can approve samples first.
+                </p>
+              </div>
+            </div>
             <form onSubmit={handleCreateClient} className="mt-4 space-y-3">
               <input
                 required
