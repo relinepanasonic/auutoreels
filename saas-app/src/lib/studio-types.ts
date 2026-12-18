@@ -195,6 +195,95 @@ export interface ContentPlanRecord {
   auto_plan: AutoPlanBlock;
 }
 
+export type GoalFocus = "followers" | "views" | "both";
+
+export interface GrowthGoalConfig {
+  focus: GoalFocus;
+  targetFollowers: number;
+  targetViews: number;
+  timeframeDays: number;
+  currentFollowers?: number;
+  currentViews?: number;
+}
+
+export const DEFAULT_GROWTH_GOAL: GrowthGoalConfig = {
+  focus: "both",
+  targetFollowers: 100000,
+  targetViews: 1000000,
+  timeframeDays: 90,
+  currentFollowers: 0,
+  currentViews: 0,
+};
+
+export function computeGrowthBlueprint(goal: GrowthGoalConfig) {
+  const days = Math.max(14, goal.timeframeDays || 90);
+  const weeks = Math.max(2, days / 7);
+  const targetFollowers = goal.focus === "views" ? 0 : Math.max(0, goal.targetFollowers || 0);
+  const targetViews = goal.focus === "followers" ? 0 : Math.max(0, goal.targetViews || 0);
+
+  // Series format converts ~1.5% of viewers into followers (vs 0.2% for random clips)
+  const viewsForFollowers = targetFollowers > 0 ? Math.round(targetFollowers / 0.015) : 0;
+  const requiredTotalViews = Math.max(targetViews, viewsForFollowers, 100000);
+
+  const recommendedPostsPerWeek =
+    requiredTotalViews / weeks > 400000 ? 10 : requiredTotalViews / weeks > 150000 ? 7 : 5;
+  const totalPlannedReels = Math.max(10, Math.round(weeks * recommendedPostsPerWeek));
+  const targetAvgViewsPerReel = Math.round(requiredTotalViews / totalPlannedReels);
+  const breakoutReelsNeeded = Math.max(2, Math.min(8, Math.ceil(requiredTotalViews / 350000)));
+
+  if (goal.focus === "followers") {
+    return {
+      strategyMode: "Serialized Follow Mode",
+      badgeColor: "text-emerald-300 border-emerald-500/40 bg-emerald-500/10",
+      recommendedPostsPerWeek,
+      totalPlannedReels,
+      requiredTotalViews,
+      targetAvgViewsPerReel,
+      breakoutReelsNeeded,
+      conversionTarget: "1.5%–3.0% View→Follow (Series)",
+      aiTactics: [
+        "Gunakan format Series bernomor (Part 1, Part 2, Hari 1–30) agar rasio follow naik 10×.",
+        "Tutup setiap video dengan Open-Loop Cliffhanger CTA ('Di part 2 kita bongkar... follow biar nggak kelewat!').",
+        "Pertahankan Sample Mode di 5–10 video awal sampai retensi 3 detik tembus >70%, baru aktifkan Auto-Publish.",
+      ],
+    };
+  }
+
+  if (goal.focus === "views") {
+    return {
+      strategyMode: "Reach & Share Loop Mode",
+      badgeColor: "text-sky-300 border-sky-500/40 bg-sky-500/10",
+      recommendedPostsPerWeek,
+      totalPlannedReels,
+      requiredTotalViews,
+      targetAvgViewsPerReel,
+      breakoutReelsNeeded,
+      conversionTarget: ">85% Watch + >3% Share Rate",
+      aiTactics: [
+        "Fokus Hook Curiosity Gap luas di 2 detik pertama agar stop-scroll tinggi di FYP/Reels.",
+        "Gunakan Seamless Loop Ending (kalimat penutup nyambung langsung ke kalimat pembuka → rewatch >105%).",
+        "Trik 3-Hook Re-Test: jika Body bagus tapi views rendah, AI ganti 3 detik Hook saja dan uji ulang 14 hari kemudian.",
+      ],
+    };
+  }
+
+  return {
+    strategyMode: "Hybrid Viral Series Mode",
+    badgeColor: "text-amber-300 border-amber-500/40 bg-amber-500/10",
+    recommendedPostsPerWeek,
+    totalPlannedReels,
+    requiredTotalViews,
+    targetAvgViewsPerReel,
+    breakoutReelsNeeded,
+    conversionTarget: "1.5% Follow + >3% Share Rate",
+    aiTactics: [
+      "70% Konten Reach/Viral Hook (kejar 1M+ Views lewat DM shares & loop) + 30% Series Episode (ubah viewer jadi Follower).",
+      "Setiap Reel yang tembus 50K+ views otomatis dibuatkan Part 2 & 3 oleh AI Auto-Plan.",
+      "Trik 3-Hook Re-Test: AI otomatis mendaur ulang Body pemenang dengan 3 variasi Hook baru di Step 1.",
+    ],
+  };
+}
+
 export interface BrandKitJson {
   clientId?: string;
   name?: string;
@@ -202,6 +291,7 @@ export interface BrandKitJson {
   watermarkText?: string;
   stylePreset?: StylePresetId;
   styleNotes?: string;
+  growthGoal?: GrowthGoalConfig;
   colors?: {
     bgDark?: string;
     primary?: string;

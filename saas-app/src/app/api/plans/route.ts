@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
+import { DEFAULT_GROWTH_GOAL, computeGrowthBlueprint } from "@/lib/studio-types";
 
 const DEFAULT_PLAN = {
   goal: "Awareness & High-Retention Growth (Follows + Saves)",
@@ -162,11 +163,19 @@ export async function POST(req: Request) {
     }
   }
 
+  const growthGoal = { ...DEFAULT_GROWTH_GOAL, ...(client.brand_kit?.growthGoal || {}) };
+  const blueprint = computeGrowthBlueprint(growthGoal);
+  const goalDirective = `STEP 0 QUANTITATIVE GOAL: Focus=${growthGoal.focus} | Target Followers=${growthGoal.targetFollowers.toLocaleString()} | Target Views=${growthGoal.targetViews.toLocaleString()} in ${growthGoal.timeframeDays} days.
+ACTIVE AI STRATEGY MODE: ${blueprint.strategyMode} (${blueprint.recommendedPostsPerWeek} posts/week, target ~${blueprint.targetAvgViewsPerReel.toLocaleString()} views/Reel).
+MANDATORY TACTICS:
+- ${blueprint.aiTactics.join("\n- ")}`;
+
   const anthropic = new Anthropic({ apiKey });
   const prompt =
     mode === "auto_plan"
       ? `You are a growth strategist reviewing Reels analytics for "${client.name}" (${client.handle}, niche: ${client.niche}).
 Goal: ${goal} | Funnel: ${funnel_type}
+${goalDirective}
 PAST DATA RESULTS:
 ${metricsSummary}
 
@@ -176,7 +185,7 @@ Return ONLY valid JSON (no markdown):
     "bestHook": "short summary of winning hook angle",
     "bestBodyFormat": "Storytelling | Edukasi | Demo Produk | Testimoni | Faceless",
     "bestCta": "short summary of highest-converting CTA",
-    "summary": "2-sentence Indonesian action plan for next cycle"
+    "summary": "2-sentence Indonesian action plan for next cycle tailored to hit the Step 0 Follower/View target"
   },
   "hooks": [ 4 new winning-variation HookItem objects: { "id": "ah1", "text": "...", "source": "Winning Past Content", "awareness": "Belum sadar masalah" } ],
   "bodies": [ 2 BodyItem objects: { "id": "ab1", "title": "...", "format": "Storytelling", "outline": "..." } ],
@@ -184,6 +193,7 @@ Return ONLY valid JSON (no markdown):
 }`
       : `Create an initial Modular Content Plan (Hormozi HOOK x BODY x CTA matrix) in Bahasa Indonesia for "${client.name}" (${client.handle}, niche: ${client.niche}, pillars: ${(client.pillars || []).join(", ")}).
 Goal: ${goal} | Funnel: ${funnel_type}
+${goalDirective}
 
 Return ONLY valid JSON (no markdown):
 {

@@ -65,23 +65,23 @@ export function StudioSidebar({
       ],
     },
     {
-      title: "4-STEP GROWTH WORKFLOW",
+      title: "GROWTH WORKFLOW (STEP 0 → 3)",
       items: [
         {
           id: "brand",
-          label: "1. Brand Kit & Channels",
-          sub: "Concept, voice & IG/YT/TT",
+          label: "0. Goals, Brand & Channels",
+          sub: "Target Follower/View, Gaya & IG/YT",
           icon: Palette,
         },
         {
           id: "plan",
-          label: "2. Planning",
-          sub: "Goals • First Plan | Auto-Plan",
+          label: "1. Planning",
+          sub: "First Plan | AI Auto-Plan Matrix",
           icon: CalendarRange,
         },
         {
           id: "execute",
-          label: "3. Execution",
+          label: "2. Execution",
           sub: "Cloud render & publish queue",
           icon: Clapperboard,
           badge:
@@ -97,8 +97,8 @@ export function StudioSidebar({
         },
         {
           id: "results",
-          label: "4. Data & Analytics",
-          sub: "Hook/Body/CTA results ↺",
+          label: "3. Data & Analytics",
+          sub: "Goal progress & AI review ↺",
           icon: BarChart3,
         },
       ],

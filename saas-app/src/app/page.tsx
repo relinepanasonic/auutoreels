@@ -24,20 +24,20 @@ const PAGE_META: Record<NavPage, { title: string; subtitle: string }> = {
     subtitle: "Bird's-eye view across all workspaces & closed-loop status",
   },
   brand: {
-    title: "1. Brand Kit & Platform Accounts",
-    subtitle: "Connect your Brand Identity, 5 Video Concepts & Social Channels (IG, YT, TikTok, DigitalApps)",
+    title: "0. Goals, Brand Kit & Channels",
+    subtitle: "Set Target Followers/Views, Pilih Gaya Video & Connect IG, YT, TikTok, DigitalApps",
   },
   plan: {
-    title: "2. Planning — Goals & Modular Matrix",
-    subtitle: "First Plan (Baseline) vs. Auto-Plan (AI Data Review) — HOOK × BODY × CTA",
+    title: "1. Planning — First Plan & AI Auto-Plan",
+    subtitle: "Modular HOOK × BODY × CTA Matrix reverse-engineered from your Step 0 Goal",
   },
   execute: {
-    title: "3. Execution Pipeline",
+    title: "2. Execution Pipeline",
     subtitle: "Script Review → Cloud Render (No PC) → 1080p MP4 → Live Publish",
   },
   results: {
-    title: "4. Data & Analytics",
-    subtitle: "Views, saves, shares & winning modules that feed back into Auto-Plan",
+    title: "3. Data & Analytics",
+    subtitle: "Live Progress to Follower/View Goal + AI Bottleneck Diagnosis → Step 1 Auto-Plan",
   },
 };
 
@@ -415,13 +415,14 @@ export default function ReelsStudioApp() {
             />
           )}
 
-          {/* STEP 4: DATA & ANALYTICS */}
+          {/* STEP 3: DATA & ANALYTICS */}
           {activePage === "results" && (
             <AnalyticsTab
               clientId={selectedWorkspace}
+              activeClient={activeClient}
               onRepeatWinner={() => {
                 setActivePage("plan");
-                setToast("Jumped to Step 2: Planning — click 'Run AI Data Review' in Auto-Plan!");
+                setToast("Jumped to Step 1: Planning — click 'Run AI Data Review' in Auto-Plan!");
               }}
             />
           )}

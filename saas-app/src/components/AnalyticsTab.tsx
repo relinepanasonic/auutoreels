@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Eye, Bookmark, Share2, Clock, Trophy, Repeat, TrendingUp } from "lucide-react";
+import { Eye, Bookmark, Share2, Clock, Trophy, Repeat, TrendingUp, Target, Users, Brain } from "lucide-react";
+import { ClientRow, DEFAULT_GROWTH_GOAL, computeGrowthBlueprint } from "@/lib/studio-types";
 
 interface AnalyticsData {
   summary: {
@@ -26,9 +27,11 @@ interface AnalyticsData {
 
 export function AnalyticsTab({
   clientId,
+  activeClient,
   onRepeatWinner,
 }: {
   clientId: string; // "all" or uuid
+  activeClient?: ClientRow | null;
   onRepeatWinner?: (pillar: string, inspiredTopic: string) => void;
 }) {
   const [data, setData] = useState<AnalyticsData | null>(null);
@@ -60,20 +63,108 @@ export function AnalyticsTab({
   const maxPillarViews = Math.max(1, ...(data?.byPillar || []).map((p) => p.views));
   const saveRate = s.totalViews > 0 ? ((s.totalSaves / s.totalViews) * 100).toFixed(1) : "0.0";
 
+  const goal = { ...DEFAULT_GROWTH_GOAL, ...(activeClient?.brand_kit?.growthGoal || {}) };
+  const blueprint = computeGrowthBlueprint(goal);
+  const currentFollowers = goal.currentFollowers || 0;
+  const viewsPct = goal.targetViews > 0 ? Math.min(100, (s.totalViews / goal.targetViews) * 100) : 0;
+  const followersPct = goal.targetFollowers > 0 ? Math.min(100, (currentFollowers / goal.targetFollowers) * 100) : 0;
+
+  // Automatic AI Bottleneck Diagnosis
+  const bottleneck =
+    s.publishedCount === 0
+      ? "Belum ada video terpublikasi — mulai dari 5–10 video di Sample Mode untuk mengukur Hook & Watch Time."
+      : s.totalViews / Math.max(1, s.publishedCount) < 2000
+      ? "Bottleneck: HOOK (rata-rata views masih < 2K). Gunakan trik 3-Hook Re-Test di Step 1 — ganti 2 detik pembuka, pertahankan Body."
+      : s.avgWatchSeconds > 0 && s.avgWatchSeconds < 12
+      ? "Bottleneck: BODY RETENTION (watch time masih pendek). Percepat pergantian visual setiap 3 detik & tambah loop ending."
+      : "Performa sehat! Fokus gandakan angle pemenang jadi Series Part 2 & 3 di Step 1 Auto-Plan agar konversi Follower naik 10×.";
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-extrabold text-white">
-            Step 3 & 4 — Data Results & Repeat Intelligence {clientId === "all" ? "(All Workspaces)" : ""}
+            Step 3 — Data Results &amp; Goal Progress {clientId === "all" ? "(All Workspaces)" : ""}
           </h2>
           <p className="text-xs text-slate-400">
-            Nightly 22:00 WIB Cron syncs real views, saves, shares & watch-time → top hooks automatically feed back into Claude.
+            Nightly 22:00 WIB Cron syncs real views, saves, shares &amp; watch-time → top hooks automatically feed back into Step 1 Auto-Plan.
           </p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full border border-purple-500/35 bg-purple-500/10 px-3 py-1 text-xs font-bold text-purple-300">
           <TrendingUp className="h-3.5 w-3.5" /> Save Rate: {saveRate}%
         </span>
+      </div>
+
+      {/* Live Step 0 Goal Progress & AI Bottleneck Coach */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="space-y-3 rounded-2xl border border-emerald-500/30 bg-[#0D1524] p-5 lg:col-span-7">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-emerald-400">
+              <Target className="h-4 w-4" />
+              Progress ke Step 0 Goal ({goal.timeframeDays} Hari)
+            </div>
+            <span className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${blueprint.badgeColor}`}>
+              {blueprint.strategyMode}
+            </span>
+          </div>
+
+          {(goal.focus === "followers" || goal.focus === "both") && (
+            <div className="space-y-1">
+              <div className="flex justify-between text-xs font-bold">
+                <span className="flex items-center gap-1.5 text-emerald-300">
+                  <Users className="h-3.5 w-3.5" /> Followers
+                </span>
+                <span className="text-white">
+                  {currentFollowers.toLocaleString()} / {goal.targetFollowers.toLocaleString()} ({followersPct.toFixed(1)}%)
+                </span>
+              </div>
+              <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-800">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-300"
+                  style={{ width: `${Math.max(2, followersPct)}%` }}
+                />
+              </div>
+            </div>
+          )}
+
+          {(goal.focus === "views" || goal.focus === "both") && (
+            <div className="space-y-1">
+              <div className="flex justify-between text-xs font-bold">
+                <span className="flex items-center gap-1.5 text-sky-300">
+                  <Eye className="h-3.5 w-3.5" /> Total Views
+                </span>
+                <span className="text-white">
+                  {s.totalViews.toLocaleString()} / {goal.targetViews.toLocaleString()} ({viewsPct.toFixed(1)}%)
+                </span>
+              </div>
+              <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-800">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-sky-500 to-amber-400"
+                  style={{ width: `${Math.max(2, viewsPct)}%` }}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-col justify-between rounded-2xl border border-purple-500/30 bg-[#0D1524] p-5 lg:col-span-5">
+          <div>
+            <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-purple-300">
+              <Brain className="h-4 w-4" />
+              AI Bottleneck Diagnosis
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-slate-300">{bottleneck}</p>
+          </div>
+          {onRepeatWinner && (
+            <button
+              onClick={() => onRepeatWinner("Auto-Plan", "Goal Optimization")}
+              className="mt-3 inline-flex items-center justify-center gap-1.5 rounded-xl bg-purple-500/20 px-3.5 py-2 text-xs font-bold text-purple-200 ring-1 ring-purple-500/40 hover:bg-purple-500/30"
+            >
+              <Repeat className="h-3.5 w-3.5" />
+              Buka Step 1: Jalankan AI Auto-Plan
+            </button>
+          )}
+        </div>
       </div>
 
       {/* KPI Cards */}
