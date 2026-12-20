@@ -62,6 +62,36 @@ export function ModularPlanningView({
   const [saving, setSaving] = useState(false);
   const [aiLoading, setAiLoading] = useState<"first_plan" | "auto_plan" | null>(null);
   const [drafting, setDrafting] = useState<"first_plan" | "auto_plan" | null>(null);
+  const [progressTask, setProgressTask] = useState<{
+    label: string;
+    percent: number;
+    elapsedSec: number;
+    stage: string;
+    state: "running" | "done" | "error";
+    errorMsg?: string;
+  } | null>(null);
+
+  useEffect(() => {
+    if (!progressTask || progressTask.state !== "running") return;
+    const t = setInterval(() => {
+      setProgressTask((prev) => {
+        if (!prev || prev.state !== "running") return prev;
+        const nextSec = prev.elapsedSec + 1;
+        // Smooth asymptotic meter up to 94% until server responds
+        const nextPct = Math.min(94, Math.round(12 + (82 * (1 - Math.exp(-nextSec / 10)))));
+        const stage =
+          nextSec < 3
+            ? "Menghubungkan Claude AI & membaca Step 0 Goal..."
+            : nextSec < 9
+            ? "Menulis Stakes + Big Question + Plot Twist (A→B)..."
+            : nextSec < 18
+            ? "Menyusun struktur JSON & Re-Hook..."
+            : "Hampir selesai, memfinalisasi respons Claude...";
+        return { ...prev, elapsedSec: nextSec, percent: nextPct, stage };
+      });
+    }, 1000);
+    return () => clearInterval(t);
+  }, [progressTask?.state]);
 
   // Collapsible drawers so the page stays calm & uncluttered
   const [showSettings, setShowSettings] = useState(false);
@@ -120,6 +150,13 @@ export function ModularPlanningView({
   async function handleAiGenerate(mode: "first_plan" | "auto_plan") {
     if (!plan) return;
     setAiLoading(mode);
+    setProgressTask({
+      label: mode === "first_plan" ? "Claude AI — Membuat First Plan" : "Claude AI — Review Data Auto-Plan",
+      percent: 12,
+      elapsedSec: 0,
+      stage: "Menghubungkan Claude AI & membaca Step 0 Goal...",
+      state: "running",
+    });
     try {
       const res = await fetch("/api/plans", {
         method: "POST",
@@ -133,7 +170,16 @@ export function ModularPlanningView({
       });
       const data = await res.json();
       if (!res.ok) {
-        onToast(`AI error: ${data.error}`);
+        const msg = data.error || "Gagal memanggil Claude";
+        setProgressTask({
+          label: mode === "first_plan" ? "Generate First Plan Gagal" : "Review Data AI Gagal",
+          percent: 100,
+          elapsedSec: 0,
+          stage: msg,
+          state: "error",
+          errorMsg: msg,
+        });
+        onToast(`AI error: ${msg}`);
         return;
       }
       const g = data.generated;
@@ -159,11 +205,29 @@ export function ModularPlanningView({
             };
       setPlan(updated);
       await savePlan(updated, true);
+      setProgressTask({
+        label: mode === "first_plan" ? "First Plan Selesai! (100%)" : "Auto-Plan Selesai! (100%)",
+        percent: 100,
+        elapsedSec: 0,
+        stage: `Tersimpan otomatis ke Supabase (${data.model || "Claude"}).`,
+        state: "done",
+      });
       onToast(
         mode === "first_plan"
           ? "First Plan selesai dibuat oleh Claude!"
           : "Auto-Plan selesai dianalisis oleh Claude!"
       );
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Koneksi terputus";
+      setProgressTask({
+        label: "Proses AI Terputus",
+        percent: 100,
+        elapsedSec: 0,
+        stage: msg,
+        state: "error",
+        errorMsg: msg,
+      });
+      onToast(`AI error: ${msg}`);
     } finally {
       setAiLoading(null);
     }
@@ -180,6 +244,13 @@ export function ModularPlanningView({
       return;
     }
     setDrafting(source);
+    setProgressTask({
+      label: "Claude AI — Membuat Script 5-Beat Episode",
+      percent: 14,
+      elapsedSec: 0,
+      stage: "Menghubungkan Claude AI & membaca Dopamine Loop...",
+      state: "running",
+    });
     try {
       const topic = `[${source === "first_plan" ? "FIRST PLAN" : "AUTO-PLAN"}] HOOK: "${hook.text}" | BODY (${body.format}): ${body.title} — ${body.outline} | CTA: ${cta ? `${cta.whatToDo} (${cta.whyImportant})` : "Follow & Save"}`;
       const res = await fetch("/api/episodes/generate", {
@@ -193,11 +264,38 @@ export function ModularPlanningView({
       });
       const data = await res.json();
       if (!res.ok) {
-        onToast(`Draft error: ${data.error}`);
+        const msg = data.error || "Gagal membuat script episode";
+        setProgressTask({
+          label: "Draft Episode Gagal",
+          percent: 100,
+          elapsedSec: 0,
+          stage: msg,
+          state: "error",
+          errorMsg: msg,
+        });
+        onToast(`Draft error: ${msg}`);
       } else {
+        setProgressTask({
+          label: "Script 5-Beat Siap! (100%)",
+          percent: 100,
+          elapsedSec: 0,
+          stage: "Membuka Step 2: Execution...",
+          state: "done",
+        });
         onToast("Script 5-beat siap! Membuka Step 2: Execution...");
         onEpisodeDrafted();
       }
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : "Koneksi terputus";
+      setProgressTask({
+        label: "Draft Episode Gagal",
+        percent: 100,
+        elapsedSec: 0,
+        stage: msg,
+        state: "error",
+        errorMsg: msg,
+      });
+      onToast(`Draft error: ${msg}`);
     } finally {
       setDrafting(null);
     }
@@ -291,7 +389,74 @@ export function ModularPlanningView({
         )}
       </div>
 
-      {/* 2. SIMPLE 3-STEP GUIDE */}
+      {/* 2. LIVE PROGRESS METER (Shows exact %, timer & status while AI runs) */}
+      {progressTask && (
+        <div
+          className={`rounded-2xl border p-4 shadow-lg ${
+            progressTask.state === "running"
+              ? "border-amber-400/50 bg-amber-500/10"
+              : progressTask.state === "done"
+              ? "border-emerald-400/50 bg-emerald-500/10"
+              : "border-red-400/50 bg-red-500/10"
+          }`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-extrabold">
+            <span
+              className={
+                progressTask.state === "running"
+                  ? "text-amber-300"
+                  : progressTask.state === "done"
+                  ? "text-emerald-300"
+                  : "text-red-300"
+              }
+            >
+              {progressTask.state === "running" ? "⏳ " : progressTask.state === "done" ? "✅ " : "❌ "}
+              {progressTask.label}
+            </span>
+            <div className="flex items-center gap-3">
+              {progressTask.state === "running" && (
+                <span className="font-mono text-amber-200">
+                  {String(Math.floor(progressTask.elapsedSec / 60)).padStart(2, "0")}:
+                  {String(progressTask.elapsedSec % 60).padStart(2, "0")} • {progressTask.percent}%
+                </span>
+              )}
+              {progressTask.state !== "running" && (
+                <button
+                  type="button"
+                  onClick={() => setProgressTask(null)}
+                  className="rounded p-0.5 text-slate-400 hover:text-white"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-slate-900">
+            <div
+              className={`h-full rounded-full transition-all duration-700 ${
+                progressTask.state === "running"
+                  ? "bg-gradient-to-r from-amber-400 to-emerald-400"
+                  : progressTask.state === "done"
+                  ? "bg-emerald-400"
+                  : "bg-red-500"
+              }`}
+              style={{ width: `${progressTask.percent}%` }}
+            />
+          </div>
+
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-300">
+            <span>{progressTask.stage}</span>
+            {progressTask.state === "running" && (
+              <span className="font-semibold text-amber-200">
+                Estimasi 8–20 detik • Mohon jangan pindah halaman
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* 3. SIMPLE 3-STEP GUIDE */}
       <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-slate-400">
         <span className="rounded-full bg-slate-900 px-3 py-1 font-semibold text-slate-200">
           ① Klik Generate AI

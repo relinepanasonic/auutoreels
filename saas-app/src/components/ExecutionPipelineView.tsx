@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Film,
   Pencil,
@@ -37,6 +37,15 @@ export function ExecutionPipelineView({
 }) {
   const [viewMode, setViewMode] = useState<"kanban" | "list">("kanban");
   const [previewVideo, setPreviewVideo] = useState<EpisodeRow | null>(null);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
+
+  const renderingCount = episodes.filter((e) => e.status === "rendering").length;
+
+  useEffect(() => {
+    if (renderingCount === 0) return;
+    const t = setInterval(() => setNowMs(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [renderingCount]);
 
   const clientName = (cid?: string) =>
     clients.find((c) => c.id === cid)?.name || "Client";
@@ -112,6 +121,32 @@ export function ExecutionPipelineView({
           <div className="text-[11px] leading-relaxed text-amber-300/90">
             Hook: “{ep.hook_text}”
           </div>
+
+          {/* Live Cloud Render Progress Meter when rendering */}
+          {ep.status === "rendering" && (() => {
+            const started = ep.created_at ? new Date(ep.created_at).getTime() : nowMs;
+            const elapsedSec = Math.max(1, Math.min(300, Math.floor((nowMs - started) / 1000)));
+            const pct = Math.min(95, Math.max(8, Math.round((elapsedSec / 180) * 95)));
+            const mm = String(Math.floor(elapsedSec / 60)).padStart(2, "0");
+            const ss = String(elapsedSec % 60).padStart(2, "0");
+            return (
+              <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-2.5">
+                <div className="flex items-center justify-between text-[10px] font-bold text-amber-300">
+                  <span>☁️ Rendering di Cloud...</span>
+                  <span className="font-mono">{mm}:{ss} • {pct}%</span>
+                </div>
+                <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-900">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-700"
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+                <div className="mt-1 text-[9px] text-amber-200/80">
+                  Estimasi ~3 menit • Klik Sync untuk cek hasil MP4
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Micro 4-step pipeline indicator */}
           <div className="grid grid-cols-4 gap-1 pt-1">

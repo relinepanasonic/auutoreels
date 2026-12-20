@@ -30,8 +30,9 @@ Neuroscience proves dopamine spikes MOST when the outcome is UNCERTAIN. Every 5-
 [THEORY 2 — VISUAL DOPAMINE & MICRO-PROGRESS STORYTELLING]
 - Tag EVERY beat with "dopaminePhase": "stakes" | "big_question" | "head_fake" | "rehook".
 - Include at least ONE "Before -> After" contrast or "A vs B" twist reveal (using "strike_list", "metric_gauge", or "kinetic_reveal").
-- Visual pattern-interrupt every 3-4 seconds: every beat MUST have 2 to 5 distinct scenes from:
+- Visual pattern-interrupt every 3-4 seconds: every beat MUST have 2 to 3 compact scenes from:
   "question" | "strike_list" | "checklist" | "icon_cards" | "map_route" | "kinetic_reveal" | "bar_chart" | "slang_pair" | "flow_circuit" | "metric_gauge" | "alert_stamp" | "prof_outro".
+- Keep JSON compact and concise (2 sentences per beat max, short crisp fields) so generation finishes fast.
 
 STRICT PRODUCTION RULES:
 1. Beat 1 Scene 1 MUST be type "question" (Stakes + Big Question hook). NEVER show the host in Beat 1.
@@ -70,7 +71,7 @@ Return JSON with this exact top-level structure:
   const { text } = await createClaudeText({
     system: SYSTEM_PROMPT,
     userPrompt,
-    maxTokens: 8192,
+    maxTokens: 3500,
   });
 
   return parseClaudeJson<{

@@ -3,7 +3,7 @@ import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
 import { computeGrowthBlueprint } from "@/lib/studio-types";
 import { createClaudeText, parseClaudeJson } from "@/lib/claude";
 
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 const DEFAULT_PLAN = {
   goal: "Awareness & High-Retention Growth (Follows + Saves)",
@@ -211,7 +211,7 @@ Return ONLY valid JSON (no markdown):
 
   const { text, model } = await createClaudeText({
     userPrompt: prompt,
-    maxTokens: 6000,
+    maxTokens: 2800,
   });
 
   const parsed = parseClaudeJson(text);

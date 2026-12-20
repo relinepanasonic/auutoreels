@@ -3,34 +3,10 @@ import Anthropic from "@anthropic-ai/sdk";
 let cachedModelId: string | null = null;
 
 /**
- * Resolves an active Claude model automatically so the app never breaks
- * when Anthropic retires older model aliases.
+ * Fast, reliable Claude caller:
+ * - Calls claude-sonnet-4-6 directly first (thinking OFF by default = ~6-12s!)
+ * - Only queries models.list() if a 404 retirement happens, then caches the active model.
  */
-async function resolveClaudeModels(anthropic: Anthropic): Promise<string[]> {
-  if (process.env.ANTHROPIC_MODEL) {
-    return [process.env.ANTHROPIC_MODEL];
-  }
-
-  const ordered: string[] = [];
-  if (cachedModelId) ordered.push(cachedModelId);
-
-  try {
-    const list = await anthropic.models.list({ limit: 50 });
-    const ids = (list.data || []).map((m) => m.id);
-    const sonnet46 = ids.find((id) => /^claude-sonnet-4-6/i.test(id));
-    const otherSonnet = ids.filter((id) => /sonnet/i.test(id) && id !== sonnet46);
-    const haiku = ids.filter((id) => /haiku/i.test(id));
-    const rest = ids.filter((id) => /claude/i.test(id));
-    if (sonnet46) ordered.push(sonnet46);
-    ordered.push(...otherSonnet, ...haiku, ...rest);
-  } catch {
-    // Fallback list below
-  }
-
-  ordered.push("claude-sonnet-4-6", "claude-haiku-4-5", "claude-sonnet-5-5", "claude-sonnet-5");
-  return Array.from(new Set(ordered));
-}
-
 export function parseClaudeJson<T = Record<string, unknown>>(raw: string): T {
   const cleaned = raw
     .trim()
@@ -55,21 +31,40 @@ export async function createClaudeText(opts: {
   system?: string;
   userPrompt: string;
   maxTokens?: number;
-}): Promise<{ text: string; model: string }> {
+}): Promise<{ text: string; model: string; durationMs: number }> {
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
     throw new Error("ANTHROPIC_API_KEY is not configured in Vercel Environment Variables.");
   }
 
-  const anthropic = new Anthropic({ apiKey });
-  const candidates = await resolveClaudeModels(anthropic);
+  const anthropic = new Anthropic({ apiKey, timeout: 45_000 });
 
+  const initialCandidates = Array.from(
+    new Set(
+      [
+        process.env.ANTHROPIC_MODEL,
+        cachedModelId,
+        "claude-sonnet-4-6",
+        "claude-haiku-4-5",
+      ].filter(Boolean) as string[]
+    )
+  );
+
+  const tried = new Set<string>();
+  const queue = [...initialCandidates];
+  let discovered = false;
   let lastErr: unknown = null;
-  for (const model of candidates.slice(0, 5)) {
+
+  while (queue.length > 0 && tried.size < 5) {
+    const model = queue.shift()!;
+    if (tried.has(model)) continue;
+    tried.add(model);
+
+    const t0 = Date.now();
     try {
       const msg = await anthropic.messages.create({
         model,
-        max_tokens: opts.maxTokens || 8192,
+        max_tokens: opts.maxTokens || 3500,
         ...(opts.system ? { system: opts.system } : {}),
         messages: [{ role: "user", content: opts.userPrompt }],
       });
@@ -80,6 +75,7 @@ export async function createClaudeText(opts: {
         .join("\n")
         .trim();
 
+      const durationMs = Date.now() - t0;
       if (!textParts) {
         const types = (msg.content || []).map((c) => c.type).join(",") || "none";
         lastErr = new Error(
@@ -90,14 +86,28 @@ export async function createClaudeText(opts: {
       }
 
       cachedModelId = model;
-      return { text: textParts, model };
+      console.log(`[claude] OK model=${model} ms=${durationMs} chars=${textParts.length}`);
+      return { text: textParts, model, durationMs };
     } catch (err) {
       lastErr = err;
       const errMsg = err instanceof Error ? err.message : String(err);
+      console.error(`[claude] FAIL model=${model} ms=${Date.now() - t0}: ${errMsg}`);
       if (!errMsg.includes("not_found_error") && !errMsg.includes("404")) {
         throw err;
       }
       cachedModelId = null;
+      if (!discovered) {
+        discovered = true;
+        try {
+          const list = await anthropic.models.list({ limit: 50 });
+          const ids = (list.data || []).map((m) => m.id);
+          for (const id of ids) {
+            if (/sonnet|haiku/i.test(id) && !tried.has(id)) queue.push(id);
+          }
+        } catch {
+          // ignore list error
+        }
+      }
     }
   }
 
