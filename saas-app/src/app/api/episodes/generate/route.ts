@@ -11,7 +11,8 @@ export async function POST(req: Request) {
   }
 
   const body = await req.json();
-  const { clientId, pillar, topic, episodeId } = body;
+  const clientId = body.clientId || body.client_id;
+  const { pillar, topic, episodeId } = body;
   if (!clientId || !pillar || !topic) {
     return NextResponse.json(
       { error: "clientId, pillar, and topic are required." },

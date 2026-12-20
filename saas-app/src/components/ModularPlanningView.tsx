@@ -186,7 +186,7 @@ export function ModularPlanningView({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          client_id: client.id,
+          clientId: client.id,
           pillar: client.pillars?.[0] || "ARSIP DIGITAL",
           topic,
         }),
