@@ -19,7 +19,6 @@ import {
   BodyFormat,
   ClientRow,
   ContentPlanRecord,
-  DEFAULT_GROWTH_GOAL,
   HookSource,
   computeGrowthBlueprint,
   getEffectiveAutomationStatus,
@@ -216,8 +215,8 @@ export function ModularPlanningView({
     Math.max(1, plan.auto_plan.ctas.length);
 
   const autoStatus = getEffectiveAutomationStatus(client);
-  const step0Goal = { ...DEFAULT_GROWTH_GOAL, ...(client.brand_kit?.growthGoal || {}) };
-  const step0Blueprint = computeGrowthBlueprint(step0Goal);
+  const step0Blueprint = computeGrowthBlueprint(client.brand_kit?.growthGoal || {});
+  const step0Goal = step0Blueprint.goal;
 
   return (
     <div className="space-y-6">
@@ -225,22 +224,15 @@ export function ModularPlanningView({
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-5 py-3.5">
         <div className="flex flex-wrap items-center gap-3 text-xs">
           <span className="rounded-md bg-emerald-500/20 px-2 py-0.5 font-extrabold text-emerald-300">
-            STEP 0 GOAL
+            STEP 0 FOKUS GOAL
           </span>
-          {(step0Goal.focus === "followers" || step0Goal.focus === "both") && (
-            <span className="font-bold text-white">
-              🎯 {step0Goal.targetFollowers.toLocaleString()} Followers
-            </span>
-          )}
-          {(step0Goal.focus === "views" || step0Goal.focus === "both") && (
-            <span className="font-bold text-sky-300">
-              👁️ {step0Goal.targetViews.toLocaleString()} Views
-            </span>
-          )}
+          <span className={`font-extrabold ${step0Blueprint.meta.accentText}`}>
+            🎯 {step0Goal.targetValue.toLocaleString()} {step0Blueprint.meta.label}
+          </span>
           <span className="text-slate-400">dalam {step0Goal.timeframeDays} hari</span>
         </div>
         <span className={`rounded-full border px-3 py-0.5 text-[11px] font-bold ${step0Blueprint.badgeColor}`}>
-          AI Mode: {step0Blueprint.strategyMode} ({step0Blueprint.recommendedPostsPerWeek}×/minggu)
+          AI Mode: {step0Blueprint.strategyMode} ({step0Blueprint.recommendedPostsPerWeek}×/mgg)
         </span>
       </div>
 

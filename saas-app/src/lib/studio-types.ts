@@ -195,92 +195,180 @@ export interface ContentPlanRecord {
   auto_plan: AutoPlanBlock;
 }
 
-export type GoalFocus = "followers" | "views" | "both";
+export type GoalFocus = "followers" | "views" | "likes" | "shares" | "comments";
 
 export interface GrowthGoalConfig {
   focus: GoalFocus;
-  targetFollowers: number;
-  targetViews: number;
+  targetValue: number;
+  currentValue?: number;
   timeframeDays: number;
+  // Legacy optional fields kept for backward compatibility with saved JSON
+  targetFollowers?: number;
+  targetViews?: number;
   currentFollowers?: number;
   currentViews?: number;
 }
 
-export const DEFAULT_GROWTH_GOAL: GrowthGoalConfig = {
-  focus: "both",
-  targetFollowers: 100000,
-  targetViews: 1000000,
-  timeframeDays: 90,
-  currentFollowers: 0,
-  currentViews: 0,
+export const GOAL_META: Record<
+  GoalFocus,
+  {
+    label: string;
+    unit: string;
+    presets: number[];
+    defaultTarget: number;
+    strategyMode: string;
+    badgeColor: string;
+    accentText: string;
+    barGradient: string;
+    conversionTarget: string;
+    conversionRate: number; // estimated ratio to views for reverse-engineering views needed
+    aiTactics: string[];
+  }
+> = {
+  followers: {
+    label: "Followers",
+    unit: "Followers",
+    presets: [10000, 50000, 100000],
+    defaultTarget: 100000,
+    strategyMode: "Serialized Follow Mode",
+    badgeColor: "text-emerald-300 border-emerald-500/40 bg-emerald-500/10",
+    accentText: "text-emerald-300",
+    barGradient: "from-emerald-500 to-teal-300",
+    conversionTarget: "1.5%–3.0% View→Follow (Series)",
+    conversionRate: 0.015,
+    aiTactics: [
+      "HOOK: Gunakan format Series bernomor ('Part 1/5', 'Hari 1–30 Sejarah E-Commerce') agar penonton punya alasan jelas untuk Follow.",
+      "BODY: Bangun otoritas lewat cerita kronologis cepat (cut visual tiap 3 detik) yang menyisakan 1 pertanyaan besar.",
+      "CTA: Open-Loop Cliffhanger ('Di Part 2 kita bongkar strategi rahasianya — Follow biar nggak kelewat!').",
+    ],
+  },
+  views: {
+    label: "Views",
+    unit: "Views",
+    presets: [500000, 1000000, 5000000],
+    defaultTarget: 1000000,
+    strategyMode: "Reach & Rewatch Loop Mode",
+    badgeColor: "text-sky-300 border-sky-500/40 bg-sky-500/10",
+    accentText: "text-sky-300",
+    barGradient: "from-sky-500 to-cyan-300",
+    conversionTarget: ">85% Watch + >105% Loop",
+    conversionRate: 1.0,
+    aiTactics: [
+      "HOOK: Curiosity Gap luas di 2 detik pertama ('Kenapa 90% toko online bangkrut di tahun pertama?') untuk memaksimalkan stop-scroll FYP.",
+      "BODY: Pacing padat tanpa jeda kosong + visual pattern interrupt setiap 3 detik agar completion rate tembus >85%.",
+      "CTA: Seamless Loop Ending (kalimat penutup nyambung langsung ke Hook awal) + Trik 3-Hook Re-Test untuk Body pemenang.",
+    ],
+  },
+  likes: {
+    label: "Likes",
+    unit: "Likes",
+    presets: [25000, 100000, 250000],
+    defaultTarget: 100000,
+    strategyMode: "Emotional Resonance Mode",
+    badgeColor: "text-rose-300 border-rose-500/40 bg-rose-500/10",
+    accentText: "text-rose-300",
+    barGradient: "from-rose-500 to-pink-400",
+    conversionTarget: "6%–12% Like-to-View Ratio",
+    conversionRate: 0.08,
+    aiTactics: [
+      "HOOK: Buka dengan momen relatable 'Ini gue banget!' (perjuangan UMKM, drama COD, lembur packing) agar penonton langsung merasa terwakili.",
+      "BODY: Alur emosi jelas: masalah nyata → titik balik yang memuaskan / 'truth bomb' yang bikin penonton mengangguk setuju.",
+      "CTA: Micro-Validation CTA ('Tap 2× layar kalau kamu juga pernah ngalamin hal yang sama!').",
+    ],
+  },
+  shares: {
+    label: "Shares",
+    unit: "Shares",
+    presets: [5000, 25000, 100000],
+    defaultTarget: 25000,
+    strategyMode: "DM-Send & Virality Mode",
+    badgeColor: "text-amber-300 border-amber-500/40 bg-amber-500/10",
+    accentText: "text-amber-300",
+    barGradient: "from-amber-500 to-yellow-300",
+    conversionTarget: "2%–5% Share Rate (Roket FYP)",
+    conversionRate: 0.03,
+    aiTactics: [
+      "HOOK: Informasi penting bernilai tinggi atau sindiran halus yang bikin penonton langsung teringat teman/partner bisnisnya.",
+      "BODY: Format checklist cepat, bocoran aturan/biaya terbaru, atau fakta mengejutkan yang bikin pengirim terlihat pintar saat share.",
+      "CTA: Direct Social-Send CTA ('Kirim video ini ke partner bisnismu atau grup UMKM sekarang sebelum terlambat!').",
+    ],
+  },
+  comments: {
+    label: "Comments",
+    unit: "Comments",
+    presets: [2000, 10000, 50000],
+    defaultTarget: 10000,
+    strategyMode: "Debate & Keyword Magnet Mode",
+    badgeColor: "text-purple-300 border-purple-500/40 bg-purple-500/10",
+    accentText: "text-purple-300",
+    barGradient: "from-purple-500 to-fuchsia-400",
+    conversionTarget: "1.5%–4.0% Comment Rate",
+    conversionRate: 0.02,
+    aiTactics: [
+      "HOOK: Opini berani / polarisasi sehat ('Jualan di marketplace sekarang sudah telat — setuju atau nggak?').",
+      "BODY: Tampilkan 2 sisi argumen yang kuat secara cepat + sisipkan 1 pertanyaan terbuka yang memancing orang berpendapat.",
+      "CTA: Low-Friction 1-Kata CTA ('Tim Shopee atau Tim TikTok Shop? Tulis di komen!' atau 'Komen MAU untuk dapat checklist gratis').",
+    ],
+  },
 };
 
-export function computeGrowthBlueprint(goal: GrowthGoalConfig) {
+export const DEFAULT_GROWTH_GOAL: GrowthGoalConfig = {
+  focus: "followers",
+  targetValue: 100000,
+  currentValue: 0,
+  timeframeDays: 90,
+};
+
+export function normalizeGrowthGoal(raw?: Partial<GrowthGoalConfig> | null): GrowthGoalConfig {
+  const focus: GoalFocus =
+    raw?.focus && raw.focus in GOAL_META ? (raw.focus as GoalFocus) : "followers";
+  const meta = GOAL_META[focus];
+  const fallbackTarget =
+    raw?.targetValue ??
+    (focus === "views" ? raw?.targetViews : raw?.targetFollowers) ??
+    meta.defaultTarget;
+  const fallbackCurrent =
+    raw?.currentValue ??
+    (focus === "views" ? raw?.currentViews : raw?.currentFollowers) ??
+    0;
+  return {
+    focus,
+    targetValue: Math.max(100, Number(fallbackTarget) || meta.defaultTarget),
+    currentValue: Math.max(0, Number(fallbackCurrent) || 0),
+    timeframeDays: Number(raw?.timeframeDays) || 90,
+  };
+}
+
+export function computeGrowthBlueprint(rawGoal: Partial<GrowthGoalConfig>) {
+  const goal = normalizeGrowthGoal(rawGoal);
+  const meta = GOAL_META[goal.focus];
   const days = Math.max(14, goal.timeframeDays || 90);
   const weeks = Math.max(2, days / 7);
-  const targetFollowers = goal.focus === "views" ? 0 : Math.max(0, goal.targetFollowers || 0);
-  const targetViews = goal.focus === "followers" ? 0 : Math.max(0, goal.targetViews || 0);
 
-  // Series format converts ~1.5% of viewers into followers (vs 0.2% for random clips)
-  const viewsForFollowers = targetFollowers > 0 ? Math.round(targetFollowers / 0.015) : 0;
-  const requiredTotalViews = Math.max(targetViews, viewsForFollowers, 100000);
-
+  const requiredTotalViews = Math.max(
+    100000,
+    Math.round(goal.targetValue / meta.conversionRate)
+  );
   const recommendedPostsPerWeek =
     requiredTotalViews / weeks > 400000 ? 10 : requiredTotalViews / weeks > 150000 ? 7 : 5;
   const totalPlannedReels = Math.max(10, Math.round(weeks * recommendedPostsPerWeek));
+  const targetAvgPerReel = Math.max(1, Math.round(goal.targetValue / totalPlannedReels));
   const targetAvgViewsPerReel = Math.round(requiredTotalViews / totalPlannedReels);
   const breakoutReelsNeeded = Math.max(2, Math.min(8, Math.ceil(requiredTotalViews / 350000)));
 
-  if (goal.focus === "followers") {
-    return {
-      strategyMode: "Serialized Follow Mode",
-      badgeColor: "text-emerald-300 border-emerald-500/40 bg-emerald-500/10",
-      recommendedPostsPerWeek,
-      totalPlannedReels,
-      requiredTotalViews,
-      targetAvgViewsPerReel,
-      breakoutReelsNeeded,
-      conversionTarget: "1.5%–3.0% View→Follow (Series)",
-      aiTactics: [
-        "Gunakan format Series bernomor (Part 1, Part 2, Hari 1–30) agar rasio follow naik 10×.",
-        "Tutup setiap video dengan Open-Loop Cliffhanger CTA ('Di part 2 kita bongkar... follow biar nggak kelewat!').",
-        "Pertahankan Sample Mode di 5–10 video awal sampai retensi 3 detik tembus >70%, baru aktifkan Auto-Publish.",
-      ],
-    };
-  }
-
-  if (goal.focus === "views") {
-    return {
-      strategyMode: "Reach & Share Loop Mode",
-      badgeColor: "text-sky-300 border-sky-500/40 bg-sky-500/10",
-      recommendedPostsPerWeek,
-      totalPlannedReels,
-      requiredTotalViews,
-      targetAvgViewsPerReel,
-      breakoutReelsNeeded,
-      conversionTarget: ">85% Watch + >3% Share Rate",
-      aiTactics: [
-        "Fokus Hook Curiosity Gap luas di 2 detik pertama agar stop-scroll tinggi di FYP/Reels.",
-        "Gunakan Seamless Loop Ending (kalimat penutup nyambung langsung ke kalimat pembuka → rewatch >105%).",
-        "Trik 3-Hook Re-Test: jika Body bagus tapi views rendah, AI ganti 3 detik Hook saja dan uji ulang 14 hari kemudian.",
-      ],
-    };
-  }
-
   return {
-    strategyMode: "Hybrid Viral Series Mode",
-    badgeColor: "text-amber-300 border-amber-500/40 bg-amber-500/10",
+    goal,
+    meta,
+    strategyMode: meta.strategyMode,
+    badgeColor: meta.badgeColor,
     recommendedPostsPerWeek,
     totalPlannedReels,
     requiredTotalViews,
+    targetAvgPerReel,
     targetAvgViewsPerReel,
     breakoutReelsNeeded,
-    conversionTarget: "1.5% Follow + >3% Share Rate",
-    aiTactics: [
-      "70% Konten Reach/Viral Hook (kejar 1M+ Views lewat DM shares & loop) + 30% Series Episode (ubah viewer jadi Follower).",
-      "Setiap Reel yang tembus 50K+ views otomatis dibuatkan Part 2 & 3 oleh AI Auto-Plan.",
-      "Trik 3-Hook Re-Test: AI otomatis mendaur ulang Body pemenang dengan 3 variasi Hook baru di Step 1.",
-    ],
+    conversionTarget: meta.conversionTarget,
+    aiTactics: meta.aiTactics,
   };
 }
 

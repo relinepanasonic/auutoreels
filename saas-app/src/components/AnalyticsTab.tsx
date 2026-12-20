@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Eye, Bookmark, Share2, Clock, Trophy, Repeat, TrendingUp, Target, Users, Brain } from "lucide-react";
-import { ClientRow, DEFAULT_GROWTH_GOAL, computeGrowthBlueprint } from "@/lib/studio-types";
+import { ClientRow, computeGrowthBlueprint } from "@/lib/studio-types";
 
 interface AnalyticsData {
   summary: {
@@ -63,21 +63,30 @@ export function AnalyticsTab({
   const maxPillarViews = Math.max(1, ...(data?.byPillar || []).map((p) => p.views));
   const saveRate = s.totalViews > 0 ? ((s.totalSaves / s.totalViews) * 100).toFixed(1) : "0.0";
 
-  const goal = { ...DEFAULT_GROWTH_GOAL, ...(activeClient?.brand_kit?.growthGoal || {}) };
-  const blueprint = computeGrowthBlueprint(goal);
-  const currentFollowers = goal.currentFollowers || 0;
-  const viewsPct = goal.targetViews > 0 ? Math.min(100, (s.totalViews / goal.targetViews) * 100) : 0;
-  const followersPct = goal.targetFollowers > 0 ? Math.min(100, (currentFollowers / goal.targetFollowers) * 100) : 0;
+  const blueprint = computeGrowthBlueprint(activeClient?.brand_kit?.growthGoal || {});
+  const goal = blueprint.goal;
+  const goalMeta = blueprint.meta;
+  const currentProgress =
+    goal.focus === "views"
+      ? Math.max(goal.currentValue || 0, s.totalViews)
+      : goal.focus === "shares"
+      ? Math.max(goal.currentValue || 0, s.totalShares)
+      : goal.currentValue || 0;
+  const progressPct = goal.targetValue > 0 ? Math.min(100, (currentProgress / goal.targetValue) * 100) : 0;
 
-  // Automatic AI Bottleneck Diagnosis
+  // Automatic AI Bottleneck Diagnosis tailored to the single active goal
   const bottleneck =
     s.publishedCount === 0
-      ? "Belum ada video terpublikasi — mulai dari 5–10 video di Sample Mode untuk mengukur Hook & Watch Time."
-      : s.totalViews / Math.max(1, s.publishedCount) < 2000
-      ? "Bottleneck: HOOK (rata-rata views masih < 2K). Gunakan trik 3-Hook Re-Test di Step 1 — ganti 2 detik pembuka, pertahankan Body."
-      : s.avgWatchSeconds > 0 && s.avgWatchSeconds < 12
-      ? "Bottleneck: BODY RETENTION (watch time masih pendek). Percepat pergantian visual setiap 3 detik & tambah loop ending."
-      : "Performa sehat! Fokus gandakan angle pemenang jadi Series Part 2 & 3 di Step 1 Auto-Plan agar konversi Follower naik 10×.";
+      ? `Belum ada video terpublikasi — mulai 5–10 video di Sample Mode dengan strategi ${blueprint.strategyMode} untuk mengejar ${goal.targetValue.toLocaleString()} ${goalMeta.label}.`
+      : goal.focus === "followers"
+      ? "Fokus Followers: pastikan setiap Reel memakai format Series bernomor (Part 1/2/3) & Cliffhanger CTA di 3 detik terakhir agar View→Follow tembus >1.5%."
+      : goal.focus === "views"
+      ? "Fokus Views: jika rata-rata views masih rendah, jalankan Trik 3-Hook Re-Test di Step 1 & buat kalimat akhir looping ke Hook awal."
+      : goal.focus === "likes"
+      ? "Fokus Likes: perkuat Hook relatable ('Ini gue banget!') dan sisipkan 1 momen 'truth bomb' di detik ke-10 + Micro-Validation CTA."
+      : goal.focus === "shares"
+      ? "Fokus Shares: jadikan isi konten berupa checklist/bocoran penting yang bikin penonton merasa wajib kirim ke teman/partner bisnisnya."
+      : "Fokus Comments: buka dengan opini berani (A vs B) dan akhiri dengan pertanyaan pilihan 1-kata agar kolom komentar meledak.";
 
   return (
     <div className="space-y-6">
@@ -95,9 +104,9 @@ export function AnalyticsTab({
         </span>
       </div>
 
-      {/* Live Step 0 Goal Progress & AI Bottleneck Coach */}
+      {/* Live Step 0 Single-Focus Goal Progress & AI Bottleneck Coach */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-        <div className="space-y-3 rounded-2xl border border-emerald-500/30 bg-[#0D1524] p-5 lg:col-span-7">
+        <div className="flex flex-col justify-between space-y-3 rounded-2xl border border-emerald-500/30 bg-[#0D1524] p-5 lg:col-span-7">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-emerald-400">
               <Target className="h-4 w-4" />
@@ -108,43 +117,26 @@ export function AnalyticsTab({
             </span>
           </div>
 
-          {(goal.focus === "followers" || goal.focus === "both") && (
-            <div className="space-y-1">
-              <div className="flex justify-between text-xs font-bold">
-                <span className="flex items-center gap-1.5 text-emerald-300">
-                  <Users className="h-3.5 w-3.5" /> Followers
-                </span>
-                <span className="text-white">
-                  {currentFollowers.toLocaleString()} / {goal.targetFollowers.toLocaleString()} ({followersPct.toFixed(1)}%)
-                </span>
-              </div>
-              <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-800">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-300"
-                  style={{ width: `${Math.max(2, followersPct)}%` }}
-                />
-              </div>
+          <div className="space-y-2">
+            <div className="flex justify-between text-xs font-bold">
+              <span className={`flex items-center gap-1.5 ${goalMeta.accentText}`}>
+                <Users className="h-3.5 w-3.5" /> Target {goalMeta.label}
+              </span>
+              <span className="text-white">
+                {currentProgress.toLocaleString()} / {goal.targetValue.toLocaleString()} ({progressPct.toFixed(1)}%)
+              </span>
             </div>
-          )}
-
-          {(goal.focus === "views" || goal.focus === "both") && (
-            <div className="space-y-1">
-              <div className="flex justify-between text-xs font-bold">
-                <span className="flex items-center gap-1.5 text-sky-300">
-                  <Eye className="h-3.5 w-3.5" /> Total Views
-                </span>
-                <span className="text-white">
-                  {s.totalViews.toLocaleString()} / {goal.targetViews.toLocaleString()} ({viewsPct.toFixed(1)}%)
-                </span>
-              </div>
-              <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-800">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-sky-500 to-amber-400"
-                  style={{ width: `${Math.max(2, viewsPct)}%` }}
-                />
-              </div>
+            <div className="h-3 w-full overflow-hidden rounded-full bg-slate-800">
+              <div
+                className={`h-full rounded-full bg-gradient-to-r ${goalMeta.barGradient}`}
+                style={{ width: `${Math.max(2, progressPct)}%` }}
+              />
             </div>
-          )}
+            <div className="flex justify-between text-[11px] text-slate-400">
+              <span>Target rata-rata: {blueprint.targetAvgPerReel.toLocaleString()} {goalMeta.unit}/Reel</span>
+              <span>Benchmark: {blueprint.conversionTarget}</span>
+            </div>
+          </div>
         </div>
 
         <div className="flex flex-col justify-between rounded-2xl border border-purple-500/30 bg-[#0D1524] p-5 lg:col-span-5">

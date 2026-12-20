@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
-import { DEFAULT_GROWTH_GOAL, computeGrowthBlueprint } from "@/lib/studio-types";
+import { computeGrowthBlueprint } from "@/lib/studio-types";
 
 const DEFAULT_PLAN = {
   goal: "Awareness & High-Retention Growth (Follows + Saves)",
@@ -163,11 +163,11 @@ export async function POST(req: Request) {
     }
   }
 
-  const growthGoal = { ...DEFAULT_GROWTH_GOAL, ...(client.brand_kit?.growthGoal || {}) };
-  const blueprint = computeGrowthBlueprint(growthGoal);
-  const goalDirective = `STEP 0 QUANTITATIVE GOAL: Focus=${growthGoal.focus} | Target Followers=${growthGoal.targetFollowers.toLocaleString()} | Target Views=${growthGoal.targetViews.toLocaleString()} in ${growthGoal.timeframeDays} days.
-ACTIVE AI STRATEGY MODE: ${blueprint.strategyMode} (${blueprint.recommendedPostsPerWeek} posts/week, target ~${blueprint.targetAvgViewsPerReel.toLocaleString()} views/Reel).
-MANDATORY TACTICS:
+  const blueprint = computeGrowthBlueprint(client.brand_kit?.growthGoal || {});
+  const growthGoal = blueprint.goal;
+  const goalDirective = `STEP 0 SINGLE-FOCUS GOAL: ${growthGoal.targetValue.toLocaleString()} ${blueprint.meta.label} in ${growthGoal.timeframeDays} days.
+ACTIVE AI STRATEGY MODE: ${blueprint.strategyMode} (${blueprint.recommendedPostsPerWeek} posts/week, target ~${blueprint.targetAvgPerReel.toLocaleString()} ${blueprint.meta.unit}/Reel, benchmark: ${blueprint.conversionTarget}).
+MANDATORY HOOK/BODY/CTA PLAYBOOK (100% focused on maximizing ${blueprint.meta.label}):
 - ${blueprint.aiTactics.join("\n- ")}`;
 
   const anthropic = new Anthropic({ apiKey });
