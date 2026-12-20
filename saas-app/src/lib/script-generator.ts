@@ -1,4 +1,4 @@
-import { createClaudeText } from "@/lib/claude";
+import { createClaudeText, parseClaudeJson } from "@/lib/claude";
 
 export interface GenerateScriptInput {
   clientSlug: string;
@@ -70,14 +70,17 @@ Return JSON with this exact top-level structure:
   const { text } = await createClaudeText({
     system: SYSTEM_PROMPT,
     userPrompt,
-    maxTokens: 4096,
+    maxTokens: 8192,
   });
 
-  const cleaned = text
-    .trim()
-    .replace(/^```json\s*/i, "")
-    .replace(/^```\s*/i, "")
-    .replace(/\s*```$/, "");
-
-  return JSON.parse(cleaned);
+  return parseClaudeJson<{
+    episodeId?: string;
+    clientId?: string;
+    pillar?: string;
+    title?: string;
+    hookText?: string;
+    socialCaption?: string;
+    fps?: number;
+    beats?: unknown[];
+  }>(text);
 }

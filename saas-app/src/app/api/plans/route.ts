@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
 import { computeGrowthBlueprint } from "@/lib/studio-types";
-import { createClaudeText } from "@/lib/claude";
+import { createClaudeText, parseClaudeJson } from "@/lib/claude";
+
+export const maxDuration = 60;
 
 const DEFAULT_PLAN = {
   goal: "Awareness & High-Retention Growth (Follows + Saves)",
@@ -209,11 +211,10 @@ Return ONLY valid JSON (no markdown):
 
   const { text, model } = await createClaudeText({
     userPrompt: prompt,
-    maxTokens: 3000,
+    maxTokens: 6000,
   });
 
-  const raw = text.trim().replace(/^```json\s*/i, "").replace(/\s*```$/, "");
-  const parsed = JSON.parse(raw);
+  const parsed = parseClaudeJson(text);
 
   return NextResponse.json({ generated: parsed, mode, model });
 }
