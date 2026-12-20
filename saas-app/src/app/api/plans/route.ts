@@ -168,7 +168,12 @@ export async function POST(req: Request) {
   const goalDirective = `STEP 0 SINGLE-FOCUS GOAL: ${growthGoal.targetValue.toLocaleString()} ${blueprint.meta.label} in ${growthGoal.timeframeDays} days.
 ACTIVE AI STRATEGY MODE: ${blueprint.strategyMode} (${blueprint.recommendedPostsPerWeek} posts/week, target ~${blueprint.targetAvgPerReel.toLocaleString()} ${blueprint.meta.unit}/Reel, benchmark: ${blueprint.conversionTarget}).
 MANDATORY HOOK/BODY/CTA PLAYBOOK (100% focused on maximizing ${blueprint.meta.label}):
-- ${blueprint.aiTactics.join("\n- ")}`;
+- ${blueprint.aiTactics.join("\n- ")}
+
+MANDATORY 4-STEP DOPAMINE LOOP FRAMEWORK (UNCERTAINTY + CONTRAST):
+- Every HOOK MUST combine STAKES (1. Character to root for + 2. Something at risk + 3. Ticking-clock urgency) + THE BIG QUESTION (e.g. "17 hari lalu modal sisa 500 ribu — berhasil tembus atau malah tutup?" instead of generic openings).
+- Every BODY outline MUST include a HEAD FAKE (Art of Contrast: lead viewer to expect Direction A, then SNAP sharply to unexpected Direction B!).
+- Every CTA MUST act as a CASCADING RE-HOOK (deal the next card / Part 2 / cliffhanger so the dopamine loop keeps going).`;
 
   const anthropic = new Anthropic({ apiKey });
   const prompt =

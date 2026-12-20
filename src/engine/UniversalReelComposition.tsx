@@ -106,25 +106,67 @@ export const UniversalReelComposition: React.FC<UniversalReelProps> = ({
         </span>
       </div>
 
-      {/* Top Brand Progress Bar */}
+      {/* 4-Stage Dopamine Story Progress Timeline (Stakes -> Big Question -> Twist A->B -> Re-Hook) */}
       <div
         style={{
           position: 'absolute',
           top: 0,
           left: 0,
           right: 0,
-          height: 8,
-          backgroundColor: 'rgba(255,255,255,0.14)',
           zIndex: 60,
+          padding: '18px 36px 10px',
+          background: 'linear-gradient(180deg, rgba(7,11,18,0.86) 0%, rgba(7,11,18,0) 100%)',
         }}
       >
         <div
           style={{
-            width: `${progress * 100}%`,
-            height: '100%',
-            background: `linear-gradient(90deg, ${brand.colors.primary} 0%, ${brand.colors.gold} 100%)`,
+            height: 8,
+            width: '100%',
+            borderRadius: 999,
+            backgroundColor: 'rgba(255,255,255,0.16)',
+            overflow: 'hidden',
           }}
-        />
+        >
+          <div
+            style={{
+              width: `${progress * 100}%`,
+              height: '100%',
+              background: `linear-gradient(90deg, ${brand.colors.primary} 0%, ${brand.colors.gold} 100%)`,
+            }}
+          />
+        </div>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            marginTop: 8,
+            fontFamily: jakarta.fontFamily,
+            fontSize: 14,
+            fontWeight: 800,
+            letterSpacing: '0.08em',
+          }}
+        >
+          {[
+            { label: '1. STAKES', threshold: 0 },
+            { label: '2. QUESTION', threshold: 0.22 },
+            { label: '3. TWIST A→B', threshold: 0.48 },
+            { label: '4. RE-HOOK', threshold: 0.78 },
+          ].map((stage) => {
+            const active = progress >= stage.threshold;
+            return (
+              <span
+                key={stage.label}
+                style={{
+                  color: active ? brand.colors.gold : 'rgba(255,255,255,0.38)',
+                  textShadow: active ? '0 0 12px rgba(245,184,46,0.65)' : 'none',
+                }}
+              >
+                {active ? '● ' : '○ '}
+                {stage.label}
+              </span>
+            );
+          })}
+        </div>
       </div>
     </AbsoluteFill>
   );

@@ -236,6 +236,22 @@ export function ModularPlanningView({
         </span>
       </div>
 
+      {/* 4-Step Dopamine Loop Engine Indicator */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-amber-500/8 px-4 py-2.5 text-[11px]">
+        <span className="font-extrabold text-amber-300">
+          ⚡ DOPAMINE LOOP ENGINE AKTIF (Uncertainty + A→B Contrast):
+        </span>
+        <div className="flex flex-wrap items-center gap-2 font-bold text-slate-300">
+          <span className="rounded bg-slate-900 px-2 py-0.5 text-emerald-300">1. Stakes (Tokoh+Risiko+Urgensi)</span>
+          <span className="text-slate-600">→</span>
+          <span className="rounded bg-slate-900 px-2 py-0.5 text-sky-300">2. Big Question</span>
+          <span className="text-slate-600">→</span>
+          <span className="rounded bg-slate-900 px-2 py-0.5 text-amber-300">3. Head Fake (A→B)</span>
+          <span className="text-slate-600">→</span>
+          <span className="rounded bg-slate-900 px-2 py-0.5 text-purple-300">4. Re-Hook Loop</span>
+        </div>
+      </div>
+
       {/* TOP BAR: Campaign Goals & Funnel Filter */}
       <section className="rounded-2xl border border-slate-800 bg-[#0D1524] p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
