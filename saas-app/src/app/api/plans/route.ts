@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
 import { computeGrowthBlueprint } from "@/lib/studio-types";
+import { createClaudeText } from "@/lib/claude";
 
 const DEFAULT_PLAN = {
   goal: "Awareness & High-Retention Growth (Follows + Saves)",
@@ -176,7 +176,6 @@ MANDATORY 4-STEP DOPAMINE LOOP FRAMEWORK (UNCERTAINTY + CONTRAST):
 - Every CTA MUST act as a CASCADING RE-HOOK (deal the next card / Part 2 / cliffhanger so the dopamine loop keeps going).
 - FORMATTING: Always use comma thousands (e.g. 100,000), Indonesian Rupiah "Rp" for money (e.g. Rp500,000, never $), and Indonesian dates DD/MM/YYYY.`;
 
-  const anthropic = new Anthropic({ apiKey });
   const prompt =
     mode === "auto_plan"
       ? `You are a growth strategist reviewing Reels analytics for "${client.name}" (${client.handle}, niche: ${client.niche}).
@@ -208,15 +207,13 @@ Return ONLY valid JSON (no markdown):
   "ctas": [ 2 CtaItem objects answering all 5 CTA questions: { "id": "c1", "label": "...", "whatToDo": "...", "whyImportant": "...", "whenToDo": "...", "howEasy": "...", "whatNext": "..." } ]
 }`;
 
-  const msg = await anthropic.messages.create({
-    model: process.env.ANTHROPIC_MODEL || "claude-sonnet-4-5",
-    max_tokens: 3000,
-    messages: [{ role: "user", content: prompt }],
+  const { text, model } = await createClaudeText({
+    userPrompt: prompt,
+    maxTokens: 3000,
   });
 
-  const tb = msg.content.find((c) => c.type === "text");
-  const raw = tb && tb.type === "text" ? tb.text.trim().replace(/^```json\s*/i, "").replace(/\s*```$/, "") : "{}";
+  const raw = text.trim().replace(/^```json\s*/i, "").replace(/\s*```$/, "");
   const parsed = JSON.parse(raw);
 
-  return NextResponse.json({ generated: parsed, mode });
+  return NextResponse.json({ generated: parsed, mode, model });
 }

@@ -1,4 +1,4 @@
-import Anthropic from "@anthropic-ai/sdk";
+import { createClaudeText } from "@/lib/claude";
 
 export interface GenerateScriptInput {
   clientSlug: string;
@@ -43,13 +43,6 @@ STRICT PRODUCTION RULES:
    - In "tts" ONLY: write "Ce O De" instead of "COD" (keep "COD" in "display"), spell "U M K M" with spaces if needed, write 4-digit years as spoken Indonesian words (e.g. "dua ribu sembilan") while keeping digits in "display" ("2009"), and use periods instead of "?" at the end of "tts" so neural TTS stays grounded (keep "?" in "display").`;
 
 export async function generateEpisodeWithClaude(input: GenerateScriptInput) {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) {
-    throw new Error("ANTHROPIC_API_KEY is not configured.");
-  }
-
-  const anthropic = new Anthropic({ apiKey });
-
   const userPrompt = `Create an EpisodeSpec JSON for:
 - Client: ${input.clientName} (${input.handle})
 - Client Slug: ${input.clientSlug}
@@ -74,19 +67,13 @@ Return JSON with this exact top-level structure:
   "beats": [ ... 5 beats, each with id, label, sfx, highlights[], sentences[{tts, display, pause}], scenes[{type, tone, ...}] ... ]
 }`;
 
-  const msg = await anthropic.messages.create({
-    model: process.env.ANTHROPIC_MODEL || "claude-sonnet-4-5",
-    max_tokens: 4096,
+  const { text } = await createClaudeText({
     system: SYSTEM_PROMPT,
-    messages: [{ role: "user", content: userPrompt }],
+    userPrompt,
+    maxTokens: 4096,
   });
 
-  const textBlock = msg.content.find((c) => c.type === "text");
-  if (!textBlock || textBlock.type !== "text") {
-    throw new Error("Claude returned empty response.");
-  }
-
-  const cleaned = textBlock.text
+  const cleaned = text
     .trim()
     .replace(/^```json\s*/i, "")
     .replace(/^```\s*/i, "")
