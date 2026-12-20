@@ -209,7 +209,7 @@ Return ONLY valid JSON (no markdown):
 }`;
 
   const msg = await anthropic.messages.create({
-    model: "claude-3-5-sonnet-latest",
+    model: process.env.ANTHROPIC_MODEL || "claude-sonnet-4-5",
     max_tokens: 3000,
     messages: [{ role: "user", content: prompt }],
   });
