@@ -176,7 +176,8 @@ MANDATORY 4-STEP DOPAMINE LOOP FRAMEWORK (UNCERTAINTY + CONTRAST):
 - Every HOOK MUST combine STAKES (1. Character to root for + 2. Something at risk + 3. Ticking-clock urgency) + THE BIG QUESTION (e.g. "17 hari lalu modal sisa 500 ribu — berhasil tembus atau malah tutup?" instead of generic openings).
 - Every BODY outline MUST include a HEAD FAKE (Art of Contrast: lead viewer to expect Direction A, then SNAP sharply to unexpected Direction B!).
 - Every CTA MUST act as a CASCADING RE-HOOK (deal the next card / Part 2 / cliffhanger so the dopamine loop keeps going).
-- FORMATTING: Always use comma thousands (e.g. 100,000), Indonesian Rupiah "Rp" for money (e.g. Rp500,000, never $), and Indonesian dates DD/MM/YYYY.`;
+- FORMATTING: Always use comma thousands (e.g. 100,000), Indonesian Rupiah 'Rp' for money (e.g. Rp500,000, never $), and Indonesian dates DD/MM/YYYY.
+- JSON SAFETY: Keep each value concise (1 short sentence). NEVER use double quotes inside JSON string values — always use single quotes '...' inside text.`;
 
   const prompt =
     mode === "auto_plan"
@@ -186,36 +187,41 @@ ${goalDirective}
 PAST DATA RESULTS:
 ${metricsSummary}
 
-Return ONLY valid JSON (no markdown):
+Return ONLY valid JSON (no markdown, no unescaped quotes):
 {
   "diagnosis": {
     "bestHook": "short summary of winning hook angle",
     "bestBodyFormat": "Storytelling | Edukasi | Demo Produk | Testimoni | Faceless",
     "bestCta": "short summary of highest-converting CTA",
-    "summary": "2-sentence Indonesian action plan for next cycle tailored to hit the Step 0 Follower/View target"
+    "summary": "2-sentence Indonesian action plan for next cycle tailored to hit the Step 0 Goal"
   },
-  "hooks": [ 4 new winning-variation HookItem objects: { "id": "ah1", "text": "...", "source": "Winning Past Content", "awareness": "Belum sadar masalah" } ],
-  "bodies": [ 2 BodyItem objects: { "id": "ab1", "title": "...", "format": "Storytelling", "outline": "..." } ],
-  "ctas": [ 2 CtaItem objects: { "id": "ac1", "label": "...", "whatToDo": "...", "whyImportant": "...", "whenToDo": "...", "howEasy": "...", "whatNext": "..." } ]
+  "hooks": [ 4 concise HookItem objects: { "id": "ah1", "text": "...", "source": "Winning Past Content", "awareness": "Belum sadar masalah" } ],
+  "bodies": [ 2 concise BodyItem objects: { "id": "ab1", "title": "...", "format": "Storytelling", "outline": "..." } ],
+  "ctas": [ 2 concise CtaItem objects: { "id": "ac1", "label": "...", "whatToDo": "...", "whyImportant": "...", "whenToDo": "...", "howEasy": "...", "whatNext": "..." } ]
 }`
       : `Create an initial Modular Content Plan (Hormozi HOOK x BODY x CTA matrix) in Bahasa Indonesia for "${client.name}" (${client.handle}, niche: ${client.niche}, pillars: ${(client.pillars || []).join(", ")}).
 Goal: ${goal} | Funnel: ${funnel_type}
 ${goalDirective}
 
-Return ONLY valid JSON (no markdown):
+Return ONLY valid JSON (no markdown, no unescaped quotes):
 {
-  "hooks": [ 5 HookItem objects spread across awareness levels & sources: { "id": "h1", "text": "...", "source": "Best Organic", "awareness": "Belum sadar masalah" } ],
-  "bodies": [ 3 BodyItem objects rotating Edukasi / Storytelling / Demo Produk / Testimoni / Faceless: { "id": "b1", "title": "...", "format": "Storytelling", "outline": "..." } ],
-  "ctas": [ 2 CtaItem objects answering all 5 CTA questions: { "id": "c1", "label": "...", "whatToDo": "...", "whyImportant": "...", "whenToDo": "...", "howEasy": "...", "whatNext": "..." } ]
+  "hooks": [ 5 concise HookItem objects spread across awareness levels & sources: { "id": "h1", "text": "...", "source": "Best Organic", "awareness": "Belum sadar masalah" } ],
+  "bodies": [ 3 concise BodyItem objects rotating Edukasi / Storytelling / Demo Produk / Testimoni / Faceless: { "id": "b1", "title": "...", "format": "Storytelling", "outline": "..." } ],
+  "ctas": [ 2 concise CtaItem objects answering all 5 CTA questions: { "id": "c1", "label": "...", "whatToDo": "...", "whyImportant": "...", "whenToDo": "...", "howEasy": "...", "whatNext": "..." } ]
 }`;
 
-  const { text, model } = await createClaudeText({
-    userPrompt: prompt,
-    maxTokens: 2200,
-    timeoutMs: 55_000,
-  });
+  try {
+    const { text, model, durationMs } = await createClaudeText({
+      userPrompt: prompt,
+      maxTokens: 3500,
+      timeoutMs: 55_000,
+      preferFast: true,
+    });
 
-  const parsed = parseClaudeJson(text);
-
-  return NextResponse.json({ generated: parsed, mode, model });
+    const parsed = parseClaudeJson(text);
+    return NextResponse.json({ generated: parsed, mode, model, durationMs });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "Gagal membuat plan AI";
+    return NextResponse.json({ error: msg }, { status: 500 });
+  }
 }

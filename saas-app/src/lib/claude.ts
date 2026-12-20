@@ -48,6 +48,7 @@ export async function createClaudeText(opts: {
   userPrompt: string;
   maxTokens?: number;
   timeoutMs?: number;
+  preferFast?: boolean;
 }): Promise<{ text: string; model: string; durationMs: number }> {
   const apiKey = (process.env.ANTHROPIC_API_KEY || "").trim();
   if (!apiKey) {
@@ -56,12 +57,10 @@ export async function createClaudeText(opts: {
 
   const initialCandidates = Array.from(
     new Set(
-      [
-        process.env.ANTHROPIC_MODEL,
-        cachedModelId,
-        "claude-sonnet-4-6",
-        "claude-haiku-4-5",
-      ].filter(Boolean) as string[]
+      (opts.preferFast
+        ? [process.env.ANTHROPIC_MODEL, "claude-haiku-4-5", "claude-sonnet-4-6"]
+        : [process.env.ANTHROPIC_MODEL, cachedModelId, "claude-sonnet-4-6", "claude-haiku-4-5"]
+      ).filter(Boolean) as string[]
     )
   );
 
