@@ -272,23 +272,24 @@ async def build_audio_and_manifest(brand: dict, episode: dict) -> tuple[dict, st
         capture_output=True,
     )
 
-    # Pure warm Shure SM7B podcast mastering chain (no aecho comb-filter, no atempo distortion)
+    # Pure warm Shure SM7B podcast mastering chain (resample 48kHz FIRST to prevent Nyquist whine!)
     voiceover_mp3 = os.path.join(audio_dir, "voiceover.mp3")
     vocal_chain = (
-        "highpass=f=80,"
-        "equalizer=f=160:t=q:w=1.1:g=2.8,"
-        "equalizer=f=450:t=q:w=1.4:g=-2.0,"
-        "equalizer=f=3000:t=q:w=1.2:g=1.8,"
-        "equalizer=f=7200:t=q:w=1.6:g=-3.5,"
-        "lowpass=f=13500,"
-        "acompressor=threshold=-18dB:ratio=2.4:attack=15:release=160:makeup=2,"
-        "loudnorm=I=-15:TP=-1.5:LRA=8"
+        "aresample=48000,"
+        "highpass=f=75,"
+        "equalizer=f=180:t=q:w=1.0:g=2.0,"
+        "equalizer=f=500:t=q:w=1.2:g=-1.8,"
+        "equalizer=f=2800:t=q:w=1.2:g=1.2,"
+        "equalizer=f=6500:t=q:w=1.4:g=-3.5,"
+        "lowpass=f=10500,"
+        "acompressor=threshold=-16dB:ratio=2.2:attack=12:release=140:makeup=2,"
+        "loudnorm=I=-14:TP=-1.0:LRA=7"
     )
     subprocess.run(
         [
             "ffmpeg", "-y", "-i", raw_vo_wav,
             "-af", vocal_chain,
-            "-ar", "44100", "-ac", "1", "-b:a", "192k", voiceover_mp3,
+            "-ar", "48000", "-ac", "1", "-b:a", "192k", voiceover_mp3,
         ],
         check=True,
         capture_output=True,

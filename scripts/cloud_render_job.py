@@ -50,10 +50,25 @@ def main():
         client_dir = os.path.join(WORKSPACE, "clients", client_id)
         ep_dir = os.path.join(client_dir, "episodes")
         os.makedirs(ep_dir, exist_ok=True)
+        bk = client_obj.get("brand_kit") or {}
+        bk.setdefault("clientId", client_id)
+        bk.setdefault("watermarkText", client_id.upper())
+        bk.setdefault("colors", {
+            "bgDark": "#070C14", "primary": "#10B981", "primaryLight": "#34D399",
+            "gold": "#F5B82E", "goldLight": "#FDE047", "accent": "#F97316",
+            "danger": "#EF4444", "info": "#38BDF8",
+        })
+        bk.setdefault("audio", {
+            "ttsProvider": "edge", "voice": "id-ID-ArdiNeural",
+            "defaultRate": "+6%", "bgmBpm": 122, "bgmVolume": 0.14,
+        })
         with open(os.path.join(client_dir, "brand.json"), "w", encoding="utf-8") as f:
-            json.dump(client_obj["brand_kit"], f, ensure_ascii=False, indent=2)
+            json.dump(bk, f, ensure_ascii=False, indent=2)
+        ep_json = row["episode_json"] or {}
+        ep_json["episodeId"] = episode_id
+        ep_json["clientId"] = client_id
         with open(os.path.join(ep_dir, f"{episode_id}.json"), "w", encoding="utf-8") as f:
-            json.dump(row["episode_json"], f, ensure_ascii=False, indent=2)
+            json.dump(ep_json, f, ensure_ascii=False, indent=2)
 
     # 2. Run universal audio + Remotion + 1080p FFmpeg build
     subprocess.run(

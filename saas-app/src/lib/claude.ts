@@ -86,11 +86,11 @@ export async function createClaudeText(opts: {
         },
         body: JSON.stringify({
           model,
-          max_tokens: opts.maxTokens || 3200,
+          max_tokens: opts.maxTokens || 2600,
           ...(opts.system ? { system: opts.system } : {}),
           messages: [{ role: "user", content: opts.userPrompt }],
         }),
-        signal: AbortSignal.timeout(opts.timeoutMs || 30_000),
+        signal: AbortSignal.timeout(opts.timeoutMs || 55_000),
       });
 
       const durationMs = Date.now() - t0;

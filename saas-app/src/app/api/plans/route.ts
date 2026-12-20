@@ -211,7 +211,8 @@ Return ONLY valid JSON (no markdown):
 
   const { text, model } = await createClaudeText({
     userPrompt: prompt,
-    maxTokens: 2800,
+    maxTokens: 2200,
+    timeoutMs: 55_000,
   });
 
   const parsed = parseClaudeJson(text);
