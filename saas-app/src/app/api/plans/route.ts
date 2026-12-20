@@ -173,7 +173,8 @@ MANDATORY HOOK/BODY/CTA PLAYBOOK (100% focused on maximizing ${blueprint.meta.la
 MANDATORY 4-STEP DOPAMINE LOOP FRAMEWORK (UNCERTAINTY + CONTRAST):
 - Every HOOK MUST combine STAKES (1. Character to root for + 2. Something at risk + 3. Ticking-clock urgency) + THE BIG QUESTION (e.g. "17 hari lalu modal sisa 500 ribu — berhasil tembus atau malah tutup?" instead of generic openings).
 - Every BODY outline MUST include a HEAD FAKE (Art of Contrast: lead viewer to expect Direction A, then SNAP sharply to unexpected Direction B!).
-- Every CTA MUST act as a CASCADING RE-HOOK (deal the next card / Part 2 / cliffhanger so the dopamine loop keeps going).`;
+- Every CTA MUST act as a CASCADING RE-HOOK (deal the next card / Part 2 / cliffhanger so the dopamine loop keeps going).
+- FORMATTING: Always use comma thousands (e.g. 100,000), Indonesian Rupiah "Rp" for money (e.g. Rp500,000, never $), and Indonesian dates DD/MM/YYYY.`;
 
   const anthropic = new Anthropic({ apiKey });
   const prompt =

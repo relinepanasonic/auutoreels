@@ -37,10 +37,10 @@ STRICT PRODUCTION RULES:
 1. Beat 1 Scene 1 MUST be type "question" (Stakes + Big Question hook). NEVER show the host in Beat 1.
 2. Final beat's last scene MUST be type "prof_outro" with startFrac ~0.58 and ctaText (acting as the Re-Hook).
 3. Target total duration: 55-80 seconds (~140-190 Indonesian words across 5 beats).
-4. Pronunciation rules in "tts" field ONLY (100% native Indonesian phonetics, zero English words butchered):
-   - Write "Ce O De" instead of "COD" (keep "COD" in "display").
-   - Write "U M K M" with spaces if needed for crisp spelling, and 4-digit years as spoken Indonesian words in "tts" (e.g. "dua ribu sembilan") while keeping digits in "display" ("2009").
-   - Avoid question marks at the end of "tts" (use periods) so neural TTS stays grounded; keep "?" in "display".`;
+4. Formatting & pronunciation rules:
+   - For any money/price in "display" or captions, ALWAYS use Indonesian Rupiah "Rp" with comma thousand separators (e.g. "Rp500,000", "Rp1,500,000" — NEVER "$" or "USD").
+   - For any dates in "display", ALWAYS use Indonesian format DD/MM/YYYY (e.g. "20/12/2026").
+   - In "tts" ONLY: write "Ce O De" instead of "COD" (keep "COD" in "display"), spell "U M K M" with spaces if needed, write 4-digit years as spoken Indonesian words (e.g. "dua ribu sembilan") while keeping digits in "display" ("2009"), and use periods instead of "?" at the end of "tts" so neural TTS stays grounded (keep "?" in "display").`;
 
 export async function generateEpisodeWithClaude(input: GenerateScriptInput) {
   const apiKey = process.env.ANTHROPIC_API_KEY;

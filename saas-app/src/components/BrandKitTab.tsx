@@ -26,7 +26,10 @@ import {
   STYLE_PRESETS,
   StylePresetId,
   computeGrowthBlueprint,
+  formatDateID,
+  formatNum,
   normalizeGrowthGoal,
+  parseFormattedNum,
 } from "@/lib/studio-types";
 
 export function BrandKitTab({
@@ -219,18 +222,17 @@ export function BrandKitTab({
               </div>
               <div className="mt-2 grid grid-cols-2 gap-2">
                 <input
-                  type="number"
-                  min={100}
-                  step={goalFocus === "views" ? 100000 : 1000}
-                  value={targetValue}
-                  onChange={(e) => setTargetValue(Number(e.target.value) || 0)}
+                  type="text"
+                  inputMode="numeric"
+                  value={formatNum(targetValue)}
+                  onChange={(e) => setTargetValue(parseFormattedNum(e.target.value))}
                   className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm font-bold text-white outline-none"
                 />
                 <input
-                  type="number"
-                  min={0}
-                  value={currentValue}
-                  onChange={(e) => setCurrentValue(Number(e.target.value) || 0)}
+                  type="text"
+                  inputMode="numeric"
+                  value={currentValue > 0 ? formatNum(currentValue) : ""}
+                  onChange={(e) => setCurrentValue(parseFormattedNum(e.target.value))}
                   placeholder={`${activeGoalMeta.label} saat ini`}
                   className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-300 outline-none"
                 />
@@ -266,7 +268,8 @@ export function BrandKitTab({
           <div className="flex flex-col justify-between rounded-xl border border-emerald-500/25 bg-slate-950/80 p-4 lg:col-span-6">
             <div>
               <div className="text-xs font-extrabold uppercase tracking-wider text-emerald-400">
-                Strategi AI Khusus {activeGoalMeta.label} ({timeframeDays} Hari)
+                Strategi AI Khusus {activeGoalMeta.label} ({timeframeDays} Hari • s/d{" "}
+                {formatDateID(new Date(Date.now() + timeframeDays * 86400000))})
               </div>
               <div className="mt-3 grid grid-cols-3 gap-2">
                 <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-2.5">
@@ -274,19 +277,19 @@ export function BrandKitTab({
                   <div className="mt-0.5 text-sm font-black text-white">
                     {blueprint.recommendedPostsPerWeek}× / mgg
                   </div>
-                  <div className="text-[10px] text-slate-500">~{blueprint.totalPlannedReels} Reels</div>
+                  <div className="text-[10px] text-slate-500">~{formatNum(blueprint.totalPlannedReels)} Reels</div>
                 </div>
                 <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-2.5">
                   <div className="text-[10px] font-semibold text-slate-400">Target / Reel</div>
                   <div className={`mt-0.5 text-sm font-black ${activeGoalMeta.accentText}`}>
-                    {blueprint.targetAvgPerReel.toLocaleString()}
+                    {formatNum(blueprint.targetAvgPerReel)}
                   </div>
                   <div className="text-[10px] text-slate-500">{activeGoalMeta.unit}</div>
                 </div>
                 <div className="rounded-lg border border-slate-800 bg-slate-900/70 p-2.5">
                   <div className="text-[10px] font-semibold text-slate-400">Est. Views</div>
                   <div className="mt-0.5 text-sm font-black text-amber-300">
-                    {blueprint.targetAvgViewsPerReel.toLocaleString()}
+                    {formatNum(blueprint.targetAvgViewsPerReel)}
                   </div>
                   <div className="text-[10px] text-slate-500">rata-rata / Reel</div>
                 </div>

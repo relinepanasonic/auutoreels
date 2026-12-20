@@ -14,7 +14,7 @@ import {
   AlertTriangle,
   X,
 } from "lucide-react";
-import { ClientRow, EpisodeRow } from "@/lib/studio-types";
+import { ClientRow, EpisodeRow, formatDateID } from "@/lib/studio-types";
 
 export function ExecutionPipelineView({
   episodes,
@@ -138,6 +138,7 @@ export function ExecutionPipelineView({
               </span>
             )}
             {ep.duration_seconds && <span>• {Number(ep.duration_seconds).toFixed(1)}s</span>}
+            {ep.created_at && <span>• {formatDateID(ep.created_at)}</span>}
             {ep.status === "failed" && (
               <span className="inline-flex items-center gap-1 text-red-400">
                 <AlertTriangle className="h-3 w-3" /> {ep.error_message || "Render failed"}

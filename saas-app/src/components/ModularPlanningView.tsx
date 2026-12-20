@@ -21,6 +21,8 @@ import {
   ContentPlanRecord,
   HookSource,
   computeGrowthBlueprint,
+  formatDateTimeID,
+  formatNum,
   getEffectiveAutomationStatus,
 } from "@/lib/studio-types";
 
@@ -227,7 +229,7 @@ export function ModularPlanningView({
             STEP 0 FOKUS GOAL
           </span>
           <span className={`font-extrabold ${step0Blueprint.meta.accentText}`}>
-            🎯 {step0Goal.targetValue.toLocaleString()} {step0Blueprint.meta.label}
+            🎯 {formatNum(step0Goal.targetValue)} {step0Blueprint.meta.label}
           </span>
           <span className="text-slate-400">dalam {step0Goal.timeframeDays} hari</span>
         </div>
@@ -628,7 +630,7 @@ export function ModularPlanningView({
             className="mt-auto inline-flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-400 to-emerald-400 px-4 py-2.5 text-xs font-black text-slate-950 hover:opacity-95 disabled:opacity-50"
           >
             <Zap className="h-4 w-4" />
-            {drafting ? "Drafting Episode..." : "Send First Plan Combo → Step 3: Execution"}
+            {drafting ? "Drafting Episode..." : "Send First Plan Combo → Step 2: Execution"}
           </button>
         </section>
 
@@ -647,6 +649,11 @@ export function ModularPlanningView({
               </h3>
               <p className="mt-0.5 text-[11px] text-slate-400">
                 Separate from First Plan — built automatically from your winning Hook, Body &amp; CTA metrics.
+                {plan.auto_plan.updatedAt && (
+                  <span className="ml-1.5 text-purple-300">
+                    • Updated {formatDateTimeID(plan.auto_plan.updatedAt)}
+                  </span>
+                )}
               </p>
             </div>
             <button
@@ -664,7 +671,7 @@ export function ModularPlanningView({
             <div className="rounded-xl border border-purple-500/30 bg-purple-950/30 p-4 space-y-2.5">
               <div className="flex items-center gap-2 text-xs font-extrabold text-purple-200">
                 <Trophy className="h-4 w-4 text-amber-400" />
-                AI Review Diagnosis (From Page 4 Analytics)
+                AI Review Diagnosis (From Step 3 Analytics)
               </div>
               <div className="grid grid-cols-1 gap-2 text-[11px] sm:grid-cols-3">
                 <div className="rounded-lg bg-slate-950/70 p-2.5">

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { Eye, Bookmark, Share2, Clock, Trophy, Repeat, TrendingUp, Target, Users, Brain } from "lucide-react";
-import { ClientRow, computeGrowthBlueprint } from "@/lib/studio-types";
+import { ClientRow, computeGrowthBlueprint, formatNum } from "@/lib/studio-types";
 
 interface AnalyticsData {
   summary: {
@@ -77,7 +77,7 @@ export function AnalyticsTab({
   // Automatic AI Bottleneck Diagnosis tailored to the single active goal
   const bottleneck =
     s.publishedCount === 0
-      ? `Belum ada video terpublikasi — mulai 5–10 video di Sample Mode dengan strategi ${blueprint.strategyMode} untuk mengejar ${goal.targetValue.toLocaleString()} ${goalMeta.label}.`
+      ? `Belum ada video terpublikasi — mulai 5–10 video di Sample Mode dengan strategi ${blueprint.strategyMode} untuk mengejar ${formatNum(goal.targetValue)} ${goalMeta.label}.`
       : goal.focus === "followers"
       ? "Fokus Followers: pastikan setiap Reel memakai format Series bernomor (Part 1/2/3) & Cliffhanger CTA di 3 detik terakhir agar View→Follow tembus >1.5%."
       : goal.focus === "views"
@@ -123,7 +123,7 @@ export function AnalyticsTab({
                 <Users className="h-3.5 w-3.5" /> Target {goalMeta.label}
               </span>
               <span className="text-white">
-                {currentProgress.toLocaleString()} / {goal.targetValue.toLocaleString()} ({progressPct.toFixed(1)}%)
+                {formatNum(currentProgress)} / {formatNum(goal.targetValue)} ({progressPct.toFixed(1)}%)
               </span>
             </div>
             <div className="h-3 w-full overflow-hidden rounded-full bg-slate-800">
@@ -133,7 +133,7 @@ export function AnalyticsTab({
               />
             </div>
             <div className="flex justify-between text-[11px] text-slate-400">
-              <span>Target rata-rata: {blueprint.targetAvgPerReel.toLocaleString()} {goalMeta.unit}/Reel</span>
+              <span>Target rata-rata: {formatNum(blueprint.targetAvgPerReel)} {goalMeta.unit}/Reel</span>
               <span>Benchmark: {blueprint.conversionTarget}</span>
             </div>
           </div>
@@ -162,9 +162,9 @@ export function AnalyticsTab({
       {/* KPI Cards */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {[
-          { label: "Total Views", val: s.totalViews.toLocaleString(), icon: Eye, color: "text-emerald-400" },
-          { label: "Total Saves", val: s.totalSaves.toLocaleString(), icon: Bookmark, color: "text-amber-400" },
-          { label: "Total Shares", val: s.totalShares.toLocaleString(), icon: Share2, color: "text-sky-400" },
+          { label: "Total Views", val: formatNum(s.totalViews), icon: Eye, color: "text-emerald-400" },
+          { label: "Total Saves", val: formatNum(s.totalSaves), icon: Bookmark, color: "text-amber-400" },
+          { label: "Total Shares", val: formatNum(s.totalShares), icon: Share2, color: "text-sky-400" },
           { label: "Avg Watch Time", val: `${s.avgWatchSeconds}s`, icon: Clock, color: "text-purple-400" },
         ].map((k) => (
           <div key={k.label} className="rounded-2xl border border-slate-800 bg-[#0D1524] p-5">
@@ -193,7 +193,7 @@ export function AnalyticsTab({
                   <div className="flex justify-between text-xs font-bold">
                     <span className="text-emerald-300">{p.pillar}</span>
                     <span className="text-slate-300">
-                      {p.views.toLocaleString()} views • {p.saves} saves ({p.count})
+                      {formatNum(p.views)} views • {formatNum(p.saves)} saves ({formatNum(p.count)})
                     </span>
                   </div>
                   <div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-800">
@@ -236,7 +236,7 @@ export function AnalyticsTab({
                         #{i + 1} • {h.pillar}
                       </span>
                       <span className="text-slate-400">
-                        {h.views.toLocaleString()} views • {h.saves} saves • {h.shares} shares
+                        {formatNum(h.views)} views • {formatNum(h.saves)} saves • {formatNum(h.shares)} shares
                       </span>
                     </div>
                     <div className="mt-1 text-sm font-bold text-amber-200">

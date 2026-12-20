@@ -1,5 +1,44 @@
 export type AutomationStatus = "sample" | "active" | "suspended";
 
+/** Format integer/number with comma thousand separator: 100,000 */
+export function formatNum(value: number | string | null | undefined): string {
+  const num = Number(value ?? 0);
+  if (!Number.isFinite(num)) return "0";
+  return Math.round(num).toLocaleString("en-US");
+}
+
+/** Parse a comma-formatted numeric input string back into an integer */
+export function parseFormattedNum(raw: string): number {
+  const digits = raw.replace(/[^0-9]/g, "");
+  return digits ? Number(digits) : 0;
+}
+
+/** Format currency strictly in Indonesian Rupiah with comma thousands: Rp500,000 */
+export function formatRupiah(amount: number | string | null | undefined): string {
+  return `Rp${formatNum(amount)}`;
+}
+
+/** Format date strictly as Indonesian DD/MM/YYYY (e.g. 20/12/2026) */
+export function formatDateID(input?: string | Date | null): string {
+  if (!input) return "-";
+  const d = input instanceof Date ? input : new Date(input);
+  if (Number.isNaN(d.getTime())) return "-";
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const yyyy = d.getFullYear();
+  return `${dd}/${mm}/${yyyy}`;
+}
+
+/** Format date + time as DD/MM/YYYY HH:mm WIB */
+export function formatDateTimeID(input?: string | Date | null): string {
+  if (!input) return "-";
+  const d = input instanceof Date ? input : new Date(input);
+  if (Number.isNaN(d.getTime())) return "-";
+  const hh = String(d.getHours()).padStart(2, "0");
+  const min = String(d.getMinutes()).padStart(2, "0");
+  return `${formatDateID(d)} ${hh}:${min} WIB`;
+}
+
 export type StylePresetId =
   | "dark-studio"
   | "stickman-lore"
