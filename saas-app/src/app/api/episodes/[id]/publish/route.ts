@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
 import { publishInstagramReel } from "@/lib/publishers";
 
+export const maxDuration = 120;
+
 /**
  * 1-click Publish Now for a `ready` episode (publishes immediately to connected platforms).
  */
@@ -78,8 +80,11 @@ export async function POST(
     return NextResponse.json({ ok: true, published: postIds, warnings: errors });
   }
 
-  return NextResponse.json(
-    { error: errors.join(" | ") || "Publishing failed." },
-    { status: 500 }
-  );
+  const errMsg = errors.join(" | ") || "Publishing failed.";
+  console.error(`[publish] Failed for reel ${reel.id}:`, errMsg);
+  await sb
+    .from("reels_queue")
+    .update({ error_message: errMsg, updated_at: new Date().toISOString() })
+    .eq("id", reel.id);
+  return NextResponse.json({ error: errMsg }, { status: 500 });
 }

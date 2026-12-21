@@ -3,7 +3,7 @@
  * Reuses the same Graph API v21.0 flow proven in Meta Ads Engine.
  */
 
-const GRAPH_BASE = "https://graph.facebook.com/v21.0";
+const GRAPH_BASE = "https://graph.facebook.com/v22.0";
 
 export async function publishInstagramReel(params: {
   igUserId: string;
@@ -30,17 +30,27 @@ export async function publishInstagramReel(params: {
 
   const creationId = createData.id as string;
 
-  // 2. Poll container status until FINISHED (max ~45s)
-  for (let i = 0; i < 15; i++) {
+  // 2. Poll container status until FINISHED (up to ~75s for 1080p MP4 processing)
+  let finished = false;
+  let lastStatus: Record<string, unknown> = {};
+  for (let i = 0; i < 25; i++) {
     await new Promise((r) => setTimeout(r, 3000));
     const statusRes = await fetch(
-      `${GRAPH_BASE}/${creationId}?fields=status_code&access_token=${encodeURIComponent(params.accessToken)}`
+      `${GRAPH_BASE}/${creationId}?fields=status_code,status&access_token=${encodeURIComponent(params.accessToken)}`
     );
-    const statusData = await statusRes.json();
-    if (statusData.status_code === "FINISHED") break;
-    if (statusData.status_code === "ERROR") {
+    const statusData = (await statusRes.json()) as Record<string, unknown>;
+    lastStatus = statusData;
+    if (statusData.status_code === "FINISHED") {
+      finished = true;
+      break;
+    }
+    if (statusData.status_code === "ERROR" || statusData.status_code === "EXPIRED") {
       throw new Error(`IG video processing error: ${JSON.stringify(statusData)}`);
     }
+  }
+
+  if (!finished) {
+    throw new Error(`IG video still processing after 75s: ${JSON.stringify(lastStatus)}`);
   }
 
   // 3. Publish container
