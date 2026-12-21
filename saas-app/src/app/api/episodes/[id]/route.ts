@@ -19,6 +19,14 @@ export async function PATCH(
   if (body.episode_json && typeof body.episode_json === "object") {
     update.episode_json = body.episode_json;
   }
+  if (body.reset_to_draft === true) {
+    update.status = "draft";
+    update.video_url = null;
+    update.duration_seconds = null;
+    update.platform_post_ids = {};
+    update.published_at = null;
+    update.error_message = null;
+  }
 
   const sb = getSupabaseAdmin();
   const { data, error } = await sb

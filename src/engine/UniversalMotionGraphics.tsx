@@ -25,7 +25,7 @@ function resolveToneColor(brand: BrandKit, tone?: SceneSpec['tone']): string {
       return brand.colors.info;
     case 'primary':
     default:
-      return brand.colors.primaryLight;
+      return brand.colors.primary;
   }
 }
 
@@ -792,7 +792,7 @@ const SceneTemplateRenderer: React.FC<{
                   fontStyle: 'italic',
                   fontSize: 34,
                   fontWeight: 700,
-                  color: brand.colors.goldLight,
+                  color: brand.colors.gold,
                   textShadow: '0 4px 16px rgba(0,0,0,0.85)',
                 }}
               >
@@ -805,8 +805,8 @@ const SceneTemplateRenderer: React.FC<{
               style={{
                 padding: '18px 40px',
                 borderRadius: 999,
-                background: `linear-gradient(90deg, ${brand.colors.gold} 0%, ${brand.colors.goldLight} 100%)`,
-                boxShadow: '0 10px 28px rgba(245, 184, 46, 0.45)',
+                background: `linear-gradient(90deg, ${brand.colors.gold} 0%, ${brand.colors.primary} 100%)`,
+                boxShadow: `0 10px 28px ${hexToGlowRgba(brand.colors.gold, 0.45)}`,
               }}
             >
               <span style={{ fontFamily: oswald.fontFamily, fontSize: 32, fontWeight: 700, letterSpacing: '0.06em', color: '#070B12' }}>
@@ -893,7 +893,7 @@ export const UniversalBeatRenderer: React.FC<{
             fontSize: 21,
             fontWeight: 800,
             letterSpacing: '0.11em',
-            color: brand.colors.goldLight,
+            color: brand.colors.gold,
           }}
         >
           {beat.label}

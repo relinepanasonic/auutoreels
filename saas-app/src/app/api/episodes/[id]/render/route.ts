@@ -43,7 +43,12 @@ export async function POST(
 
     await sb
       .from("reels_queue")
-      .update({ status: "rendering", error_message: null, updated_at: new Date().toISOString() })
+      .update({
+        status: "rendering",
+        platform_post_ids: {},
+        error_message: null,
+        updated_at: new Date().toISOString(),
+      })
       .eq("id", ep.id);
 
     return NextResponse.json({ ok: true, status: "rendering", job_id: ep.id });

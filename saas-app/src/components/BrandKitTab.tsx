@@ -108,9 +108,9 @@ export function BrandKitTab({
         colors: {
           bgDark: activePreset.previewBg,
           primary,
-          primaryLight: "#34D399",
+          primaryLight: primary,
           gold,
-          goldLight: "#FDE047",
+          goldLight: gold,
           accent,
           danger: "#EF4444",
           info: "#38BDF8",

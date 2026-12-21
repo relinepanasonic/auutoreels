@@ -85,6 +85,7 @@ export async function POST(
         status: "published",
         platform_post_ids: postIds,
         published_at: new Date().toISOString(),
+        error_message: null,
         updated_at: new Date().toISOString(),
       })
       .eq("id", reel.id);

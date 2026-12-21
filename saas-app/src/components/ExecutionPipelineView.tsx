@@ -38,14 +38,23 @@ export function ExecutionPipelineView({
   const [viewMode, setViewMode] = useState<"kanban" | "list">("kanban");
   const [previewVideo, setPreviewVideo] = useState<EpisodeRow | null>(null);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
+  const [publishStartMs, setPublishStartMs] = useState<number | null>(null);
 
   const renderingCount = episodes.filter((e) => e.status === "rendering").length;
 
   useEffect(() => {
-    if (renderingCount === 0) return;
+    if (publishingId) {
+      setPublishStartMs(Date.now());
+    } else {
+      setPublishStartMs(null);
+    }
+  }, [publishingId]);
+
+  useEffect(() => {
+    if (renderingCount === 0 && !publishingId) return;
     const t = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(t);
-  }, [renderingCount]);
+  }, [renderingCount, publishingId]);
 
   const clientName = (cid?: string) =>
     clients.find((c) => c.id === cid)?.name || "Client";
@@ -124,9 +133,13 @@ export function ExecutionPipelineView({
 
           {/* Live Cloud Render Progress Meter when rendering */}
           {ep.status === "rendering" && (() => {
-            const started = ep.created_at ? new Date(ep.created_at).getTime() : nowMs;
+            const started = ep.updated_at
+              ? new Date(ep.updated_at).getTime()
+              : ep.created_at
+              ? new Date(ep.created_at).getTime()
+              : nowMs;
             const elapsedSec = Math.max(1, Math.min(300, Math.floor((nowMs - started) / 1000)));
-            const pct = Math.min(95, Math.max(8, Math.round((elapsedSec / 180) * 95)));
+            const pct = Math.min(95, Math.max(8, Math.round((elapsedSec / 210) * 95)));
             const mm = String(Math.floor(elapsedSec / 60)).padStart(2, "0");
             const ss = String(elapsedSec % 60).padStart(2, "0");
             return (
@@ -142,7 +155,33 @@ export function ExecutionPipelineView({
                   />
                 </div>
                 <div className="mt-1 text-[9px] text-amber-200/80">
-                  Estimasi ~3 menit • Klik Sync untuk cek hasil MP4
+                  Estimasi ~3.5 menit • Auto-update tiap 12 detik (tanpa klik Sync)
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Live Instagram Publish Progress Meter when publishing */}
+          {publishingId === ep.id && (() => {
+            const started = publishStartMs || nowMs;
+            const elapsedSec = Math.max(1, Math.floor((nowMs - started) / 1000));
+            const pct = Math.min(95, Math.max(10, Math.round((elapsedSec / 75) * 95)));
+            const mm = String(Math.floor(elapsedSec / 60)).padStart(2, "0");
+            const ss = String(elapsedSec % 60).padStart(2, "0");
+            return (
+              <div className="rounded-xl border border-purple-500/40 bg-purple-500/10 p-2.5">
+                <div className="flex items-center justify-between text-[10px] font-bold text-purple-300">
+                  <span>📤 Uploading & Posting ke Instagram...</span>
+                  <span className="font-mono">{mm}:{ss} • {pct}%</span>
+                </div>
+                <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-900">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-purple-400 to-pink-400 transition-all duration-700"
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+                <div className="mt-1 text-[9px] text-purple-200/80">
+                  Meta sedang memproses 1080p MP4 (~60–90 detik). Jangan tutup halaman.
                 </div>
               </div>
             );
@@ -210,16 +249,18 @@ export function ExecutionPipelineView({
             </button>
           )}
 
-          {ep.status !== "published" && (
-            <button
-              onClick={() => onCloudRender(ep.id)}
-              disabled={ep.status === "rendering"}
-              className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-slate-700 disabled:opacity-50"
-            >
-              <Film className="h-3 w-3 text-amber-400" />
-              {ep.status === "rendering" ? "Rendering..." : "Render"}
-            </button>
-          )}
+          <button
+            onClick={() => onCloudRender(ep.id)}
+            disabled={ep.status === "rendering" || publishingId === ep.id}
+            className="inline-flex items-center gap-1 rounded-lg bg-slate-800 px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-slate-700 disabled:opacity-50"
+          >
+            <Film className="h-3 w-3 text-amber-400" />
+            {ep.status === "rendering"
+              ? "Rendering..."
+              : ep.status === "published" || ep.video_url
+              ? "Re-Render"
+              : "Render"}
+          </button>
 
           <button
             onClick={() => onDelete(ep.id)}

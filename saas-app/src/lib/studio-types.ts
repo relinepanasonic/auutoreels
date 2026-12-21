@@ -504,6 +504,7 @@ export interface EpisodeRow {
   duration_seconds?: number | null;
   error_message?: string | null;
   published_at?: string | null;
+  updated_at?: string | null;
   created_at: string;
 }
 

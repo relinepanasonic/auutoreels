@@ -99,7 +99,7 @@ export const UniversalReelComposition: React.FC<UniversalReelProps> = ({
             fontSize: 18,
             fontWeight: 800,
             letterSpacing: '0.09em',
-            color: brand.colors.primaryLight,
+            color: brand.colors.primary,
           }}
         >
           {brand.watermarkText}

@@ -59,6 +59,12 @@ def main():
             "gold": "#F5B82E", "goldLight": "#FDE047", "accent": "#F97316",
             "danger": "#EF4444", "info": "#38BDF8",
         })
+        # Ensure custom Brand Identity primary/gold colors override legacy light defaults
+        colors = bk["colors"]
+        if colors.get("primary") and colors.get("primary") != "#10B981" and colors.get("primaryLight") == "#34D399":
+            colors["primaryLight"] = colors["primary"]
+        if colors.get("gold") and colors.get("gold") != "#F5B82E" and colors.get("goldLight") == "#FDE047":
+            colors["goldLight"] = colors["gold"]
         bk.setdefault("audio", {
             "ttsProvider": "edge", "voice": "id-ID-ArdiNeural",
             "defaultRate": "+6%", "bgmBpm": 122, "bgmVolume": 0.14,
@@ -127,7 +133,9 @@ def main():
         except urllib.error.HTTPError as e:
             err_body = e.read().decode("utf-8", errors="ignore")
             raise RuntimeError(f"Supabase upload failed ({e.code}): {err_body}") from e
-        video_url = f"{sb_url}/storage/v1/object/public/reels-videos/{storage_path}"
+        import time
+        cache_bust = int(time.time())
+        video_url = f"{sb_url}/storage/v1/object/public/reels-videos/{storage_path}?v={cache_bust}"
         print(f"[CloudWorker] Uploaded: {video_url}")
 
     if job_id and callback_url:

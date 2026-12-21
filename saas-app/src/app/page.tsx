@@ -65,8 +65,8 @@ export default function ReelsStudioApp() {
       ? clients[0]
       : clients.find((c) => c.id === selectedWorkspace) || clients[0];
 
-  async function loadData(ws?: string) {
-    setLoading(true);
+  async function loadData(ws?: string, silent = false) {
+    if (!silent) setLoading(true);
     try {
       const cRes = await fetch("/api/clients");
       const cJson = await cRes.json();
@@ -83,7 +83,7 @@ export default function ReelsStudioApp() {
       const eJson = await eRes.json();
       setEpisodes(eJson.episodes || []);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }
 
@@ -91,6 +91,17 @@ export default function ReelsStudioApp() {
     loadData("all");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Auto-poll every 12s silently whenever any episode is Cloud Rendering
+  const hasRendering = episodes.some((e) => e.status === "rendering");
+  useEffect(() => {
+    if (!hasRendering) return;
+    const interval = setInterval(() => {
+      loadData(selectedWorkspace, true);
+    }, 12000);
+    return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hasRendering, selectedWorkspace]);
 
   function handleSelectWorkspace(ws: string) {
     setSelectedWorkspace(ws);
