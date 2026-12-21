@@ -43,14 +43,14 @@ Output ONLY valid JSON matching this exact compact shape:
 {"episodeId":"${input.episodeId}","clientId":"${input.clientSlug}","pillar":"${input.pillar}","title":"...","hookText":"...","socialCaption":"... #UMKM","fps":30,"beats":[{"id":"b1","label":"STAKES","dopaminePhase":"stakes","sfx":"whoosh","highlights":["word1"],"sentences":[{"tts":"...","display":"...","pause":0.1},{"tts":"...","display":"...","pause":0.1}],"scenes":[{"type":"question","tone":"gold","headline":"...","sub":"..."},{"type":"kinetic_reveal","tone":"primary","headline":"...","sub":"..."}]}]}
 Generate all 5 beats (b1..b5). Keep total JSON under 2,200 tokens.`;
 
-  const { text } = await createClaudeText({
+  const { text, model, usage } = await createClaudeText({
     system: SYSTEM_PROMPT,
     userPrompt,
     maxTokens: 2600,
     timeoutMs: 55_000,
   });
 
-  return parseClaudeJson<{
+  const parsed = parseClaudeJson<{
     episodeId?: string;
     clientId?: string;
     pillar?: string;
@@ -60,4 +60,6 @@ Generate all 5 beats (b1..b5). Keep total JSON under 2,200 tokens.`;
     fps?: number;
     beats?: unknown[];
   }>(text);
+
+  return { ...parsed, _aiMeta: { model, usage } };
 }

@@ -17,6 +17,8 @@ import {
   ClientRow,
   EpisodeRow,
   NavPage,
+  formatNum,
+  formatRupiah,
   getEffectiveAutomationStatus,
 } from "@/lib/studio-types";
 
@@ -41,6 +43,19 @@ export function StudioSidebar({
 }) {
   const renderCount = episodes.filter((e) => e.status === "rendering").length;
   const readyCount = episodes.filter((e) => e.status === "ready").length;
+
+  const scopedClients =
+    selectedWorkspace === "all"
+      ? clients
+      : clients.filter((c) => c.id === selectedWorkspace);
+  const totalAiTokens = scopedClients.reduce(
+    (sum, c) => sum + (c.brand_kit?.aiUsage?.totalTokens || 0),
+    0
+  );
+  const totalAiCostIdr = scopedClients.reduce(
+    (sum, c) => sum + (c.brand_kit?.aiUsage?.totalCostIdr || 0),
+    0
+  );
 
   const navGroups: Array<{
     title: string;
@@ -253,8 +268,21 @@ export function StudioSidebar({
         </div>
         <div className="mt-1.5 space-y-1 text-[10px] text-slate-500">
           <div className="flex justify-between">
-            <span>Render Worker</span>
-            <span className="text-emerald-400">GitHub Actions</span>
+            <span>Anthropic Tokens</span>
+            <span className="font-mono font-bold text-sky-300">
+              {formatNum(totalAiTokens)} tok
+            </span>
+          </div>
+          <div className="flex justify-between">
+            <span>Est. Biaya AI</span>
+            <span className="font-mono font-bold text-emerald-300">
+              {formatRupiah(totalAiCostIdr)}
+            </span>
+          </div>
+          <div className="my-1 border-t border-slate-800/80" />
+          <div className="flex justify-between">
+            <span>Render Video</span>
+            <span className="text-emerald-400">GitHub (Rp0)</span>
           </div>
           <div className="flex justify-between">
             <span>AI Produce + Render</span>

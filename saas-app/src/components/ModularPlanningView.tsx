@@ -23,6 +23,7 @@ import {
   computeGrowthBlueprint,
   formatDateTimeID,
   formatNum,
+  formatRupiah,
 } from "@/lib/studio-types";
 
 const HOOK_SOURCES: HookSource[] = [
@@ -205,11 +206,14 @@ export function ModularPlanningView({
             };
       setPlan(updated);
       await savePlan(updated, true);
+      const usageNote = data.usage
+        ? ` • ${formatNum(data.usage.totalTokens)} tokens (${formatRupiah(data.usage.costIdr)})`
+        : "";
       setProgressTask({
         label: mode === "first_plan" ? "First Plan Selesai! (100%)" : "Auto-Plan Selesai! (100%)",
         percent: 100,
         elapsedSec: 0,
-        stage: `Tersimpan otomatis ke Supabase (${data.model || "Claude"}).`,
+        stage: `Tersimpan otomatis ke Supabase (${data.model || "Claude"})${usageNote}.`,
         state: "done",
       });
       onToast(
@@ -275,14 +279,17 @@ export function ModularPlanningView({
         });
         onToast(`Draft error: ${msg}`);
       } else {
+        const uNote = data.usage
+          ? ` (${formatNum(data.usage.totalTokens)} tok • ${formatRupiah(data.usage.costIdr)})`
+          : "";
         setProgressTask({
           label: "Script 5-Beat Siap! (100%)",
           percent: 100,
           elapsedSec: 0,
-          stage: "Membuka Step 2: Execution...",
+          stage: `Membuka Step 2: Execution...${uNote}`,
           state: "done",
         });
-        onToast("Script 5-beat siap! Membuka Step 2: Execution...");
+        onToast(`Script 5-beat siap${uNote}! Membuka Step 2: Execution...`);
         onEpisodeDrafted();
       }
     } catch (e) {

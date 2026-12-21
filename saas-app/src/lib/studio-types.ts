@@ -411,6 +411,27 @@ export function computeGrowthBlueprint(rawGoal: Partial<GrowthGoalConfig>) {
   };
 }
 
+export interface AiUsageLogEntry {
+  at: string;
+  action: "first_plan" | "auto_plan" | "episode_script" | "daily_autoloop";
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  costUsd: number;
+  costIdr: number;
+}
+
+export interface AiUsageSummary {
+  inputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+  totalCalls: number;
+  totalCostUsd: number;
+  totalCostIdr: number;
+  recentLogs?: AiUsageLogEntry[];
+}
+
 export interface BrandKitJson {
   clientId?: string;
   name?: string;
@@ -419,6 +440,7 @@ export interface BrandKitJson {
   stylePreset?: StylePresetId;
   styleNotes?: string;
   growthGoal?: GrowthGoalConfig;
+  aiUsage?: AiUsageSummary;
   colors?: {
     bgDark?: string;
     primary?: string;

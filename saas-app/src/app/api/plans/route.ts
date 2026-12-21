@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
 import { computeGrowthBlueprint } from "@/lib/studio-types";
-import { createClaudeText, parseClaudeJson } from "@/lib/claude";
+import { createClaudeText, parseClaudeJson, recordClientAiUsage } from "@/lib/claude";
 
 export const maxDuration = 120;
 
@@ -211,7 +211,7 @@ Return ONLY valid JSON (no markdown, no unescaped quotes):
 }`;
 
   try {
-    const { text, model, durationMs } = await createClaudeText({
+    const { text, model, durationMs, usage } = await createClaudeText({
       userPrompt: prompt,
       maxTokens: 3500,
       timeoutMs: 55_000,
@@ -219,7 +219,13 @@ Return ONLY valid JSON (no markdown, no unescaped quotes):
     });
 
     const parsed = parseClaudeJson(text);
-    return NextResponse.json({ generated: parsed, mode, model, durationMs });
+    await recordClientAiUsage(
+      client_id,
+      mode === "auto_plan" ? "auto_plan" : "first_plan",
+      model,
+      usage
+    );
+    return NextResponse.json({ generated: parsed, mode, model, durationMs, usage });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Gagal membuat plan AI";
     return NextResponse.json({ error: msg }, { status: 500 });

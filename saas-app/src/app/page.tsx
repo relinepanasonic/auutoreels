@@ -420,9 +420,10 @@ export default function ReelsStudioApp() {
             <AnalyticsTab
               clientId={selectedWorkspace}
               activeClient={activeClient}
+              clients={clients}
               onRepeatWinner={() => {
                 setActivePage("plan");
-                setToast("Jumped to Step 1: Planning — click 'Run AI Data Review' in Auto-Plan!");
+                setToast("Jumped to Step 1: Planning — click 'Review Data AI' in Auto-Plan!");
               }}
             />
           )}

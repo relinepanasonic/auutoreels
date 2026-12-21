@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
 import { generateEpisodeWithClaude } from "@/lib/script-generator";
+import { recordClientAiUsage } from "@/lib/claude";
 
 export const maxDuration = 120;
 
@@ -78,16 +79,21 @@ export async function POST(req: Request) {
       analyticsContext,
     });
 
+    const { _aiMeta, ...episodePayload } = generated;
+    if (_aiMeta) {
+      await recordClientAiUsage(client.id, "episode_script", _aiMeta.model, _aiMeta.usage);
+    }
+
     const { data: saved, error: insErr } = await sb
       .from("reels_queue")
       .insert({
         client_id: client.id,
         episode_id: epSlug,
         pillar,
-        title: generated.title || topic,
-        hook_text: generated.hookText || topic,
-        caption: generated.socialCaption || "",
-        episode_json: generated,
+        title: episodePayload.title || topic,
+        hook_text: episodePayload.hookText || topic,
+        caption: episodePayload.socialCaption || "",
+        episode_json: episodePayload,
         status: "draft",
       })
       .select()
@@ -97,7 +103,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: insErr.message }, { status: 500 });
     }
 
-    return NextResponse.json({ episode: saved }, { status: 201 });
+    return NextResponse.json({ episode: saved, usage: _aiMeta?.usage, model: _aiMeta?.model }, { status: 201 });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Script generation failed";
     return NextResponse.json({ error: msg }, { status: 500 });

@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Eye, Bookmark, Share2, Clock, Trophy, Repeat, TrendingUp, Target, Users, Brain } from "lucide-react";
-import { ClientRow, computeGrowthBlueprint, formatNum } from "@/lib/studio-types";
+import { Eye, Bookmark, Share2, Clock, Trophy, Repeat, TrendingUp, Target, Users, Brain, Cpu } from "lucide-react";
+import { ClientRow, computeGrowthBlueprint, formatDateTimeID, formatNum, formatRupiah } from "@/lib/studio-types";
 
 interface AnalyticsData {
   summary: {
@@ -28,10 +28,12 @@ interface AnalyticsData {
 export function AnalyticsTab({
   clientId,
   activeClient,
+  clients = [],
   onRepeatWinner,
 }: {
   clientId: string; // "all" or uuid
   activeClient?: ClientRow | null;
+  clients?: ClientRow[];
   onRepeatWinner?: (pillar: string, inspiredTopic: string) => void;
 }) {
   const [data, setData] = useState<AnalyticsData | null>(null);
@@ -176,6 +178,110 @@ export function AnalyticsTab({
           </div>
         ))}
       </div>
+
+      {/* Anthropic AI Token & Rupiah Cost Tracker */}
+      {(() => {
+        const scoped =
+          clientId === "all"
+            ? clients
+            : activeClient
+            ? [activeClient]
+            : clients.filter((c) => c.id === clientId);
+        const totalIn = scoped.reduce((sum, c) => sum + (c.brand_kit?.aiUsage?.inputTokens || 0), 0);
+        const totalOut = scoped.reduce((sum, c) => sum + (c.brand_kit?.aiUsage?.outputTokens || 0), 0);
+        const totalTok = scoped.reduce((sum, c) => sum + (c.brand_kit?.aiUsage?.totalTokens || 0), 0);
+        const totalCalls = scoped.reduce((sum, c) => sum + (c.brand_kit?.aiUsage?.totalCalls || 0), 0);
+        const totalIdr = scoped.reduce((sum, c) => sum + (c.brand_kit?.aiUsage?.totalCostIdr || 0), 0);
+        const recent = scoped
+          .flatMap((c) =>
+            (c.brand_kit?.aiUsage?.recentLogs || []).map((log) => ({
+              ...log,
+              clientName: c.name,
+            }))
+          )
+          .sort((a, b) => (a.at < b.at ? 1 : -1))
+          .slice(0, 8);
+
+        return (
+          <section className="rounded-2xl border border-sky-500/30 bg-[#0D1524] p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-extrabold text-white">
+                <Cpu className="h-4 w-4 text-sky-400" />
+                Anthropic Token &amp; Biaya AI (Hanya untuk Plan &amp; Script)
+              </div>
+              <span className="rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 py-0.5 text-[11px] font-bold text-emerald-300">
+                Render Video &amp; Suara = Rp0 (GitHub Actions)
+              </span>
+            </div>
+
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3.5">
+                <div className="text-[10px] font-bold uppercase text-slate-400">Total Tokens</div>
+                <div className="mt-1 text-xl font-black text-sky-300">{formatNum(totalTok)}</div>
+                <div className="text-[10px] text-slate-500">{formatNum(totalCalls)} panggilan AI</div>
+              </div>
+              <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3.5">
+                <div className="text-[10px] font-bold uppercase text-slate-400">Input / Output</div>
+                <div className="mt-1 text-sm font-extrabold text-white">
+                  {formatNum(totalIn)} / {formatNum(totalOut)}
+                </div>
+                <div className="text-[10px] text-slate-500">prompt / hasil JSON</div>
+              </div>
+              <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3.5">
+                <div className="text-[10px] font-bold uppercase text-slate-400">Est. Total Biaya</div>
+                <div className="mt-1 text-xl font-black text-emerald-300">{formatRupiah(totalIdr)}</div>
+                <div className="text-[10px] text-slate-500">kurs Rp16,200 / USD</div>
+              </div>
+              <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-3.5">
+                <div className="text-[10px] font-bold uppercase text-slate-400">Rata-Rata / Call</div>
+                <div className="mt-1 text-xl font-black text-amber-300">
+                  {totalCalls > 0 ? formatRupiah(Math.round(totalIdr / totalCalls)) : "Rp0"}
+                </div>
+                <div className="text-[10px] text-slate-500">~Rp150–Rp500 per Reel</div>
+              </div>
+            </div>
+
+            {recent.length > 0 && (
+              <div className="mt-4 overflow-x-auto">
+                <table className="w-full text-left text-[11px]">
+                  <thead className="border-b border-slate-800 text-[10px] uppercase text-slate-500">
+                    <tr>
+                      <th className="py-2 pr-3">Waktu</th>
+                      <th className="py-2 pr-3">Aksi</th>
+                      <th className="py-2 pr-3">Model</th>
+                      <th className="py-2 pr-3 text-right">Tokens</th>
+                      <th className="py-2 text-right">Est. Biaya</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60 text-slate-300">
+                    {recent.map((r, i) => (
+                      <tr key={i}>
+                        <td className="py-2 pr-3 font-mono text-[10px] text-slate-400">
+                          {formatDateTimeID(r.at)}
+                        </td>
+                        <td className="py-2 pr-3 font-semibold text-white">
+                          {r.action === "first_plan"
+                            ? "Step 1: First Plan"
+                            : r.action === "auto_plan"
+                            ? "Step 1: Auto-Plan"
+                            : r.action === "daily_autoloop"
+                            ? "Daily Autoloop Script"
+                            : "Step 2: Script Episode"}
+                        </td>
+                        <td className="py-2 pr-3 font-mono text-[10px] text-sky-300">{r.model}</td>
+                        <td className="py-2 pr-3 text-right font-mono">{formatNum(r.totalTokens)}</td>
+                        <td className="py-2 text-right font-mono font-bold text-emerald-300">
+                          {formatRupiah(r.costIdr)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        );
+      })()}
 
       {/* Pillar Showdown + Winning Hooks with 1-Click Repeat */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
 import { generateEpisodeWithClaude } from "@/lib/script-generator";
 import { dispatchCloudRender } from "@/lib/github-dispatch";
+import { recordClientAiUsage } from "@/lib/claude";
 
 export const maxDuration = 120;
 
@@ -110,16 +111,21 @@ export async function GET(req: Request) {
         analyticsContext,
       });
 
+      const { _aiMeta, ...episodePayload } = generated;
+      if (_aiMeta) {
+        await recordClientAiUsage(c.id, "daily_autoloop", _aiMeta.model, _aiMeta.usage);
+      }
+
       const { data: saved, error: insErr } = await sb
         .from("reels_queue")
         .insert({
           client_id: c.id,
           episode_id: epSlug,
           pillar,
-          title: generated.title || topic.slice(0, 80),
-          hook_text: generated.hookText || hook?.text || topic.slice(0, 120),
-          caption: generated.socialCaption || "",
-          episode_json: generated,
+          title: episodePayload.title || topic.slice(0, 80),
+          hook_text: episodePayload.hookText || hook?.text || topic.slice(0, 120),
+          caption: episodePayload.socialCaption || "",
+          episode_json: episodePayload,
           status: "rendering",
         })
         .select()
