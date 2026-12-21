@@ -112,19 +112,24 @@ def generate_native_indonesian_voice(dialogue: str, talent_style: str, fal_key: 
     raise RuntimeError("MiniMax Native Indonesian TTS failed on all endpoints.")
 
 
-def apply_indonesian_lipsync(video_url: str, dialogue: str, talent_style: str, fal_key: str) -> str:
-    """Replaces Western-accented audio with 100% Native Indonesian MiniMax voice + LatentSync lip-sync!"""
-    audio_url = generate_native_indonesian_voice(dialogue, talent_style, fal_key)
-    print(f"[LipSync] Running ByteDance LatentSync on video + Native Indonesian audio...")
+def apply_indonesian_lipsync(video_url: str, dialogue: str, talent_style: str, fal_key: str, existing_audio_url: str = "") -> str:
+    """Replaces Western-accented audio with 100% Native Indonesian MiniMax voice + fast Sync Labs lip-sync!"""
+    audio_url = existing_audio_url.strip() or generate_native_indonesian_voice(dialogue, talent_style, fal_key)
+    print(f"[LipSync] Running Sync Labs (fal-ai/sync-lipsync) on video + Native Indonesian audio...")
     sync_res = fal_queue_run(
-        "fal-ai/latentsync",
-        {"video_url": video_url, "audio_url": audio_url},
+        "fal-ai/sync-lipsync",
+        {
+            "model": "lipsync-1.9.0-beta",
+            "video_url": video_url,
+            "audio_url": audio_url,
+            "sync_mode": "remap",
+        },
         fal_key,
-        max_wait_sec=360,
+        max_wait_sec=240,
     )
     synced_url = (sync_res.get("video") or {}).get("url") or sync_res.get("url")
     if not synced_url:
-        raise RuntimeError(f"LatentSync returned no video URL: {json.dumps(sync_res)[:300]}")
+        raise RuntimeError(f"Sync Lipsync returned no video URL: {json.dumps(sync_res)[:300]}")
     print(f"[LipSync] Native Indonesian Lip-Sync complete: {synced_url}")
     return str(synced_url)
 
