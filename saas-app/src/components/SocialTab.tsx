@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Share2, Trash2, Plus, CheckCircle2, ShieldCheck, Link2, Save } from "lucide-react";
+import { Share2, Trash2, Plus, CheckCircle2, ShieldCheck, Link2, Save, RefreshCw } from "lucide-react";
 import { ClientRow } from "@/lib/studio-types";
 
 interface SocialAccount {
@@ -10,6 +10,13 @@ interface SocialAccount {
   account_id: string;
   account_name: string;
   is_active: boolean;
+}
+
+interface DiscoveredMetaAccount {
+  igId: string;
+  username: string;
+  pageName: string;
+  pageId: string;
 }
 
 export function SocialTab({
@@ -22,11 +29,17 @@ export function SocialTab({
   onToast: (msg: string) => void;
 }) {
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
+  const [hasMasterMetaToken, setHasMasterMetaToken] = useState(true);
+  const [metaPortfolio, setMetaPortfolio] = useState<DiscoveredMetaAccount[]>([]);
+  const [loadingPortfolio, setLoadingPortfolio] = useState(false);
   const [platform, setPlatform] = useState("instagram");
   const [accountId, setAccountId] = useState("");
   const [accountName, setAccountName] = useState("");
   const [accessToken, setAccessToken] = useState("");
   const [saving, setSaving] = useState(false);
+
+  const isMetaPlatform = platform === "instagram" || platform === "facebook";
+  const usesSharedMetaSuite = isMetaPlatform && hasMasterMetaToken;
 
   // DigitalApps (ProfessorOnline) Bridge settings stored inside brand_kit
   const [bridgeEnabled, setBridgeEnabled] = useState(
@@ -41,10 +54,28 @@ export function SocialTab({
     const res = await fetch(`/api/social-accounts?clientId=${encodeURIComponent(client.id)}`);
     const data = await res.json();
     setAccounts(data.accounts || []);
+    if (typeof data.hasMasterMetaToken === "boolean") {
+      setHasMasterMetaToken(data.hasMasterMetaToken);
+    }
+  }
+
+  async function loadMetaPortfolio() {
+    setLoadingPortfolio(true);
+    try {
+      const res = await fetch("/api/social-accounts/meta-discovery");
+      const data = await res.json();
+      if (typeof data.hasMasterToken === "boolean") {
+        setHasMasterMetaToken(data.hasMasterToken);
+      }
+      setMetaPortfolio(data.accounts || []);
+    } finally {
+      setLoadingPortfolio(false);
+    }
   }
 
   useEffect(() => {
     loadAccounts();
+    loadMetaPortfolio();
     setBridgeEnabled(Boolean(client.brand_kit?.digitalAppsEnabled));
     setBridgeUrl(client.brand_kit?.digitalAppsWebhookUrl || "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -269,6 +300,54 @@ export function SocialTab({
               </select>
             </div>
 
+            {usesSharedMetaSuite && (
+              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold text-emerald-300">
+                    ✅ Prof Business Meta Suite Aktif
+                  </span>
+                  <button
+                    type="button"
+                    onClick={loadMetaPortfolio}
+                    disabled={loadingPortfolio}
+                    className="inline-flex items-center gap-1 rounded-md bg-slate-900/80 px-2 py-0.5 text-[10px] font-semibold text-slate-300 hover:text-white"
+                  >
+                    <RefreshCw className={`h-3 w-3 ${loadingPortfolio ? "animate-spin" : ""}`} />
+                    Refresh
+                  </button>
+                </div>
+                <p className="mt-1 text-[11px] text-slate-300">
+                  Token System User dipakai otomatis — cukup pilih akun IG di bawah atau isi IG Business ID tanpa perlu paste token lagi.
+                </p>
+
+                {metaPortfolio.length > 0 && (
+                  <div className="mt-2.5">
+                    <label className="text-[10px] font-bold uppercase tracking-wider text-emerald-200/80">
+                      Pilih Cepat dari Prof Meta Business Suite ({metaPortfolio.length} akun)
+                    </label>
+                    <select
+                      value={accountId}
+                      onChange={(e) => {
+                        const chosen = metaPortfolio.find((m) => m.igId === e.target.value);
+                        if (chosen) {
+                          setAccountId(chosen.igId);
+                          setAccountName(chosen.username || chosen.pageName);
+                        }
+                      }}
+                      className="mt-1 w-full rounded-lg border border-emerald-500/30 bg-slate-950 px-3 py-2 text-xs font-semibold text-white outline-none focus:border-emerald-400"
+                    >
+                      <option value="">-- Pilih akun Instagram dari Business Suite --</option>
+                      {metaPortfolio.map((m) => (
+                        <option key={m.igId} value={m.igId}>
+                          {m.username} ({m.pageName}) — {m.igId}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+            )}
+
             <div>
               <label className="text-xs font-semibold text-slate-400">
                 Account / IG Business User ID
@@ -292,17 +371,19 @@ export function SocialTab({
               />
             </div>
 
-            <div>
-              <label className="text-xs font-semibold text-slate-400">Access Token</label>
-              <input
-                required
-                type="password"
-                value={accessToken}
-                onChange={(e) => setAccessToken(e.target.value)}
-                placeholder="EAAG..."
-                className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
-              />
-            </div>
+            {!usesSharedMetaSuite && (
+              <div>
+                <label className="text-xs font-semibold text-slate-400">Access Token</label>
+                <input
+                  required
+                  type="password"
+                  value={accessToken}
+                  onChange={(e) => setAccessToken(e.target.value)}
+                  placeholder="EAAG..."
+                  className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
+                />
+              </div>
+            )}
 
             <button
               type="submit"
