@@ -52,15 +52,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Supabase not configured" }, { status: 400 });
   }
   const falKey = process.env.FAL_KEY?.trim();
-  if (!falKey) {
-    return NextResponse.json(
-      {
-        error:
-          "FAL_KEY belum terpasang di Vercel Environment Variables. Tambahkan FAL_KEY di Vercel Settings → Environment Variables agar Text-to-Image & Image-to-Video aktif langsung dari aplikasi.",
-      },
-      { status: 400 }
-    );
-  }
 
   try {
     const body = await req.json();
@@ -95,13 +86,56 @@ export async function POST(req: Request) {
       adAngle: "talking-demo",
       ctaText: "",
       durationSeconds: 10,
-      videoModel: "bytedance/seedance-2.5/image-to-video",
+      videoModel: "fal-ai/kling-video/v2.6/pro/image-to-video",
       regenCount: 0,
       maxRegens: 1,
     };
 
     const finalPrompt = (prompt || ugc.storyboard?.textToImagePrompt || ep.title).trim();
     const prodImg = (productImageUrl || ugc.productImageUrl || "").trim();
+
+    // If FAL_KEY is not in Vercel env, dispatch seamlessly to GitHub Actions (which has FAL_KEY secret)
+    if (!falKey) {
+      const ghToken = process.env.GITHUB_TOKEN?.trim();
+      const owner = process.env.GITHUB_REPO_OWNER?.trim();
+      const repo = process.env.GITHUB_REPO_NAME?.trim();
+      if (!ghToken || !owner || !repo) {
+        return NextResponse.json(
+          { error: "FAL_KEY atau GITHUB_TOKEN belum terkonfigurasi di Vercel." },
+          { status: 400 }
+        );
+      }
+      // Persist edited prompt first
+      const prepUgc: UgcProjectData = {
+        ...ugc,
+        productImageUrl: prodImg,
+        storyboard: ugc.storyboard
+          ? { ...ugc.storyboard, textToImagePrompt: finalPrompt }
+          : undefined,
+      };
+      await sb
+        .from("reels_queue")
+        .update({ episode_json: { ...epJson, ugc: prepUgc }, updated_at: new Date().toISOString() })
+        .eq("id", ep.id);
+
+      const dispRes = await fetch(`https://api.github.com/repos/${owner}/${repo}/dispatches`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${ghToken}`,
+          Accept: "application/vnd.github+json",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          event_type: "ugc-massive-video",
+          client_payload: { episode_row_id: ep.id, stage: "image" },
+        }),
+      });
+      if (!dispRes.ok) {
+        const txt = await dispRes.text();
+        return NextResponse.json({ error: `GitHub dispatch failed: ${txt.slice(0, 200)}` }, { status: 500 });
+      }
+      return NextResponse.json({ dispatched: true, message: "Stage 3 dikirim ke GitHub Cloud Worker (Fal.ai). Tunggu ~30 detik lalu klik Sync." });
+    }
 
     let result: Record<string, unknown>;
     if (prodImg) {

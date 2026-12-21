@@ -30,16 +30,22 @@ const VIDEO_MODELS: Array<{
   desc: string;
 }> = [
   {
-    id: "bytedance/seedance-2.5/image-to-video",
-    label: "Seedance 2.5 • 10s Native Audio (Rekomendasi)",
-    estCost: "~Rp24,000 / video",
-    desc: "Tepat 10 detik, multi-shot halus & audio/lip-sync native.",
+    id: "fal-ai/kling-video/v2.6/pro/image-to-video",
+    label: "Kling 2.6 Pro • 10s Native Audio (Rekomendasi)",
+    estCost: "~Rp22,600 / video",
+    desc: "Tepat 10 detik, gerakan tangan & produk sangat rapi + audio/lip-sync native.",
   },
   {
-    id: "fal-ai/veo3.1/fast/image-to-video",
-    label: "Veo 3.1 Fast • Native Audio",
-    estCost: "~Rp20,000 / video",
-    desc: "Cepat, natural, cocok untuk tes banyak variasi iklan.",
+    id: "fal-ai/veo3.1/lite/image-to-video",
+    label: "Veo 3.1 Lite • 8s Hemat (Skala Massal)",
+    estCost: "~Rp6,500 / video",
+    desc: "Paling hemat untuk testing puluhan variasi produk sekaligus.",
+  },
+  {
+    id: "bytedance/seedance-2.5/image-to-video",
+    label: "Seedance 2.5 • 10s Multi-Shot Native Audio",
+    estCost: "~Rp48,000 / video",
+    desc: "Multi-shot sinematik halus dalam 1 klip 10 detik.",
   },
   {
     id: "fal-ai/veo3.1/image-to-video",
@@ -99,7 +105,7 @@ export function MassiveEcommerceStudio({
   );
   const [ctaText, setCtaText] = useState("Klik keranjang kuning sekarang sebelum kehabisan!");
   const [videoModel, setVideoModel] = useState<UgcVideoModelId>(
-    "bytedance/seedance-2.5/image-to-video"
+    "fal-ai/kling-video/v2.6/pro/image-to-video"
   );
   const [textToImagePrompt, setTextToImagePrompt] = useState("");
   const [imageToVideoPrompt, setImageToVideoPrompt] = useState("");
@@ -231,6 +237,13 @@ export function MassiveEcommerceStudio({
       const data = await res.json();
       if (!res.ok) {
         onToast(`Text-to-Image error: ${data.error}`);
+      } else if (data.dispatched) {
+        onToast(data.message || "Stage 3 berjalan di Cloud (Fal.ai). Anchor Frame akan muncul ~30 detik!");
+        // Auto-poll 6 times every 8s until anchorImageUrl arrives
+        for (let i = 0; i < 6; i++) {
+          await new Promise((r) => setTimeout(r, 8000));
+          await onReload();
+        }
       } else {
         onToast("Stage 3 selesai! Cek Anchor Frame 9:16, lalu klik Generate 10s Video di Stage 4.");
         await onReload();
@@ -256,6 +269,9 @@ export function MassiveEcommerceStudio({
       const data = await res.json();
       if (!res.ok) {
         onToast(`Image-to-Video notice: ${data.error}`);
+      } else if (data.dispatched) {
+        onToast(data.message || "Stage 4 berjalan di Cloud (Fal.ai). Video 10s otomatis muncul dalam ~2 menit!");
+        await onReload();
       } else {
         onToast(
           `Stage 4 selesai! Video 10s Massive E-Commerce siap diputar & di-publish (Regenerate terpakai: ${data.regenCount}/${data.maxRegens}).`

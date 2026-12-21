@@ -10,8 +10,17 @@ async function callFalVideo(
   prompt: string,
   falKey: string
 ): Promise<{ videoUrl: string; requestId: string }> {
+  const isKling = model.includes("kling-video");
   const isVeo = model.includes("veo3.1");
-  const payload: Record<string, unknown> = isVeo
+  const payload: Record<string, unknown> = isKling
+    ? {
+        prompt,
+        start_image_url: imageUrl,
+        duration: "10",
+        generate_audio: true,
+        negative_prompt: "blur, distort, low quality, deformed hands, mutated fingers",
+      }
+    : isVeo
     ? {
         prompt,
         image_url: imageUrl,
@@ -82,15 +91,6 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Supabase not configured" }, { status: 400 });
   }
   const falKey = process.env.FAL_KEY?.trim();
-  if (!falKey) {
-    return NextResponse.json(
-      {
-        error:
-          "FAL_KEY belum terpasang di Vercel Environment Variables. Tambahkan FAL_KEY di Vercel Settings → Environment Variables agar Image-to-Video 10 detik berjalan otomatis.",
-      },
-      { status: 400 }
-    );
-  }
 
   try {
     const body = await req.json();
@@ -140,14 +140,68 @@ export async function POST(req: Request) {
 
     const nextRegenCount = alreadyGenerated ? currentRegenCount + 1 : 0;
     const chosenModel: UgcVideoModelId =
-      videoModel || ugc.videoModel || "bytedance/seedance-2.5/image-to-video";
+      videoModel || ugc.videoModel || "fal-ai/kling-video/v2.6/pro/image-to-video";
     const finalPrompt = (prompt || ugc.storyboard?.imageToVideoPrompt || ep.title).trim();
 
     // Mark rendering immediately
     await sb
       .from("reels_queue")
-      .update({ status: "rendering", error_message: null, updated_at: new Date().toISOString() })
+      .update({
+        status: "rendering",
+        error_message: null,
+        episode_json: {
+          ...epJson,
+          ugc: {
+            ...ugc,
+            videoModel: chosenModel,
+            storyboard: ugc.storyboard
+              ? { ...ugc.storyboard, imageToVideoPrompt: finalPrompt }
+              : undefined,
+          },
+        },
+        updated_at: new Date().toISOString(),
+      })
       .eq("id", ep.id);
+
+    // If FAL_KEY is not in Vercel env, dispatch seamlessly to GitHub Actions (which already has FAL_KEY!)
+    if (!falKey) {
+      const ghToken = process.env.GITHUB_TOKEN?.trim();
+      const owner = process.env.GITHUB_REPO_OWNER?.trim();
+      const repo = process.env.GITHUB_REPO_NAME?.trim();
+      if (!ghToken || !owner || !repo) {
+        return NextResponse.json(
+          { error: "FAL_KEY atau GITHUB_TOKEN belum terkonfigurasi di Vercel." },
+          { status: 400 }
+        );
+      }
+      const dispRes = await fetch(`https://api.github.com/repos/${owner}/${repo}/dispatches`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${ghToken}`,
+          Accept: "application/vnd.github+json",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          event_type: "ugc-massive-video",
+          client_payload: {
+            episode_row_id: ep.id,
+            stage: "video",
+            video_model: chosenModel,
+          },
+        }),
+      });
+      if (!dispRes.ok) {
+        const txt = await dispRes.text();
+        return NextResponse.json({ error: `GitHub dispatch failed: ${txt.slice(0, 200)}` }, { status: 500 });
+      }
+      return NextResponse.json({
+        ok: true,
+        dispatched: true,
+        regenCount: nextRegenCount,
+        maxRegens,
+        message: "Stage 4 dikirim ke GitHub Cloud Worker (Fal.ai). Video 10s akan otomatis muncul dalam ~2 menit!",
+      });
+    }
 
     const { videoUrl: falVideoUrl, requestId } = await callFalVideo(
       chosenModel,
