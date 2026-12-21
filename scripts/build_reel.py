@@ -94,34 +94,37 @@ def _clean_indonesian_tts_text(raw: str) -> str:
     return s
 
 
-def _fal_elevenlabs_tts_sync(text: str, voice: str, rate: str, raw_mp3: str, fal_key: str) -> bool:
+def _fal_gemini_indonesian_tts_sync(text: str, voice: str, rate: str, raw_mp3: str, fal_key: str) -> bool:
     """
-    Generate natural, expressive, non-robotic Indonesian human voice via Fal.ai ElevenLabs Turbo v2.5
-    with strict language_code='id' (never Malay, never hallucinating languages!).
+    Generate 100% authentic native Jakarta Indonesian creator speech via Fal.ai Google Gemini 3.8 Flash TTS.
+    Zero 'bule' English accent, zero Malay drift, zero robotic intonation!
     """
     is_female = any(k in (voice or "").lower() for k in ("gadis", "female", "girl", "woman"))
-    el_voice = "Sarah" if is_female else "Brian"
-    speed = _parse_rate_to_speed(rate)
+    gemini_voice = "Aoede" if is_female else "Puck"
     clean_text = _clean_indonesian_tts_text(text)
 
+    style_instructions = (
+        "Berbicara sebagai konten kreator wanita Indonesia asli Jakarta. Logat Bahasa Indonesia lokal yang 100% asli, "
+        "ramah, santai, natural, dan meyakinkan seperti review jujur di TikTok/Instagram Indonesia. "
+        "Sama sekali bukan aksen bule atau Inggris, bukan logat Melayu, dan bukan suara robot."
+        if is_female
+        else "Berbicara sebagai konten kreator pria Indonesia asli Jakarta. Logat Bahasa Indonesia lokal yang 100% asli, "
+        "hangat, ekspresif, bertenaga, dan jelas seperti YouTuber edukasi bisnis Indonesia. "
+        "Sama sekali bukan aksen bule atau Inggris, bukan logat Melayu, dan bukan suara robot."
+    )
+
     payload = {
-        "text": clean_text,
-        "voice": el_voice,
-        "language_code": "id",
-        "stability": 0.50,
-        "similarity_boost": 0.78,
-        "speed": speed,
+        "prompt": clean_text,
+        "voice": gemini_voice,
+        "style_instructions": style_instructions,
     }
     headers = {"Authorization": f"Key {fal_key}", "Content-Type": "application/json"}
 
-    for endpoint in ("fal-ai/elevenlabs/tts/turbo-v2.5", "fal-ai/elevenlabs/tts/multilingual-v2"):
+    for endpoint in ("google/gemini-3.8-flash-tts", "fal-ai/gemini-tts"):
         try:
-            ep_payload = dict(payload)
-            if "multilingual-v2" in endpoint:
-                ep_payload.pop("language_code", None)
             req = urllib.request.Request(
                 f"https://queue.fal.run/{endpoint}",
-                data=json.dumps(ep_payload).encode("utf-8"),
+                data=json.dumps(payload).encode("utf-8"),
                 method="POST",
                 headers=headers,
             )
@@ -144,7 +147,7 @@ def _fal_elevenlabs_tts_sync(text: str, voice: str, rate: str, raw_mp3: str, fal
                     audio_url = (out.get("audio") or {}).get("url") or out.get("audio_url")
                     break
                 if st.get("status") == "FAILED":
-                    raise RuntimeError(f"ElevenLabs failed: {st}")
+                    raise RuntimeError(f"Gemini TTS failed: {st}")
 
             if audio_url:
                 with urllib.request.urlopen(urllib.request.Request(audio_url), timeout=45) as dl:
@@ -152,7 +155,7 @@ def _fal_elevenlabs_tts_sync(text: str, voice: str, rate: str, raw_mp3: str, fal
                         f.write(dl.read())
                 return True
         except Exception as e:
-            print(f"  [ElevenLabs {endpoint}] fallback ({e})")
+            print(f"  [GeminiTTS {endpoint}] fallback ({e})")
     return False
 
 
@@ -179,19 +182,19 @@ async def generate_sentence_tts(tag: str, sent: dict, voice: str, default_rate: 
     fal_key = os.environ.get("FAL_KEY", "").strip()
 
     words = []
-    used_eleven = False
+    used_gemini_tts = False
 
-    # 1. Prefer Fal.ai ElevenLabs Turbo v2.5 (strict language_code='id' — human, pure Indonesian, zero Malay!)
+    # 1. Prefer Google Gemini 3.8 Flash TTS (100% Native Jakarta Indonesian accent — zero Bule, zero Malay, zero robot!)
     if fal_key:
         spoken_text = sent["tts"] or sent.get("display", "")
-        used_eleven = await asyncio.to_thread(
-            _fal_elevenlabs_tts_sync, spoken_text, voice, rate, raw_mp3, fal_key
+        used_gemini_tts = await asyncio.to_thread(
+            _fal_gemini_indonesian_tts_sync, spoken_text, voice, rate, raw_mp3, fal_key
         )
-        if used_eleven:
-            print(f"  [{tag}] Generated Pure Indonesian human voice via ElevenLabs Turbo v2.5!")
+        if used_gemini_tts:
+            print(f"  [{tag}] Generated Native Jakarta Indonesian voice via Google Gemini 3.8 Flash TTS!")
 
     # 2. Fallback to Edge-TTS (strict id-ID locale, gentler +6% rate for less robotic formants)
-    if not used_eleven:
+    if not used_gemini_tts:
         last_err = None
         safe_rate = "+6%" if rate == "+12%" else rate
         for attempt in range(4):
@@ -226,7 +229,7 @@ async def generate_sentence_tts(tag: str, sent: dict, voice: str, default_rate: 
             raise last_err
 
     raw_dur = probe_duration(raw_mp3)
-    if used_eleven:
+    if used_gemini_tts:
         words = _estimate_word_timings(sent.get("display") or sent["tts"], raw_dur)
 
     fade_start = max(0.05, raw_dur - 0.04)
@@ -240,7 +243,7 @@ async def generate_sentence_tts(tag: str, sent: dict, voice: str, default_rate: 
         capture_output=True,
     )
     os.remove(raw_mp3)
-    return clean_wav, raw_dur, (words if used_eleven else map_display_words(words))
+    return clean_wav, raw_dur, (words if used_gemini_tts else map_display_words(words))
 
 
 def generate_bgm_and_copy_sfx(out_dir: str, total_duration: float, bpm: float):

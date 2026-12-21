@@ -97,38 +97,41 @@ def clean_indonesian_dialogue(text: str) -> str:
 
 def generate_pure_indonesian_audio_first(dialogue: str, talent_style: str, fal_key: str, sb_url: str, sb_key: str, storage_prefix: str) -> str:
     """
-    AUDIO-FIRST STEP: Generates 100% pure Indonesian speech via ElevenLabs Turbo v2.5 (language_code='id'),
-    uploads permanently to Supabase Storage, and returns its public audio URL so OmniHuman v2 can drive
-    lip-sync & facial/hand animation directly from the exact Indonesian audio!
+    AUDIO-FIRST STEP: Generates 100% authentic Native Jakarta Indonesian speech via Google Gemini 3.8 Flash TTS
+    (ZERO Bule/English accent, ZERO Malay drift!), uploads to Supabase Storage, and returns its public URL.
     """
     low = (talent_style or "").lower()
     is_male = any(k in low for k in ("pria", "cowok", "laki", "mas-mas", "bapak", "male", "man", "guy"))
-    voice_name = "Brian" if is_male else "Sarah"
+    gemini_voice = "Puck" if is_male else "Aoede"
     spoken = clean_indonesian_dialogue(dialogue)
-    print(f"[Audio-First] Generating pure Indonesian voice (ElevenLabs Turbo v2.5, voice={voice_name}, lang=id)...")
+    style_instructions = (
+        "Berbicara sebagai kreator pria Indonesia asli Jakarta. Logat Bahasa Indonesia lokal 100% asli, "
+        "santai, ramah, meyakinkan seperti review jujur di TikTok Shop Indonesia. Bukan aksen bule, bukan Melayu."
+        if is_male
+        else "Berbicara sebagai kreator wanita Indonesia asli Jakarta. Logat Bahasa Indonesia lokal 100% asli, "
+        "hangat, ramah, ceria, natural seperti beauty creator TikTok Shop Indonesia. Bukan aksen bule, bukan Melayu."
+    )
+    print(f"[Audio-First] Generating Native Jakarta Indonesian voice (Google Gemini 3.8 Flash TTS, voice={gemini_voice})...")
 
     res = fal_queue_run(
-        "fal-ai/elevenlabs/tts/turbo-v2.5",
+        "google/gemini-3.8-flash-tts",
         {
-            "text": spoken,
-            "voice": voice_name,
-            "language_code": "id",
-            "stability": 0.48,
-            "similarity_boost": 0.80,
-            "speed": 1.04,
+            "prompt": spoken,
+            "voice": gemini_voice,
+            "style_instructions": style_instructions,
         },
         fal_key,
         max_wait_sec=90,
     )
     fal_audio_url = (res.get("audio") or {}).get("url") or res.get("audio_url")
     if not fal_audio_url:
-        raise RuntimeError(f"ElevenLabs returned no audio URL: {json.dumps(res)[:300]}")
+        raise RuntimeError(f"Gemini TTS returned no audio URL: {json.dumps(res)[:300]}")
 
     _, audio_bytes = http_req(str(fal_audio_url), timeout=60)
     permanent_audio_url = supabase_upload(
-        sb_url, sb_key, f"{storage_prefix}-voice-{int(time.time())}.mp3", audio_bytes, "audio/mpeg"
+        sb_url, sb_key, f"{storage_prefix}-gemini-id-{int(time.time())}.mp3", audio_bytes, "audio/mpeg"
     )
-    print(f"[Audio-First] Saved pure Indonesian voice MP3: {permanent_audio_url}")
+    print(f"[Audio-First] Saved Native Jakarta Indonesian MP3: {permanent_audio_url}")
     return permanent_audio_url
 
 
@@ -219,28 +222,47 @@ def main():
             raise RuntimeError(f"HARD GUARDRAIL: Max {max_regens} regenerate already reached ({regen_count}/{max_regens}).")
 
         next_regen = (regen_count + 1 if already_generated else 0) if stage != "audio_video" else regen_count
-        model = override_model or ugc.get("videoModel") or "bytedance/omnihuman/v2"
+        model = override_model or ugc.get("videoModel") or "fal-ai/veo3.1/lite/image-to-video"
         vid_prompt = (ugc.get("storyboard") or {}).get("imageToVideoPrompt") or ep.get("title", "")
         dialogue = (ugc.get("script") or {}).get("fullDialogue") or ep.get("hook_text", "")
         talent_style = ugc.get("talentStyle") or ""
-        print(f"[Stage 4] Audio-First -> Video model={model} (regen={next_regen}/{max_regens})")
+        print(f"[Stage 4] Video model={model} (regen={next_regen}/{max_regens})")
 
         patch_ep({"status": "rendering", "error_message": None})
 
-        # STEP 4A: GENERATE PURE INDONESIAN VOICE FIRST!
-        audio_url = generate_pure_indonesian_audio_first(
-            dialogue, talent_style, fal_key, sb_url, sb_key, f"ugc-audio/{client_slug}/{ep['episode_id']}"
-        )
-        ugc["audioUrl"] = audio_url
-        ep_json["ugc"] = ugc
-        patch_ep({"episode_json": ep_json})
+        if "veo3.1" in model:
+            # Google Veo 3.1 Lite (~Rp6,500!): Native Jakarta Indonesian speech + exact lip-sync + real product demo in 1 pass!
+            spoken_clean = clean_indonesian_dialogue(dialogue)
+            veo_prompt = (
+                f"Authentic Indonesian UGC TikTok review filmed handheld on smartphone in natural daylight. "
+                f"The Indonesian woman speaks with 100% native Jakarta Indonesian local accent (logat Indonesia asli, bukan bule, bukan Melayu), "
+                f"warm, natural, friendly tone, saying clearly in Bahasa Indonesia: \"{spoken_clean}\". "
+                f"Action: {vid_prompt}"
+            )
+            payload = {
+                "prompt": veo_prompt,
+                "image_url": anchor_url,
+                "aspect_ratio": "9:16",
+                "resolution": "720p",
+                "duration": "8s",
+                "generate_audio": True,
+            }
+            dur_sec = 8
+            res = fal_queue_run(model, payload, fal_key, max_wait_sec=420)
+            out_tag = "veo31-lite"
+        else:
+            # Audio-First (Google Gemini 3.8 Flash TTS Native Indonesian) -> ByteDance OmniHuman v2!
+            audio_url = generate_pure_indonesian_audio_first(
+                dialogue, talent_style, fal_key, sb_url, sb_key, f"ugc-audio/{client_slug}/{ep['episode_id']}"
+            )
+            ugc["audioUrl"] = audio_url
+            ep_json["ugc"] = ugc
+            patch_ep({"episode_json": ep_json})
 
-        # STEP 4B: GENERATE VIDEO DIRECTLY FROM ANCHOR IMAGE + INDONESIAN AUDIO!
-        if "omnihuman" in model:
             motion_cue = (
                 "Authentic Indonesian UGC product review shot on handheld smartphone in bright natural bedroom daylight. "
                 "The woman speaks warmly and naturally to camera with exact expressive lip-sync, subtle head nods, "
-                "holding and showcasing the lipstick naturally with realistic hand gestures, genuine smile."
+                "holding and showcasing the product naturally with realistic hand gestures, genuine smile."
             )
             payload = {
                 "image_url": anchor_url,
@@ -248,41 +270,23 @@ def main():
                 "prompt": motion_cue,
             }
             dur_sec = 10
+            out_tag = "omnihuman-gemini"
             try:
-                res = fal_queue_run(model, payload, fal_key, max_wait_sec=420)
+                res = fal_queue_run(model if "omnihuman" in model else "bytedance/omnihuman/v2", payload, fal_key, max_wait_sec=420)
             except Exception as e:
                 print(f"[Stage 4] {model} fallback ({e}), trying fal-ai/bytedance/omnihuman/v1.5...")
                 res = fal_queue_run("fal-ai/bytedance/omnihuman/v1.5", payload, fal_key, max_wait_sec=420)
-        elif "veo3.1" in model:
-            payload = {
-                "prompt": f"100% native Jakarta Indonesian speaker (Bahasa Indonesia asli): {vid_prompt}",
-                "image_url": anchor_url,
-                "aspect_ratio": "9:16",
-                "duration": "8s",
-                "generate_audio": True,
-            }
-            dur_sec = 8
-            res = fal_queue_run(model, payload, fal_key, max_wait_sec=420)
-        else:
-            # Default fallback to OmniHuman v2 for guaranteed exact lip-sync
-            payload = {
-                "image_url": anchor_url,
-                "audio_url": audio_url,
-                "prompt": "Natural authentic Indonesian UGC product review, expressive lip-sync, warm smile, realistic hand motion.",
-            }
-            dur_sec = 10
-            res = fal_queue_run("bytedance/omnihuman/v2", payload, fal_key, max_wait_sec=420)
 
         fal_vid_url = (res.get("video") or {}).get("url") or (res.get("output") or {}).get("video", {}).get("url") or res.get("url")
         if not fal_vid_url:
             raise RuntimeError(f"No video URL returned from Fal.ai: {json.dumps(res)[:300]}")
 
-        print("[Stage 4] Downloading Audio-Driven Lip-Synced MP4 from Fal.ai...")
+        print("[Stage 4] Downloading finished MP4 from Fal.ai...")
         _, vid_bytes = http_req(str(fal_vid_url), timeout=180)
         final_video_url = supabase_upload(
-            sb_url, sb_key, f"{client_slug}/{ep['episode_id']}-omnihuman-v{next_regen + 1}.mp4", vid_bytes, "video/mp4"
+            sb_url, sb_key, f"{client_slug}/{ep['episode_id']}-{out_tag}-v{next_regen + 1}.mp4", vid_bytes, "video/mp4"
         )
-        print(f"[Stage 4] Uploaded Audio-Driven 100% Lip-Synced MP4: {final_video_url}")
+        print(f"[Stage 4] Uploaded Native Indonesian UGC MP4: {final_video_url}")
 
         ugc["videoModel"] = model
         ugc["videoGenerated"] = True

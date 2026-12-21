@@ -81,7 +81,7 @@ export async function POST(req: Request) {
     const chosenAngle = adAngle || "talking-demo";
     const chosenTalent = talentStyle || "Wanita Indonesia muda natural (usia 24–28, pencahayaan rumah siang realistis)";
     const chosenCta = ctaText || "Klik keranjang kuning sekarang sebelum kehabisan!";
-    const chosenModel: UgcVideoModelId = videoModel || "bytedance/omnihuman/v2";
+    const chosenModel: UgcVideoModelId = videoModel || "fal-ai/veo3.1/lite/image-to-video";
 
     const angleGuide =
       chosenAngle === "multi-shot-aesthetic"

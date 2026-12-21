@@ -30,28 +30,22 @@ const VIDEO_MODELS: Array<{
   desc: string;
 }> = [
   {
-    id: "bytedance/omnihuman/v2",
-    label: "OmniHuman v2 • Audio-First 100% Lip-Sync (Rekomendasi)",
-    estCost: "~Rp17,000 / 10s",
-    desc: "Generate suara Indonesia DULU lalu video mengikuti gerak bibir 100% sinkron!",
-  },
-  {
-    id: "fal-ai/bytedance/omnihuman/v1.5",
-    label: "OmniHuman v1.5 • Audio-First Pro Lip-Sync",
-    estCost: "~Rp26,000 / 10s",
-    desc: "Audio-driven lip-sync & gestur tangan ekspresif kualitas studio.",
-  },
-  {
     id: "fal-ai/veo3.1/lite/image-to-video",
-    label: "Veo 3.1 Lite • 8s Multi-Shot Hemat",
-    estCost: "~Rp6,500 / 8s",
-    desc: "Cocok untuk B-roll produk & multi-shot aesthetic tanpa talking-head close-up.",
+    label: "Google Veo 3.1 Lite • Native Indonesia + Demo Produk (Rekomendasi • Di bawah Rp9,500!)",
+    estCost: "~Rp6,500 / video",
+    desc: "Suara logat Indonesia asli Google + gerak demo produk & lip-sync dalam 1 proses.",
+  },
+  {
+    id: "bytedance/omnihuman/v2",
+    label: "OmniHuman v2 + Gemini 3.8 TTS • Audio-First 100% Lip-Sync",
+    estCost: "~Rp17,000 / 10s",
+    desc: "Generate suara Jakarta Indonesia (Gemini 3.8 TTS) DULU lalu bibir mengikuti 100%.",
   },
   {
     id: "fal-ai/veo3.1/image-to-video",
-    label: "Veo 3.1 Full • Cinema Multi-Shot",
-    estCost: "~Rp52,000 / 8s",
-    desc: "Kualitas sinematik tertinggi untuk hero commercial.",
+    label: "Google Veo 3.1 Full • Cinema Hero Ad",
+    estCost: "~Rp52,000 / video",
+    desc: "Kualitas sinematik tertinggi untuk iklan utama.",
   },
 ];
 
@@ -105,7 +99,7 @@ export function MassiveEcommerceStudio({
   );
   const [ctaText, setCtaText] = useState("Klik keranjang kuning sekarang sebelum kehabisan!");
   const [videoModel, setVideoModel] = useState<UgcVideoModelId>(
-    "bytedance/omnihuman/v2"
+    "fal-ai/veo3.1/lite/image-to-video"
   );
   const [textToImagePrompt, setTextToImagePrompt] = useState("");
   const [imageToVideoPrompt, setImageToVideoPrompt] = useState("");

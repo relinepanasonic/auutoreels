@@ -140,7 +140,7 @@ export async function POST(req: Request) {
 
     const nextRegenCount = alreadyGenerated ? currentRegenCount + 1 : 0;
     const chosenModel: UgcVideoModelId =
-      videoModel || ugc.videoModel || "bytedance/omnihuman/v2";
+      videoModel || ugc.videoModel || "fal-ai/veo3.1/lite/image-to-video";
     const finalPrompt = (prompt || ugc.storyboard?.imageToVideoPrompt || ep.title).trim();
 
     // Mark rendering immediately
