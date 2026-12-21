@@ -10,6 +10,7 @@ Cloud Render Worker Wrapper (runs inside GitHub Actions with ZERO PC required!)
 import json
 import os
 import subprocess
+import urllib.error
 import urllib.request
 
 WORKSPACE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -82,12 +83,31 @@ def main():
     with open(props_path, "r", encoding="utf-8") as f:
         duration_sec = json.load(f)["manifest"]["durationSeconds"]
 
-    # 3. Upload MP4 to Supabase Storage & notify Vercel webhook
+    # 3. Ensure public bucket `reels-videos` exists, upload MP4 & notify Vercel webhook
     video_url = ""
     if sb_url and sb_key and os.path.exists(final_mp4):
+        # Auto-create public bucket `reels-videos` if missing (ignores 409 already exists)
+        try:
+            create_bucket_req = urllib.request.Request(
+                f"{sb_url}/storage/v1/bucket",
+                data=json.dumps({"id": "reels-videos", "name": "reels-videos", "public": True}).encode("utf-8"),
+                method="POST",
+                headers={
+                    "apikey": sb_key,
+                    "Authorization": f"Bearer {sb_key}",
+                    "Content-Type": "application/json",
+                },
+            )
+            with urllib.request.urlopen(create_bucket_req, timeout=30) as resp:
+                resp.read()
+            print("[CloudWorker] Created public Supabase Storage bucket 'reels-videos'.")
+        except urllib.error.HTTPError as e:
+            err_body = e.read().decode("utf-8", errors="ignore")
+            print(f"[CloudWorker] Bucket check ({e.code}): {err_body[:160]}")
+
         storage_path = f"{client_id}/{episode_id}.mp4"
         upload_url = f"{sb_url}/storage/v1/object/reels-videos/{storage_path}"
-        print(f"[CloudWorker] Uploading MP4 to Supabase Storage: {storage_path}...")
+        print(f"[CloudWorker] Uploading MP4 ({os.path.getsize(final_mp4)} bytes) to Supabase Storage: {storage_path}...")
         with open(final_mp4, "rb") as f:
             mp4_bytes = f.read()
         req = urllib.request.Request(
@@ -101,8 +121,12 @@ def main():
                 "x-upsert": "true",
             },
         )
-        with urllib.request.urlopen(req, timeout=180) as resp:
-            resp.read()
+        try:
+            with urllib.request.urlopen(req, timeout=180) as resp:
+                resp.read()
+        except urllib.error.HTTPError as e:
+            err_body = e.read().decode("utf-8", errors="ignore")
+            raise RuntimeError(f"Supabase upload failed ({e.code}): {err_body}") from e
         video_url = f"{sb_url}/storage/v1/object/public/reels-videos/{storage_path}"
         print(f"[CloudWorker] Uploaded: {video_url}")
 
