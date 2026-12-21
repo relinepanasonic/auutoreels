@@ -345,15 +345,18 @@ def render_video(client_id: str, ep_id: str, props_path: str):
     tmp_720p = os.path.join(tmp_dir, f"{ep_id}_720p.mp4")
     final_mp4 = os.path.join(out_dir, f"{ep_id}.mp4")
 
-    print(f"[2/3] Rendering 720p fast pass in Remotion ({client_id}/{ep_id})...")
-    npx_bin = "npx.cmd" if os.name == "nt" else "npx"
+    print(f"[2/3] Rendering fast pass in Remotion ({client_id}/{ep_id})...")
+    is_win = os.name == "nt"
+    npx_bin = "npx.cmd" if is_win else "npx"
+    gl_flag = "--gl=angle" if is_win else "--gl=swangle"
+    concurrency = "8" if is_win else "4"
     subprocess.run(
         [
             npx_bin, "remotion", "render", "src/index.ts", "UniversalReel", tmp_720p,
             f"--props={props_path}",
-            "--scale=0.6667",
-            "--gl=angle",
-            "--concurrency=8",
+            "--scale=0.5",
+            gl_flag,
+            f"--concurrency={concurrency}",
             "--jpeg-quality=88",
             "--x264-preset=veryfast",
             "--crf=18",
