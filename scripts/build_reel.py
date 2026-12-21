@@ -9,9 +9,13 @@ import asyncio
 import json
 import math
 import os
+import re
 import shutil
 import struct
 import subprocess
+import time
+import urllib.error
+import urllib.request
 import wave
 import edge_tts
 
@@ -37,8 +41,8 @@ def probe_duration(path: str) -> float:
 def write_silence_wav(path: str, duration: float):
     subprocess.run(
         [
-            "ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono",
-            "-t", f"{duration:.4f}", "-ar", "44100", "-ac", "1", path,
+            "ffmpeg", "-y", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=mono",
+            "-t", f"{duration:.4f}", "-ar", "48000", "-ac", "1", path,
         ],
         check=True,
         capture_output=True,
@@ -68,57 +72,157 @@ def map_display_words(words: list) -> list:
     return out
 
 
+def _parse_rate_to_speed(rate: str) -> float:
+    """Convert '+12%' / '-5%' to MiniMax float speed (0.85..1.25)."""
+    m = re.search(r"([+-]?\d+)", str(rate or "0"))
+    if not m:
+        return 1.06
+    pct = int(m.group(1))
+    return round(max(0.85, min(1.25, 1.0 + pct / 100.0)), 2)
+
+
+def _fal_minimax_tts_sync(text: str, voice: str, rate: str, raw_mp3: str, fal_key: str) -> bool:
+    """Generate 100% natural, non-robotic Native Indonesian human voice via Fal.ai MiniMax HD."""
+    is_female = any(k in (voice or "").lower() for k in ("gadis", "female", "girl", "woman"))
+    mm_voice = "Indonesian_GentleGirl" if is_female else "Indonesian_DeterminedBoy"
+    speed = _parse_rate_to_speed(rate)
+
+    payload = {
+        "prompt": text,
+        "voice_setting": {
+            "voice_id": mm_voice,
+            "speed": speed,
+            "vol": 1.0,
+            "pitch": 0,
+        },
+        "language_boost": "Indonesian",
+        "output_format": "url",
+    }
+    headers = {"Authorization": f"Key {fal_key}", "Content-Type": "application/json"}
+
+    for endpoint in ("fal-ai/minimax/speech-2.6-hd", "fal-ai/minimax/speech-02-hd"):
+        try:
+            req = urllib.request.Request(
+                f"https://queue.fal.run/{endpoint}",
+                data=json.dumps(payload).encode("utf-8"),
+                method="POST",
+                headers=headers,
+            )
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                sub = json.loads(resp.read().decode("utf-8"))
+            req_id = sub.get("request_id", "")
+            status_url = sub.get("status_url") or f"https://queue.fal.run/{endpoint}/requests/{req_id}/status"
+            response_url = sub.get("response_url") or f"https://queue.fal.run/{endpoint}/requests/{req_id}"
+
+            audio_url = None
+            for _ in range(30):
+                time.sleep(1.5)
+                st_req = urllib.request.Request(status_url, headers={"Authorization": f"Key {fal_key}"})
+                with urllib.request.urlopen(st_req, timeout=20) as st_resp:
+                    st = json.loads(st_resp.read().decode("utf-8"))
+                if st.get("status") == "COMPLETED":
+                    out_req = urllib.request.Request(response_url, headers={"Authorization": f"Key {fal_key}"})
+                    with urllib.request.urlopen(out_req, timeout=30) as out_resp:
+                        out = json.loads(out_resp.read().decode("utf-8"))
+                    audio_url = (out.get("audio") or {}).get("url") or out.get("audio_url")
+                    break
+                if st.get("status") == "FAILED":
+                    raise RuntimeError(f"MiniMax failed: {st}")
+
+            if audio_url:
+                with urllib.request.urlopen(urllib.request.Request(audio_url), timeout=45) as dl:
+                    with open(raw_mp3, "wb") as f:
+                        f.write(dl.read())
+                return True
+        except Exception as e:
+            print(f"  [MiniMax {endpoint}] fallback ({e})")
+    return False
+
+
+def _estimate_word_timings(display_text: str, duration: float) -> list:
+    tokens = [t for t in display_text.strip().split() if t]
+    if not tokens:
+        return []
+    weights = [max(2, len(re.sub(r"[^A-Za-z0-9]", "", t))) + (2 if t[-1] in ",.;:?!—" else 0) for t in tokens]
+    total_w = float(sum(weights)) or 1.0
+    usable = max(0.2, duration - 0.08)
+    cur = 0.03
+    out = []
+    for tok, w in zip(tokens, weights):
+        seg = usable * (w / total_w)
+        out.append({"word": tok, "start": round(cur, 4), "end": round(cur + seg, 4)})
+        cur += seg
+    return out
+
+
 async def generate_sentence_tts(tag: str, sent: dict, voice: str, default_rate: str, out_dir: str):
     raw_mp3 = os.path.join(out_dir, f"{tag}_raw.mp3")
     clean_wav = os.path.join(out_dir, f"{tag}_clean.wav")
     rate = sent.get("rate") or default_rate
+    fal_key = os.environ.get("FAL_KEY", "").strip()
 
     words = []
-    last_err = None
-    for attempt in range(4):
-        try:
-            words = []
-            communicate = edge_tts.Communicate(
-                sent["tts"],
-                voice,
-                rate=rate,
-                pitch="+0Hz",  # Pure natural neural waveform — zero metallic pitch shift
-                boundary="WordBoundary",
-            )
-            with open(raw_mp3, "wb") as f:
-                async for chunk in communicate.stream():
-                    if chunk["type"] == "audio":
-                        f.write(chunk["data"])
-                    elif chunk["type"] == "WordBoundary":
-                        start_sec = chunk["offset"] / 10_000_000.0
-                        dur_sec = chunk["duration"] / 10_000_000.0
-                        words.append({
-                            "word": chunk["text"],
-                            "start": round(start_sec, 4),
-                            "end": round(start_sec + dur_sec, 4),
-                        })
-            last_err = None
-            break
-        except Exception as e:
-            last_err = e
-            print(f"  Retry {attempt + 1}/4 for {tag} ({e})...")
-            await asyncio.sleep(1.5)
-    if last_err is not None:
-        raise last_err
+    used_minimax = False
+
+    # 1. Prefer Fal.ai MiniMax Native Indonesian HD Voice (100% human, zero robotic pitch!)
+    if fal_key:
+        spoken_text = sent.get("display") or sent["tts"]
+        used_minimax = await asyncio.to_thread(
+            _fal_minimax_tts_sync, spoken_text, voice, rate, raw_mp3, fal_key
+        )
+        if used_minimax:
+            print(f"  [{tag}] Generated Native Indonesian HD human voice via MiniMax!")
+
+    # 2. Fallback to Edge-TTS if FAL_KEY is unavailable
+    if not used_minimax:
+        last_err = None
+        for attempt in range(4):
+            try:
+                words = []
+                communicate = edge_tts.Communicate(
+                    sent["tts"],
+                    voice,
+                    rate=rate,
+                    pitch="+0Hz",
+                    boundary="WordBoundary",
+                )
+                with open(raw_mp3, "wb") as f:
+                    async for chunk in communicate.stream():
+                        if chunk["type"] == "audio":
+                            f.write(chunk["data"])
+                        elif chunk["type"] == "WordBoundary":
+                            start_sec = chunk["offset"] / 10_000_000.0
+                            dur_sec = chunk["duration"] / 10_000_000.0
+                            words.append({
+                                "word": chunk["text"],
+                                "start": round(start_sec, 4),
+                                "end": round(start_sec + dur_sec, 4),
+                            })
+                last_err = None
+                break
+            except Exception as e:
+                last_err = e
+                print(f"  Retry {attempt + 1}/4 for {tag} ({e})...")
+                await asyncio.sleep(1.5)
+        if last_err is not None:
+            raise last_err
 
     raw_dur = probe_duration(raw_mp3)
+    if used_minimax:
+        words = _estimate_word_timings(sent.get("display") or sent["tts"], raw_dur)
+
     fade_start = max(0.05, raw_dur - 0.04)
     subprocess.run(
         [
             "ffmpeg", "-y", "-i", raw_mp3,
-            "-af", f"afade=t=in:st=0:d=0.012,afade=t=out:st={fade_start:.4f}:d=0.04",
-            "-ar", "44100", "-ac", "1", clean_wav,
+            "-af", f"aresample=48000,afade=t=in:st=0:d=0.012,afade=t=out:st={fade_start:.4f}:d=0.04",
+            "-ar", "48000", "-ac", "1", clean_wav,
         ],
         check=True,
         capture_output=True,
     )
     os.remove(raw_mp3)
-    return clean_wav, raw_dur, map_display_words(words)
+    return clean_wav, raw_dur, (words if used_minimax else map_display_words(words))
 
 
 def generate_bgm_and_copy_sfx(out_dir: str, total_duration: float, bpm: float):

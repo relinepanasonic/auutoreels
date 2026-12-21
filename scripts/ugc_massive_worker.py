@@ -84,6 +84,51 @@ def supabase_upload(sb_url: str, sb_key: str, storage_path: str, content_bytes: 
     return f"{sb_url}/storage/v1/object/public/reels-videos/{storage_path}?v={int(time.time())}"
 
 
+def generate_native_indonesian_voice(dialogue: str, talent_style: str, fal_key: str) -> str:
+    """Generates 100% authentic native Indonesian speech via Fal.ai MiniMax HD (zero English accent!)."""
+    low = (talent_style or "").lower()
+    is_male = any(k in low for k in ("pria", "cowok", "laki", "mas-mas", "bapak", "male", "man", "guy"))
+    voice_id = "Indonesian_DeterminedBoy" if is_male else "Indonesian_GentleGirl"
+    payload = {
+        "prompt": dialogue,
+        "voice_setting": {
+            "voice_id": voice_id,
+            "speed": 1.05,
+            "vol": 1.0,
+            "pitch": 0,
+        },
+        "language_boost": "Indonesian",
+        "output_format": "url",
+    }
+    for ep_name in ("fal-ai/minimax/speech-2.6-hd", "fal-ai/minimax/speech-02-hd"):
+        try:
+            res = fal_queue_run(ep_name, payload, fal_key, max_wait_sec=90)
+            audio_url = (res.get("audio") or {}).get("url") or res.get("audio_url")
+            if audio_url:
+                print(f"[Audio] Generated Native Indonesian HD voice ({voice_id}): {audio_url}")
+                return str(audio_url)
+        except Exception as e:
+            print(f"[Audio] {ep_name} fallback ({e})")
+    raise RuntimeError("MiniMax Native Indonesian TTS failed on all endpoints.")
+
+
+def apply_indonesian_lipsync(video_url: str, dialogue: str, talent_style: str, fal_key: str) -> str:
+    """Replaces Western-accented audio with 100% Native Indonesian MiniMax voice + LatentSync lip-sync!"""
+    audio_url = generate_native_indonesian_voice(dialogue, talent_style, fal_key)
+    print(f"[LipSync] Running ByteDance LatentSync on video + Native Indonesian audio...")
+    sync_res = fal_queue_run(
+        "fal-ai/latentsync",
+        {"video_url": video_url, "audio_url": audio_url},
+        fal_key,
+        max_wait_sec=360,
+    )
+    synced_url = (sync_res.get("video") or {}).get("url") or sync_res.get("url")
+    if not synced_url:
+        raise RuntimeError(f"LatentSync returned no video URL: {json.dumps(sync_res)[:300]}")
+    print(f"[LipSync] Native Indonesian Lip-Sync complete: {synced_url}")
+    return str(synced_url)
+
+
 def main():
     episode_row_id = os.environ["EPISODE_ROW_ID"].strip()
     stage = os.environ.get("STAGE", "both").strip().lower()
@@ -158,7 +203,7 @@ def main():
         ep_json["ugc"] = ugc
         patch_ep({"thumbnail_url": anchor_url, "episode_json": ep_json, "error_message": None})
 
-    # === STAGE 4: IMAGE-TO-VIDEO (10s NATIVE AUDIO • MAX 1 REGENERATE GUARDRAIL) ===
+    # === STAGE 4: IMAGE-TO-VIDEO (10s + NATIVE INDONESIAN VOICE + LIP-SYNC • MAX 1 REGEN) ===
     if stage in ("video", "both"):
         anchor_url = ugc.get("anchorImageUrl")
         if not anchor_url:
@@ -173,22 +218,27 @@ def main():
         next_regen = regen_count + 1 if already_generated else 0
         model = override_model or ugc.get("videoModel") or "fal-ai/kling-video/v2.6/pro/image-to-video"
         vid_prompt = (ugc.get("storyboard") or {}).get("imageToVideoPrompt") or ep.get("title", "")
+        dialogue = (ugc.get("script") or {}).get("fullDialogue") or ep.get("hook_text", "")
+        talent_style = ugc.get("talentStyle") or ""
         print(f"[Stage 4] Image-to-Video model={model} attempt={next_regen + 1} (regen={next_regen}/{max_regens})")
 
         patch_ep({"status": "rendering", "error_message": None})
+
+        # For Kling 2.6 Pro: generate SILENT video ($0.70 — half price!) then dub + lip-sync with 100% Native Indonesian MiniMax HD!
+        use_native_dub_lipsync = "kling-video" in model
 
         if "kling-video" in model:
             payload = {
                 "prompt": vid_prompt,
                 "start_image_url": anchor_url,
                 "duration": "10",
-                "generate_audio": True,
+                "generate_audio": False,
                 "negative_prompt": "blur, distort, low quality, deformed hands, mutated fingers, wrong product label, text overlay glitch",
             }
             dur_sec = 10
         elif "veo3.1/lite" in model:
             payload = {
-                "prompt": vid_prompt,
+                "prompt": f"Spoken in 100% native Jakarta Indonesian accent (Bahasa Indonesia asli, bukan aksen Inggris): {vid_prompt}",
                 "image_url": anchor_url,
                 "aspect_ratio": "9:16",
                 "resolution": "720p",
@@ -198,7 +248,7 @@ def main():
             dur_sec = 8
         elif "veo3.1" in model:
             payload = {
-                "prompt": vid_prompt,
+                "prompt": f"Spoken in 100% native Jakarta Indonesian accent (Bahasa Indonesia asli, bukan aksen Inggris): {vid_prompt}",
                 "image_url": anchor_url,
                 "aspect_ratio": "9:16",
                 "duration": "8s",
@@ -211,8 +261,9 @@ def main():
                 "image_url": anchor_url,
                 "aspect_ratio": "9:16",
                 "duration": "10",
-                "generate_audio": True,
+                "generate_audio": False,
             }
+            use_native_dub_lipsync = True
             dur_sec = 10
 
         res = fal_queue_run(model, payload, fal_key, max_wait_sec=420)
@@ -220,12 +271,15 @@ def main():
         if not fal_vid_url:
             raise RuntimeError(f"No video URL returned from Fal.ai: {json.dumps(res)[:300]}")
 
+        if use_native_dub_lipsync and dialogue:
+            fal_vid_url = apply_indonesian_lipsync(fal_vid_url, dialogue, talent_style, fal_key)
+
         print(f"[Stage 4] Downloading finished MP4 from Fal.ai...")
         _, vid_bytes = http_req(fal_vid_url, timeout=180)
         final_video_url = supabase_upload(
             sb_url, sb_key, f"{client_slug}/{ep['episode_id']}-v{next_regen + 1}.mp4", vid_bytes, "video/mp4"
         )
-        print(f"[Stage 4] Uploaded 10s Massive E-Commerce Video: {final_video_url}")
+        print(f"[Stage 4] Uploaded 10s Native Indonesian Massive E-Commerce Video: {final_video_url}")
 
         ugc["videoModel"] = model
         ugc["videoGenerated"] = True
@@ -243,6 +297,27 @@ def main():
             "episode_json": ep_json,
         })
         print("[Stage 4] DONE! Episode moved to READY.")
+
+    # === STAGE=dub : Fast Native Indonesian Re-Dub + Lip-Sync on an ALREADY rendered video (costs ~$0.21!) ===
+    if stage == "dub":
+        existing_video = (ep.get("video_url") or "").strip()
+        if not existing_video:
+            raise RuntimeError("No existing video_url to dub.")
+        dialogue = (ugc.get("script") or {}).get("fullDialogue") or ep.get("hook_text", "")
+        talent_style = ugc.get("talentStyle") or ""
+        print(f"[Stage DUB] Applying Native Indonesian MiniMax HD + LatentSync to existing video...")
+        synced_url = apply_indonesian_lipsync(existing_video, dialogue, talent_style, fal_key)
+        _, vid_bytes = http_req(synced_url, timeout=180)
+        final_video_url = supabase_upload(
+            sb_url, sb_key, f"{client_slug}/{ep['episode_id']}-id-dub.mp4", vid_bytes, "video/mp4"
+        )
+        print(f"[Stage DUB] Uploaded Native Indonesian Lip-Synced MP4: {final_video_url}")
+        patch_ep({
+            "status": "ready",
+            "video_url": final_video_url,
+            "error_message": None,
+        })
+        print("[Stage DUB] DONE!")
 
 
 if __name__ == "__main__":

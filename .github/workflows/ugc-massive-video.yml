@@ -7,7 +7,7 @@ on:
         description: "Supabase reels_queue row UUID"
         required: true
       stage:
-        description: "image | video | both"
+        description: "image | video | both | dub"
         required: true
         default: "both"
       video_model:
