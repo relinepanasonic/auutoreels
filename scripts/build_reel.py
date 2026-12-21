@@ -304,6 +304,42 @@ async def build_audio_and_manifest(brand: dict, episode: dict) -> tuple[dict, st
 
     generate_bgm_and_copy_sfx(audio_dir, total_duration, float(brand["audio"].get("bgmBpm", 122)))
 
+    # Sanitize every beat.sfx against actual files in audio_dir/sfx so Remotion can NEVER 404!
+    sfx_dir = os.path.join(audio_dir, "sfx")
+    valid_sfx = {
+        os.path.splitext(f)[0]
+        for f in (os.listdir(sfx_dir) if os.path.isdir(sfx_dir) else [])
+        if f.endswith(".mp3")
+    }
+
+    def resolve_sfx(raw_sfx):
+        if not raw_sfx or not valid_sfx:
+            return None
+        s = str(raw_sfx).strip().lower()
+        if s in valid_sfx:
+            return s
+        if any(k in s for k in ("alert", "tension", "warn", "ping", "suspense")) and "alert_ping" in valid_sfx:
+            return "alert_ping"
+        if any(k in s for k in ("slam", "snap", "twist", "impact", "boom")) and "stamp_slam" in valid_sfx:
+            return "stamp_slam"
+        if any(k in s for k in ("cash", "win", "triumph", "chime", "ding", "success")) and "cash_chime" in valid_sfx:
+            return "cash_chime"
+        if any(k in s for k in ("pop", "click", "bubble")) and "pop" in valid_sfx:
+            return "pop"
+        if any(k in s for k in ("paper", "slide", "swipe")) and "paper_slide" in valid_sfx:
+            return "paper_slide"
+        return "whoosh" if "whoosh" in valid_sfx else next(iter(valid_sfx))
+
+    for b in episode.get("beats", []):
+        b["sfx"] = resolve_sfx(b.get("sfx"))
+    for tb in timeline_beats:
+        tb["sfx"] = resolve_sfx(tb.get("sfx"))
+
+    # Guard hostVideo so missing local files never 404 in cloud
+    hv = brand.get("hostVideo")
+    if hv and not os.path.exists(os.path.join(WORKSPACE, "public", hv)):
+        brand["hostVideo"] = ""
+
     # 2-3 word caption chunks
     chunks = []
     buf = []
@@ -348,19 +384,19 @@ def render_video(client_id: str, ep_id: str, props_path: str):
     print(f"[2/3] Rendering fast pass in Remotion ({client_id}/{ep_id})...")
     is_win = os.name == "nt"
     npx_bin = "npx.cmd" if is_win else "npx"
-    gl_flag = "--gl=angle" if is_win else "--gl=swangle"
-    concurrency = "8" if is_win else "4"
+    cmd = [
+        npx_bin, "remotion", "render", "src/index.ts", "UniversalReel", tmp_720p,
+        f"--props={props_path}",
+        "--scale=0.5",
+        f"--concurrency={'8' if is_win else '4'}",
+        "--jpeg-quality=80",
+        "--x264-preset=veryfast",
+        "--crf=19",
+    ]
+    if is_win:
+        cmd.append("--gl=angle")
     subprocess.run(
-        [
-            npx_bin, "remotion", "render", "src/index.ts", "UniversalReel", tmp_720p,
-            f"--props={props_path}",
-            "--scale=0.5",
-            gl_flag,
-            f"--concurrency={concurrency}",
-            "--jpeg-quality=88",
-            "--x264-preset=veryfast",
-            "--crf=18",
-        ],
+        cmd,
         cwd=WORKSPACE,
         check=True,
     )

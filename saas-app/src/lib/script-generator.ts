@@ -27,6 +27,7 @@ Return ONLY compact, valid JSON (single-line or minimal whitespace, no markdown 
 COMPACTNESS & RULES:
 - Exactly 2 sentences per beat (max 14 words/sentence). Exactly 2 scenes per beat.
 - Allowed scene types: "question","strike_list","checklist","icon_cards","kinetic_reveal","bar_chart","metric_gauge","alert_stamp","prof_outro".
+- Allowed sfx values ONLY: "whoosh","pop","alert_ping","cash_chime","stamp_slam","paper_slide","keyboard".
 - Money in "display": ALWAYS "Rp" + comma thousands (e.g. "Rp500,000"). Dates: DD/MM/YYYY.
 - In "tts": write "Ce O De" for COD, "U M K M" spaced, 4-digit years in Indonesian words, end with "." (never "?"). Keep digits/"COD"/"?" in "display".`;
 
