@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   LayoutDashboard,
   Palette,
@@ -8,9 +8,9 @@ import {
   Clapperboard,
   BarChart3,
   Globe,
-  FolderKanban,
   Plus,
-  ChevronRight,
+  ChevronsUpDown,
+  Check,
   Cpu,
 } from "lucide-react";
 import {
@@ -41,6 +41,28 @@ export function StudioSidebar({
   episodes: EpisodeRow[];
   mode: "demo" | "live";
 }) {
+  const [wsOpen, setWsOpen] = useState(false);
+  const wsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleOutside(e: MouseEvent) {
+      if (wsRef.current && !wsRef.current.contains(e.target as Node)) {
+        setWsOpen(false);
+      }
+    }
+    if (wsOpen) document.addEventListener("mousedown", handleOutside);
+    return () => document.removeEventListener("mousedown", handleOutside);
+  }, [wsOpen]);
+
+  const activeClientObj = clients.find((c) => c.id === selectedWorkspace);
+  const activeStatus = activeClientObj ? getEffectiveAutomationStatus(activeClientObj) : null;
+  const activeStatusDot =
+    activeStatus === "active"
+      ? "#34D399"
+      : activeStatus === "suspended"
+      ? "#F87171"
+      : "#FBBF24";
+
   const renderCount = episodes.filter((e) => e.status === "rendering").length;
   const readyCount = episodes.filter((e) => e.status === "ready").length;
 
@@ -143,13 +165,14 @@ export function StudioSidebar({
         </div>
       </div>
 
-      {/* Workspace Switcher */}
-      <div className="border-b border-slate-800/80 p-4">
+      {/* Workspace Dropdown Switcher Board */}
+      <div className="border-b border-slate-800/80 p-4" ref={wsRef}>
         <div className="mb-2 flex items-center justify-between">
           <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500">
-            Workspaces ({clients.length})
+            Workspace ({clients.length})
           </span>
           <button
+            type="button"
             onClick={onOpenNewClient}
             className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-300 transition hover:bg-emerald-500/25"
           >
@@ -157,59 +180,125 @@ export function StudioSidebar({
           </button>
         </div>
 
-        <div className="space-y-1">
+        <div className="relative">
           <button
-            onClick={() => onSelectWorkspace("all")}
-            className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-bold transition ${
-              selectedWorkspace === "all"
-                ? "border border-emerald-500/40 bg-emerald-500/15 text-emerald-200"
-                : "border border-transparent text-slate-300 hover:bg-slate-800/70"
+            type="button"
+            onClick={() => setWsOpen((v) => !v)}
+            className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition ${
+              wsOpen
+                ? "border-emerald-400 bg-slate-900 ring-1 ring-emerald-400/40"
+                : selectedWorkspace === "all"
+                ? "border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/15"
+                : "border-amber-400/40 bg-slate-900/90 hover:border-amber-400/70"
             }`}
           >
-            <span className="flex items-center gap-2.5">
-              <Globe className="h-4 w-4 text-emerald-400" />
-              All Workspaces
+            <span className="flex min-w-0 items-center gap-2.5">
+              {selectedWorkspace === "all" ? (
+                <Globe className="h-4 w-4 shrink-0 text-emerald-400" />
+              ) : (
+                <span
+                  className="h-2.5 w-2.5 shrink-0 rounded-full"
+                  style={{ backgroundColor: activeStatusDot }}
+                />
+              )}
+              <span className="min-w-0">
+                <span className="block truncate text-xs font-extrabold text-white">
+                  {selectedWorkspace === "all"
+                    ? "All Workspaces"
+                    : activeClientObj?.name || "Workspace"}
+                </span>
+                <span className="block truncate text-[10px] text-slate-400">
+                  {selectedWorkspace === "all"
+                    ? `${clients.length} client workspaces`
+                    : activeStatus === "active"
+                    ? "🟢 Automated"
+                    : activeStatus === "suspended"
+                    ? "🔴 Suspended"
+                    : "🟡 Sample Mode"}
+                </span>
+              </span>
             </span>
-            <span className="rounded-md bg-slate-900/90 px-1.5 py-0.5 text-[10px] text-slate-400">
-              {clients.length}
-            </span>
+            <ChevronsUpDown className="h-4 w-4 shrink-0 text-slate-400" />
           </button>
 
-          {clients.map((c) => {
-            const active = selectedWorkspace === c.id;
-            const st = getEffectiveAutomationStatus(c);
-            const statusDot =
-              st === "active"
-                ? "#34D399"
-                : st === "suspended"
-                ? "#F87171"
-                : "#FBBF24";
-            return (
-              <button
-                key={c.id}
-                onClick={() => onSelectWorkspace(c.id)}
-                className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition ${
-                  active
-                    ? "border border-amber-400/40 bg-slate-800/90 text-white shadow-sm"
-                    : "border border-transparent text-slate-400 hover:bg-slate-800/50 hover:text-slate-200"
-                }`}
-              >
-                <span className="flex min-w-0 items-center gap-2.5">
-                  <span
-                    className="h-2.5 w-2.5 shrink-0 rounded-full"
-                    style={{ backgroundColor: statusDot }}
-                    title={`Status: ${st}`}
-                  />
-                  <span className="truncate text-xs font-semibold">{c.name}</span>
-                </span>
-                {active ? (
-                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-                ) : (
-                  <FolderKanban className="h-3.5 w-3.5 shrink-0 text-slate-600" />
-                )}
-              </button>
-            );
-          })}
+          {wsOpen && (
+            <div className="absolute left-0 right-0 top-full z-40 mt-2 overflow-hidden rounded-xl border border-slate-700 bg-[#0D1524] shadow-2xl">
+              <div className="max-h-64 space-y-1 overflow-y-auto p-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSelectWorkspace("all");
+                    setWsOpen(false);
+                  }}
+                  className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-bold transition ${
+                    selectedWorkspace === "all"
+                      ? "bg-emerald-500/15 text-emerald-200"
+                      : "text-slate-300 hover:bg-slate-800"
+                  }`}
+                >
+                  <span className="flex items-center gap-2">
+                    <Globe className="h-3.5 w-3.5 text-emerald-400" />
+                    All Workspaces ({clients.length})
+                  </span>
+                  {selectedWorkspace === "all" && (
+                    <Check className="h-3.5 w-3.5 text-emerald-400" />
+                  )}
+                </button>
+
+                <div className="my-1 border-t border-slate-800" />
+
+                {clients.map((c) => {
+                  const active = selectedWorkspace === c.id;
+                  const st = getEffectiveAutomationStatus(c);
+                  const statusDot =
+                    st === "active"
+                      ? "#34D399"
+                      : st === "suspended"
+                      ? "#F87171"
+                      : "#FBBF24";
+                  return (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => {
+                        onSelectWorkspace(c.id);
+                        setWsOpen(false);
+                      }}
+                      className={`flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left transition ${
+                        active
+                          ? "bg-slate-800 text-white"
+                          : "text-slate-300 hover:bg-slate-800/70 hover:text-white"
+                      }`}
+                    >
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <span
+                          className="h-2.5 w-2.5 shrink-0 rounded-full"
+                          style={{ backgroundColor: statusDot }}
+                          title={`Status: ${st}`}
+                        />
+                        <span className="truncate text-xs font-semibold">{c.name}</span>
+                      </span>
+                      {active && <Check className="h-3.5 w-3.5 shrink-0 text-amber-400" />}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="border-t border-slate-800 bg-slate-950/60 p-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWsOpen(false);
+                    onOpenNewClient();
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500/15"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Create New Workspace
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
