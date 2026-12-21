@@ -1,6 +1,8 @@
 import React from 'react';
 import { interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import { COLORS, oswald } from '../brand/theme';
+import { BrandKit } from '../engine/types';
+import { resolveBrandPalette } from '../engine/UniversalMotionGraphics';
 
 export interface CaptionWord {
   word: string;
@@ -15,7 +17,10 @@ export interface CaptionChunk {
   words: CaptionWord[];
 }
 
-export const WordCaptions: React.FC<{ chunks: CaptionChunk[] }> = ({ chunks }) => {
+export const WordCaptions: React.FC<{ chunks: CaptionChunk[]; brand?: BrandKit }> = ({
+  chunks,
+  brand,
+}) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const timeSec = frame / fps;
@@ -26,6 +31,21 @@ export const WordCaptions: React.FC<{ chunks: CaptionChunk[] }> = ({ chunks }) =
 
   if (!activeChunk) return null;
 
+  const palette = brand ? resolveBrandPalette(brand) : null;
+  const isLightBrand = Boolean(palette?.isLight);
+  const pillBg = isLightBrand
+    ? `linear-gradient(135deg, ${palette!.brand30Deep} 0%, #0A2540 100%)`
+    : 'rgba(12, 9, 7, 0.90)';
+  const pillBorder = isLightBrand
+    ? `2.5px solid ${palette!.brand30}`
+    : '1.5px solid rgba(232, 184, 75, 0.38)';
+  const pillShadow = isLightBrand
+    ? `0 16px 36px rgba(10, 37, 64, 0.30), 0 0 0 4px rgba(255,255,255,0.85)`
+    : '0 14px 34px rgba(0,0,0,0.68)';
+  const activeColor = palette ? palette.accent10Bright : COLORS.gold;
+  const highlightColor = palette ? palette.accent10Bright : COLORS.orange;
+  const underlineColor = palette ? palette.brand30 : COLORS.gold;
+
   const chunkStartFrame = Math.floor(activeChunk.start * fps);
   const pop = spring({
     frame: Math.max(0, frame - chunkStartFrame),
@@ -33,7 +53,6 @@ export const WordCaptions: React.FC<{ chunks: CaptionChunk[] }> = ({ chunks }) =
     config: { damping: 14, stiffness: 280, mass: 0.55 },
   });
 
-  // Progress bar across the current chunk (architectural CAD tick underline)
   const chunkProgress = interpolate(
     timeSec,
     [activeChunk.start, Math.max(activeChunk.start + 0.05, activeChunk.end)],
@@ -47,7 +66,7 @@ export const WordCaptions: React.FC<{ chunks: CaptionChunk[] }> = ({ chunks }) =
         position: 'absolute',
         left: 56,
         right: 56,
-        bottom: 430, // Cross-platform safe zone for IG Reels, TikTok, and YouTube Shorts
+        bottom: 400,
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'center',
@@ -63,10 +82,10 @@ export const WordCaptions: React.FC<{ chunks: CaptionChunk[] }> = ({ chunks }) =
           justifyContent: 'center',
           gap: '8px 15px',
           padding: '16px 32px',
-          borderRadius: 16,
-          backgroundColor: 'rgba(12, 9, 7, 0.90)',
-          border: '1.5px solid rgba(232, 184, 75, 0.38)',
-          boxShadow: '0 14px 34px rgba(0,0,0,0.68)',
+          borderRadius: 18,
+          background: pillBg,
+          border: pillBorder,
+          boxShadow: pillShadow,
           maxWidth: 950,
         }}
       >
@@ -82,11 +101,11 @@ export const WordCaptions: React.FC<{ chunks: CaptionChunk[] }> = ({ chunks }) =
               })
             : 0;
 
-          let color = isSpoken ? COLORS.white : 'rgba(247, 245, 240, 0.42)';
+          let color = isSpoken ? '#FFFFFF' : 'rgba(255, 255, 255, 0.48)';
           if (w.highlight && isSpoken) {
-            color = isCurrent ? COLORS.goldLight : COLORS.orange;
+            color = highlightColor;
           } else if (isCurrent) {
-            color = COLORS.gold;
+            color = activeColor;
           }
 
           const scale = isCurrent ? 1 + wordPop * 0.09 : 1;
@@ -103,8 +122,8 @@ export const WordCaptions: React.FC<{ chunks: CaptionChunk[] }> = ({ chunks }) =
                 textTransform: 'uppercase',
                 color,
                 textShadow: isCurrent
-                  ? '0 0 20px rgba(232, 184, 75, 0.55)'
-                  : '0 2px 6px rgba(0,0,0,0.85)',
+                  ? `0 0 22px ${activeColor}88`
+                  : '0 2px 6px rgba(0,0,0,0.65)',
                 transform: `scale(${scale}) translateY(${isCurrent ? -2 : 0}px)`,
                 display: 'inline-block',
               }}
@@ -115,19 +134,25 @@ export const WordCaptions: React.FC<{ chunks: CaptionChunk[] }> = ({ chunks }) =
         })}
       </div>
 
-      {/* Subtle CAD-style dimension tick underline (inspired by @KisahdiBalikDesain) */}
+      {/* Brand-matched animated progress tick underline */}
       <div
         style={{
-          marginTop: 8,
+          marginTop: 10,
           display: 'flex',
           alignItems: 'center',
-          width: `${Math.round(chunkProgress * 360)}px`,
-          opacity: 0.85,
+          width: `${Math.round(chunkProgress * 380)}px`,
+          opacity: 0.92,
         }}
       >
-        <div style={{ width: 2.5, height: 10, backgroundColor: COLORS.gold }} />
-        <div style={{ flex: 1, height: 2.5, backgroundColor: COLORS.gold }} />
-        <div style={{ width: 2.5, height: 10, backgroundColor: COLORS.gold }} />
+        <div style={{ width: 3, height: 10, backgroundColor: underlineColor }} />
+        <div
+          style={{
+            flex: 1,
+            height: 3.5,
+            background: `linear-gradient(90deg, ${underlineColor} 0%, ${activeColor} 100%)`,
+          }}
+        />
+        <div style={{ width: 3, height: 10, backgroundColor: activeColor }} />
       </div>
     </div>
   );

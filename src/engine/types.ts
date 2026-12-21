@@ -63,6 +63,7 @@ export interface SceneSpec {
   headline?: string;
   highlight?: string;
   subline?: string;
+  sub?: string;
   emoji?: string;
   badge?: string;
   /** For strike_list, checklist, icon_cards, slang_pair */

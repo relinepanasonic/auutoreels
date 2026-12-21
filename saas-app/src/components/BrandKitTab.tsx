@@ -106,7 +106,7 @@ export function BrandKitTab({
         styleNotes: styleNotes.trim(),
         growthGoal: liveGoal,
         colors: {
-          bgDark: activePreset.previewBg,
+          bgDark: primary,
           primary,
           primaryLight: primary,
           gold,
@@ -464,25 +464,37 @@ export function BrandKitTab({
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {[
-              ["Primary", primary, setPrimary],
-              ["Gold Highlight", gold, setGold],
-              ["Accent / Alert", accent, setAccent],
-            ].map(([label, val, setter]) => (
-              <div
-                key={String(label)}
-                className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2"
-              >
-                <span className="text-[11px] font-semibold text-slate-300">{String(label)}</span>
-                <input
-                  type="color"
-                  value={String(val)}
-                  onChange={(e) => (setter as (v: string) => void)(e.target.value)}
-                  className="h-6 w-8 cursor-pointer rounded border-0 bg-transparent"
-                />
-              </div>
-            ))}
+          {/* Live 60-30-10 Brand Identity Color Ratio Preview */}
+          <div className="space-y-2.5 rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
+            <div className="flex items-center justify-between text-[11px] font-bold">
+              <span className="text-slate-200">🎨 Brand Identity (60% Base • 30% Brand • 10% Pop Accent)</span>
+              <span className="text-[10px] text-emerald-300">Langsung dipakai di Cloud Render</span>
+            </div>
+            <div className="flex h-4 w-full overflow-hidden rounded-full border border-slate-700">
+              <div style={{ width: "60%", backgroundColor: primary }} title="60% Base / Canvas" />
+              <div style={{ width: "30%", backgroundColor: gold }} title="30% Brand Primary" />
+              <div style={{ width: "10%", backgroundColor: accent }} title="10% Pop Accent" />
+            </div>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+              {[
+                ["60% Base / Canvas", primary, setPrimary],
+                ["30% Brand Primary", gold, setGold],
+                ["10% Pop Accent", accent, setAccent],
+              ].map(([label, val, setter]) => (
+                <div
+                  key={String(label)}
+                  className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-900/70 px-3 py-2"
+                >
+                  <span className="text-[11px] font-semibold text-slate-300">{String(label)}</span>
+                  <input
+                    type="color"
+                    value={String(val)}
+                    onChange={(e) => (setter as (v: string) => void)(e.target.value)}
+                    className="h-6 w-8 cursor-pointer rounded border-0 bg-transparent"
+                  />
+                </div>
+              ))}
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">

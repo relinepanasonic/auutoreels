@@ -8,7 +8,7 @@ import {
   useVideoConfig,
 } from 'remotion';
 import { UniversalReelProps } from './types';
-import { UniversalBeatRenderer } from './UniversalMotionGraphics';
+import { UniversalBeatRenderer, resolveBrandPalette } from './UniversalMotionGraphics';
 import { WordCaptions } from '../components/WordCaptions';
 import { jakarta } from '../brand/theme';
 
@@ -20,9 +20,10 @@ export const UniversalReelComposition: React.FC<UniversalReelProps> = ({
   const frame = useCurrentFrame();
   const { fps, durationInFrames } = useVideoConfig();
   const progress = Math.min(1, frame / Math.max(1, durationInFrames));
+  const palette = resolveBrandPalette(brand);
 
   return (
-    <AbsoluteFill style={{ backgroundColor: brand.colors.bgDark }}>
+    <AbsoluteFill style={{ backgroundColor: palette.canvas60 }}>
       {/* Clean Studio-Mastered Voiceover */}
       <Audio src={staticFile(`${manifest.audioDir}/voiceover.mp3`)} volume={1.0} />
 
@@ -58,19 +59,26 @@ export const UniversalReelComposition: React.FC<UniversalReelProps> = ({
         );
       })}
 
-      {/* Word-by-Word Pop Captions */}
-      <WordCaptions chunks={manifest.captionChunks} />
+      {/* Word-by-Word Pop Captions (60-30-10 Brand Matched) */}
+      <WordCaptions chunks={manifest.captionChunks} brand={brand} />
 
-      {/* Multi-Tenant Top-Right Brand Watermark */}
+      {/* Multi-Tenant Top-Right Brand Watermark Pill */}
       <div
         style={{
           position: 'absolute',
           top: 108,
           right: 48,
-          padding: '10px 20px',
+          padding: '10px 22px',
           borderRadius: 999,
-          backgroundColor: 'rgba(8, 14, 22, 0.88)',
-          border: `1.5px solid ${brand.colors.gold}`,
+          background: palette.isLight
+            ? `linear-gradient(135deg, ${palette.brand30} 0%, ${palette.brand30Deep} 100%)`
+            : 'rgba(8, 14, 22, 0.88)',
+          border: palette.isLight
+            ? `2px solid rgba(255,255,255,0.85)`
+            : `1.5px solid ${palette.brand30}`,
+          boxShadow: palette.isLight
+            ? '0 10px 26px rgba(3, 105, 161, 0.28)'
+            : '0 8px 20px rgba(0,0,0,0.45)',
           display: 'flex',
           alignItems: 'center',
           gap: 10,
@@ -79,16 +87,16 @@ export const UniversalReelComposition: React.FC<UniversalReelProps> = ({
       >
         <div
           style={{
-            width: 22,
-            height: 22,
+            width: 24,
+            height: 24,
             borderRadius: '50%',
-            backgroundColor: brand.colors.primary,
+            backgroundColor: palette.accent10Bright,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             fontSize: 13,
             fontWeight: 900,
-            color: '#070B12',
+            color: '#0F172A',
           }}
         >
           ▲
@@ -99,14 +107,14 @@ export const UniversalReelComposition: React.FC<UniversalReelProps> = ({
             fontSize: 18,
             fontWeight: 800,
             letterSpacing: '0.09em',
-            color: brand.colors.primary,
+            color: '#FFFFFF',
           }}
         >
           {brand.watermarkText}
         </span>
       </div>
 
-      {/* 4-Stage Dopamine Story Progress Timeline (Stakes -> Big Question -> Twist A->B -> Re-Hook) */}
+      {/* 4-Stage Dopamine Story Progress Timeline (60-30-10 Brand Matched) */}
       <div
         style={{
           position: 'absolute',
@@ -114,16 +122,18 @@ export const UniversalReelComposition: React.FC<UniversalReelProps> = ({
           left: 0,
           right: 0,
           zIndex: 60,
-          padding: '18px 36px 10px',
-          background: 'linear-gradient(180deg, rgba(7,11,18,0.86) 0%, rgba(7,11,18,0) 100%)',
+          padding: '18px 36px 14px',
+          background: palette.isLight
+            ? 'linear-gradient(180deg, rgba(255,255,255,0.96) 0%, rgba(255,255,255,0.72) 70%, rgba(255,255,255,0) 100%)'
+            : 'linear-gradient(180deg, rgba(7,11,18,0.86) 0%, rgba(7,11,18,0) 100%)',
         }}
       >
         <div
           style={{
-            height: 8,
+            height: 10,
             width: '100%',
             borderRadius: 999,
-            backgroundColor: 'rgba(255,255,255,0.16)',
+            backgroundColor: palette.isLight ? 'rgba(15, 23, 42, 0.10)' : 'rgba(255,255,255,0.16)',
             overflow: 'hidden',
           }}
         >
@@ -131,7 +141,8 @@ export const UniversalReelComposition: React.FC<UniversalReelProps> = ({
             style={{
               width: `${progress * 100}%`,
               height: '100%',
-              background: `linear-gradient(90deg, ${brand.colors.primary} 0%, ${brand.colors.gold} 100%)`,
+              background: `linear-gradient(90deg, ${palette.brand30} 0%, ${palette.brand30} 82%, ${palette.accent10Bright} 100%)`,
+              borderRadius: 999,
             }}
           />
         </div>
@@ -157,8 +168,13 @@ export const UniversalReelComposition: React.FC<UniversalReelProps> = ({
               <span
                 key={stage.label}
                 style={{
-                  color: active ? brand.colors.gold : 'rgba(255,255,255,0.38)',
-                  textShadow: active ? '0 0 12px rgba(245,184,46,0.65)' : 'none',
+                  color: active
+                    ? palette.isLight
+                      ? palette.brand30Deep
+                      : palette.accent10Bright
+                    : palette.isLight
+                    ? 'rgba(15,23,42,0.34)'
+                    : 'rgba(255,255,255,0.38)',
                 }}
               >
                 {active ? '● ' : '○ '}
