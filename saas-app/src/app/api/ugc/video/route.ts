@@ -1,0 +1,218 @@
+import { NextResponse } from "next/server";
+import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
+import { UgcProjectData, UgcVideoModelId } from "@/lib/studio-types";
+
+export const maxDuration = 240;
+
+async function callFalVideo(
+  model: UgcVideoModelId,
+  imageUrl: string,
+  prompt: string,
+  falKey: string
+): Promise<{ videoUrl: string; requestId: string }> {
+  const isVeo = model.includes("veo3.1");
+  const payload: Record<string, unknown> = isVeo
+    ? {
+        prompt,
+        image_url: imageUrl,
+        aspect_ratio: "9:16",
+        duration: "8s",
+        generate_audio: true,
+      }
+    : {
+        prompt,
+        image_url: imageUrl,
+        aspect_ratio: "9:16",
+        duration: "10",
+        generate_audio: true,
+      };
+
+  const submitRes = await fetch(`https://queue.fal.run/${model}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Key ${falKey}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+  const submitData = await submitRes.json();
+  if (!submitRes.ok) {
+    throw new Error(`Fal.ai Video (${model}) rejected: ${JSON.stringify(submitData).slice(0, 320)}`);
+  }
+
+  const requestId = String(submitData.request_id || "");
+  const statusUrl: string =
+    submitData.status_url || `https://queue.fal.run/${model}/requests/${requestId}/status`;
+  const responseUrl: string =
+    submitData.response_url || `https://queue.fal.run/${model}/requests/${requestId}`;
+
+  // Poll up to ~200 seconds for 10s video rendering
+  for (let i = 0; i < 50; i++) {
+    await new Promise((r) => setTimeout(r, 4000));
+    const stRes = await fetch(statusUrl, {
+      headers: { Authorization: `Key ${falKey}` },
+    });
+    const stJson = await stRes.json();
+    if (stJson.status === "COMPLETED") {
+      const outRes = await fetch(responseUrl, {
+        headers: { Authorization: `Key ${falKey}` },
+      });
+      const outJson = await outRes.json();
+      const videoUrl =
+        outJson?.video?.url || outJson?.output?.video?.url || outJson?.url;
+      if (!videoUrl) {
+        throw new Error(`No video URL in Fal.ai response: ${JSON.stringify(outJson).slice(0, 260)}`);
+      }
+      return { videoUrl: String(videoUrl), requestId };
+    }
+    if (stJson.status === "FAILED") {
+      throw new Error(`Fal.ai Image-to-Video failed: ${JSON.stringify(stJson).slice(0, 320)}`);
+    }
+  }
+
+  throw new Error("Fal.ai Image-to-Video still processing after 200s.");
+}
+
+/**
+ * Massive E-Commerce Video — Stage 4 (Image-to-Video 10s via Fal.ai)
+ * Enforces HARD guardrail: MAX 1 REGENERATE per video (`regenCount <= 1`).
+ */
+export async function POST(req: Request) {
+  if (!isSupabaseConfigured()) {
+    return NextResponse.json({ error: "Supabase not configured" }, { status: 400 });
+  }
+  const falKey = process.env.FAL_KEY?.trim();
+  if (!falKey) {
+    return NextResponse.json(
+      {
+        error:
+          "FAL_KEY belum terpasang di Vercel Environment Variables. Tambahkan FAL_KEY di Vercel Settings → Environment Variables agar Image-to-Video 10 detik berjalan otomatis.",
+      },
+      { status: 400 }
+    );
+  }
+
+  try {
+    const body = await req.json();
+    const { episodeId, prompt, videoModel } = body as {
+      episodeId?: string;
+      prompt?: string;
+      videoModel?: UgcVideoModelId;
+    };
+
+    if (!episodeId) {
+      return NextResponse.json({ error: "episodeId is required." }, { status: 400 });
+    }
+
+    const sb = getSupabaseAdmin();
+    const { data: ep, error: epErr } = await sb
+      .from("reels_queue")
+      .select("*, clients(client_slug)")
+      .eq("id", episodeId)
+      .single();
+
+    if (epErr || !ep) {
+      return NextResponse.json({ error: "Episode not found." }, { status: 404 });
+    }
+
+    const epJson = (ep.episode_json || {}) as { ugc?: UgcProjectData };
+    const ugc = epJson.ugc;
+    if (!ugc || !ugc.anchorImageUrl) {
+      return NextResponse.json(
+        { error: "Generate Stage 3 (Text-to-Image Anchor Frame) dulu sebelum Image-to-Video." },
+        { status: 400 }
+      );
+    }
+
+    const maxRegens = typeof ugc.maxRegens === "number" ? ugc.maxRegens : 1;
+    const alreadyGenerated = Boolean(ugc.videoGenerated || ep.video_url);
+    const currentRegenCount = Number(ugc.regenCount || 0);
+
+    // HARD GUARDRAIL: Max 1 Regenerate per video
+    if (alreadyGenerated && currentRegenCount >= maxRegens) {
+      return NextResponse.json(
+        {
+          error: `Batas Max ${maxRegens} Regenerate per video sudah tercapai (${currentRegenCount}/${maxRegens}). Buat video baru jika ingin konsep berbeda.`,
+        },
+        { status: 403 }
+      );
+    }
+
+    const nextRegenCount = alreadyGenerated ? currentRegenCount + 1 : 0;
+    const chosenModel: UgcVideoModelId =
+      videoModel || ugc.videoModel || "bytedance/seedance-2.5/image-to-video";
+    const finalPrompt = (prompt || ugc.storyboard?.imageToVideoPrompt || ep.title).trim();
+
+    // Mark rendering immediately
+    await sb
+      .from("reels_queue")
+      .update({ status: "rendering", error_message: null, updated_at: new Date().toISOString() })
+      .eq("id", ep.id);
+
+    const { videoUrl: falVideoUrl, requestId } = await callFalVideo(
+      chosenModel,
+      ugc.anchorImageUrl,
+      finalPrompt,
+      falKey
+    );
+
+    // Mirror finished 10s MP4 into permanent Supabase Storage so IG Reels can always fetch it
+    let permanentVideoUrl = falVideoUrl;
+    try {
+      const vidResp = await fetch(falVideoUrl);
+      if (vidResp.ok) {
+        const buf = Buffer.from(await vidResp.arrayBuffer());
+        const clientSlug = (ep.clients as { client_slug?: string } | null)?.client_slug || "ugc";
+        const path = `${clientSlug}/${ep.episode_id}-v${nextRegenCount + 1}.mp4`;
+        await sb.storage.createBucket("reels-videos", { public: true }).catch(() => {});
+        const { error: upErr } = await sb.storage
+          .from("reels-videos")
+          .upload(path, buf, { contentType: "video/mp4", upsert: true });
+        if (!upErr) {
+          permanentVideoUrl = `${sb.storage.from("reels-videos").getPublicUrl(path).data.publicUrl}?v=${Date.now()}`;
+        }
+      }
+    } catch {
+      // Keep Fal CDN URL as fallback
+    }
+
+    const nextUgc: UgcProjectData = {
+      ...ugc,
+      videoModel: chosenModel,
+      videoGenerated: true,
+      regenCount: nextRegenCount,
+      maxRegens,
+      lastFalRequestId: requestId,
+      storyboard: ugc.storyboard
+        ? { ...ugc.storyboard, imageToVideoPrompt: finalPrompt }
+        : undefined,
+    };
+
+    const { data: updated, error: uErr } = await sb
+      .from("reels_queue")
+      .update({
+        status: "ready",
+        video_url: permanentVideoUrl,
+        duration_seconds: chosenModel.includes("veo3.1") ? 8 : 10,
+        platform_post_ids: {},
+        error_message: null,
+        episode_json: { ...epJson, ugc: nextUgc },
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", ep.id)
+      .select()
+      .single();
+
+    if (uErr) return NextResponse.json({ error: uErr.message }, { status: 500 });
+    return NextResponse.json({
+      ok: true,
+      videoUrl: permanentVideoUrl,
+      regenCount: nextRegenCount,
+      maxRegens,
+      episode: updated,
+    });
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "Image-to-Video generation failed.";
+    return NextResponse.json({ error: msg }, { status: 500 });
+  }
+}

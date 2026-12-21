@@ -39,15 +39,25 @@ export function formatDateTimeID(input?: string | Date | null): string {
   return `${formatDateID(d)} ${hh}:${min} WIB`;
 }
 
+export type StyleCategory = "cartoon" | "reality";
+
 export type StylePresetId =
   | "dark-studio"
   | "stickman-lore"
   | "sketchbook-fable"
   | "pixar-3d-story"
-  | "kurzgesagt-vector";
+  | "kurzgesagt-vector"
+  | "massive-ecommerce-talking"
+  | "massive-ecommerce-aesthetic"
+  | "massive-ecommerce-problem";
+
+export function isRealityPreset(id?: string | null): boolean {
+  return Boolean(id && id.startsWith("massive-ecommerce-"));
+}
 
 export interface StylePresetMeta {
   id: StylePresetId;
+  category: StyleCategory;
   conceptNumber: number;
   name: string;
   tag: string;
@@ -55,7 +65,10 @@ export interface StylePresetMeta {
   characterSpec: string;
   worldSpec: string;
   captionSpec: string;
-  engineMode: "Procedural Remotion + Blender" | "AI Scene Frames + Remotion";
+  engineMode:
+    | "Procedural Remotion + Blender"
+    | "AI Scene Frames + Remotion"
+    | "Fal.ai Image-to-Video (10s Real UGC)";
   references: string;
   bestFor: string;
   previewBg: string;
@@ -66,9 +79,51 @@ export interface StylePresetMeta {
   captionStyle: "pill-gold" | "yellow-stroke" | "ink-top" | "cinematic-pop" | "vector-bold";
 }
 
+export interface UgcStoryboardShot {
+  timeRange: string;
+  visual: string;
+  camera: string;
+  spokenLine: string;
+}
+
+export type UgcVideoModelId =
+  | "bytedance/seedance-2.5/image-to-video"
+  | "fal-ai/veo3.1/fast/image-to-video"
+  | "fal-ai/veo3.1/image-to-video";
+
+export interface UgcProjectData {
+  mode: "massive-ecommerce";
+  productName: string;
+  productBenefit: string;
+  productImageUrl: string;
+  talentStyle: string;
+  adAngle: "talking-demo" | "multi-shot-aesthetic" | "problem-solution";
+  ctaText: string;
+  durationSeconds: 10;
+  videoModel: UgcVideoModelId;
+  script?: {
+    hook: string;
+    demo: string;
+    cta: string;
+    fullDialogue: string;
+    caption: string;
+  };
+  storyboard?: {
+    shots: UgcStoryboardShot[];
+    textToImagePrompt: string;
+    imageToVideoPrompt: string;
+  };
+  anchorImageUrl?: string;
+  videoGenerated?: boolean;
+  regenCount: number;
+  maxRegens: number;
+  lastFalRequestId?: string;
+}
+
 export const STYLE_PRESETS: StylePresetMeta[] = [
   {
     id: "dark-studio",
+    category: "cartoon",
     conceptNumber: 1,
     name: "Komik Kantor",
     tag: "2.5D DIORAMA",
@@ -88,6 +143,7 @@ export const STYLE_PRESETS: StylePresetMeta[] = [
   },
   {
     id: "stickman-lore",
+    category: "cartoon",
     conceptNumber: 2,
     name: "Stikman",
     tag: "ANIME LORE",
@@ -107,6 +163,7 @@ export const STYLE_PRESETS: StylePresetMeta[] = [
   },
   {
     id: "sketchbook-fable",
+    category: "cartoon",
     conceptNumber: 3,
     name: "Dongeng",
     tag: "CAT AIR & TINTA",
@@ -126,6 +183,7 @@ export const STYLE_PRESETS: StylePresetMeta[] = [
   },
   {
     id: "pixar-3d-story",
+    category: "cartoon",
     conceptNumber: 4,
     name: "Prof 3D",
     tag: "3D SINEMATIK",
@@ -145,6 +203,7 @@ export const STYLE_PRESETS: StylePresetMeta[] = [
   },
   {
     id: "kurzgesagt-vector",
+    category: "cartoon",
     conceptNumber: 5,
     name: "Infografis",
     tag: "VEKTOR MODERN",
@@ -161,6 +220,67 @@ export const STYLE_PRESETS: StylePresetMeta[] = [
     previewEmoji: "🧑‍💼",
     sampleVideo: "/samples/concept5_vector_human.mp4",
     captionStyle: "vector-bold",
+  },
+  // === REALITY (MASSIVE E-COMMERCE VIDEO — 10s REAL HUMAN UGC) ===
+  {
+    id: "massive-ecommerce-talking",
+    category: "reality",
+    conceptNumber: 6,
+    name: "Talking Demo UGC",
+    tag: "MASSIVE E-COMMERCE • 10S",
+    markets: "🇮🇩 Shopee • TikTok • IG",
+    characterSpec: "Talent manusia asli Indonesia bicara ke kamera + demo langsung pegang & pakai produk asli",
+    worldSpec: "Kamar / meja rias natural dengan cahaya siang realistis (720×1280 24fps)",
+    captionSpec: "Audio + Lip-Sync native langsung dari Image-to-Video",
+    engineMode: "Fal.ai Image-to-Video (10s Real UGC)",
+    references: "Massive E-Commerce (Skincare / Kosmetik)",
+    bestFor: "Skincare, lipstik, serum & produk yang wajib dipakai langsung di wajah/tangan",
+    previewBg: "#1F1916",
+    previewCard: "rgba(42,35,30,0.95)",
+    previewText: "#FFFFFF",
+    previewEmoji: "🧕",
+    sampleVideo: "/samples/reality_talking_demo.mp4",
+    captionStyle: "pill-gold",
+  },
+  {
+    id: "massive-ecommerce-aesthetic",
+    category: "reality",
+    conceptNumber: 7,
+    name: "Multi-Shot Aesthetic",
+    tag: "MASSIVE E-COMMERCE • 10S",
+    markets: "🇮🇩 Shopee • TikTok • IG",
+    characterSpec: "4-shot sinematik: ambil produk → close-up box/label → pemakaian di kulit → hero shot",
+    worldSpec: "Kamar tidur hangat aesthetic / lampu meja natural",
+    captionSpec: "Voiceover lembut + efek visual kemasan asli 100% akurat",
+    engineMode: "Fal.ai Image-to-Video (10s Real UGC)",
+    references: "Massive E-Commerce (Oil / Parfum / Wellness)",
+    bestFor: "Parfum, essential oil, suplemen & produk lifestyle premium",
+    previewBg: "#1C1720",
+    previewCard: "rgba(40,32,46,0.95)",
+    previewText: "#FFFFFF",
+    previewEmoji: "✨",
+    sampleVideo: "/samples/reality_aesthetic.mp4",
+    captionStyle: "ink-top",
+  },
+  {
+    id: "massive-ecommerce-problem",
+    category: "reality",
+    conceptNumber: 8,
+    name: "Problem → Keranjang Kuning",
+    tag: "MASSIVE E-COMMERCE • 10S",
+    markets: "🇮🇩 TikTok Shop • Shopee Video",
+    characterSpec: "Kreator Indonesia demo masalah nyata → solusi produk asli → tunjuk keranjang kuning",
+    worldSpec: "Meja kerja / balkon rumah terang bergaya review jujur",
+    captionSpec: "Lip-sync natural + CTA keranjang kuning langsung konversi",
+    engineMode: "Fal.ai Image-to-Video (10s Real UGC)",
+    references: "Massive E-Commerce (Gadget / Home / UMKM)",
+    bestFor: "Gadget, aksesoris, peralatan rumah & produk problem-solver",
+    previewBg: "#141B1F",
+    previewCard: "rgba(25,38,44,0.95)",
+    previewText: "#FFFFFF",
+    previewEmoji: "🛒",
+    sampleVideo: "/samples/reality_keranjang.mp4",
+    captionStyle: "yellow-stroke",
   },
 ];
 

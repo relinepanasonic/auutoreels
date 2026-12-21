@@ -24,10 +24,12 @@ import {
   GoalFocus,
   GrowthGoalConfig,
   STYLE_PRESETS,
+  StyleCategory,
   StylePresetId,
   computeGrowthBlueprint,
   formatDateID,
   formatNum,
+  isRealityPreset,
   normalizeGrowthGoal,
   parseFormattedNum,
 } from "@/lib/studio-types";
@@ -51,6 +53,18 @@ export function BrandKitTab({
       ? bk.stylePreset
       : "dark-studio") as StylePresetId
   );
+  const [styleCategory, setStyleCategory] = useState<StyleCategory>(
+    isRealityPreset(bk.stylePreset) ? "reality" : "cartoon"
+  );
+  const filteredPresets = STYLE_PRESETS.filter((p) => p.category === styleCategory);
+
+  function handleSelectCategory(cat: StyleCategory) {
+    setStyleCategory(cat);
+    const first = STYLE_PRESETS.find((p) => p.category === cat);
+    if (first && (cat === "reality") !== isRealityPreset(stylePreset)) {
+      setStylePreset(first.id);
+    }
+  }
   const [styleNotes, setStyleNotes] = useState(bk.styleNotes || "");
   const [primary, setPrimary] = useState(bk.colors?.primary || "#10B981");
   const [gold, setGold] = useState(bk.colors?.gold || "#F5B82E");
@@ -315,16 +329,16 @@ export function BrandKitTab({
         </div>
       </section>
 
-      {/* 5 Video Concepts (Left: Compact Picker Buttons | Right: Live 9:16 Phone Preview) */}
+      {/* Pilih Gaya Video: 2 Sub-Cards (1. Cartoon | 2. Reality — Massive E-Commerce Video) */}
       <section className="rounded-2xl border border-slate-800 bg-[#0D1524] p-6">
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
             <div className="flex items-center gap-2 text-base font-extrabold text-white">
               <Sparkles className="h-4 w-4 text-amber-400" />
               Pilih Gaya Video
             </div>
             <p className="mt-0.5 text-xs text-slate-400">
-              Klik salah satu gaya di kiri untuk langsung menonton contohnya di kanan.
+              Pilih kategori <strong className="text-white">Cartoon</strong> atau <strong className="text-white">Reality (Massive E-Commerce Video)</strong> lalu tonton contohnya di kanan.
             </p>
           </div>
           <span className="rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 py-1 text-xs font-bold text-emerald-300">
@@ -332,10 +346,65 @@ export function BrandKitTab({
           </span>
         </div>
 
+        {/* 2 Sub-Cards: 1. Cartoon vs 2. Reality */}
+        <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <button
+            type="button"
+            onClick={() => handleSelectCategory("cartoon")}
+            className={`flex items-start justify-between gap-3 rounded-2xl border p-4 text-left transition ${
+              styleCategory === "cartoon"
+                ? "border-emerald-400 bg-emerald-500/12 ring-1 ring-emerald-400/50"
+                : "border-slate-800 bg-slate-900/60 hover:border-slate-700"
+            }`}
+          >
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-xl">🎨</span>
+                <span className="text-sm font-black text-white">1. Cartoon</span>
+                <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                  Render Rp0
+                </span>
+              </div>
+              <p className="mt-1 text-xs text-slate-400">
+                5 gaya animasi &amp; motion graphics 60-30-10 untuk edukasi, cerita, dan brand building harian.
+              </p>
+            </div>
+            {styleCategory === "cartoon" && (
+              <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleSelectCategory("reality")}
+            className={`flex items-start justify-between gap-3 rounded-2xl border p-4 text-left transition ${
+              styleCategory === "reality"
+                ? "border-amber-400 bg-amber-500/12 ring-1 ring-amber-400/50"
+                : "border-slate-800 bg-slate-900/60 hover:border-slate-700"
+            }`}
+          >
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="text-xl">🎬</span>
+                <span className="text-sm font-black text-white">2. Reality</span>
+                <span className="rounded-md bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                  Massive E-Commerce Video
+                </span>
+              </div>
+              <p className="mt-1 text-xs text-slate-400">
+                UGC manusia asli 10 detik: <strong className="text-slate-200">Script → Storyboard → Text-to-Image → Image-to-Video</strong> (Max 1× Regenerate).
+              </p>
+            </div>
+            {styleCategory === "reality" && (
+              <CheckCircle2 className="h-5 w-5 shrink-0 text-amber-400" />
+            )}
+          </button>
+        </div>
+
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_300px]">
-          {/* Left: Clean Simplified Concept Buttons */}
+          {/* Left: Clean Simplified Concept Buttons for selected Sub-Card */}
           <div className="space-y-2.5">
-            {STYLE_PRESETS.map((preset) => {
+            {filteredPresets.map((preset) => {
               const selected = stylePreset === preset.id;
               return (
                 <button
@@ -344,7 +413,9 @@ export function BrandKitTab({
                   onClick={() => setStylePreset(preset.id)}
                   className={`flex w-full items-center justify-between gap-4 rounded-xl border px-4 py-3.5 text-left transition ${
                     selected
-                      ? "border-emerald-400 bg-emerald-500/12 ring-1 ring-emerald-400/50"
+                      ? styleCategory === "reality"
+                        ? "border-amber-400 bg-amber-500/12 ring-1 ring-amber-400/50"
+                        : "border-emerald-400 bg-emerald-500/12 ring-1 ring-emerald-400/50"
                       : "border-slate-800 bg-slate-900/60 hover:border-slate-700 hover:bg-slate-900"
                   }`}
                 >
@@ -363,11 +434,34 @@ export function BrandKitTab({
                     </div>
                   </div>
                   {selected && (
-                    <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />
+                    <CheckCircle2
+                      className={`h-5 w-5 shrink-0 ${
+                        styleCategory === "reality" ? "text-amber-400" : "text-emerald-400"
+                      }`}
+                    />
                   )}
                 </button>
               );
             })}
+
+            {styleCategory === "reality" && (
+              <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3.5 text-xs text-slate-300">
+                <div className="font-extrabold text-amber-300">
+                  ⚡ Pipeline Massive E-Commerce Video di Step 2 (Execution):
+                </div>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span className="rounded bg-slate-900 px-2 py-0.5 font-semibold text-white">1. Upload Produk</span>
+                  <span className="text-slate-500">→</span>
+                  <span className="rounded bg-slate-900 px-2 py-0.5 font-semibold text-white">2. Script 10s</span>
+                  <span className="text-slate-500">→</span>
+                  <span className="rounded bg-slate-900 px-2 py-0.5 font-semibold text-white">3. Storyboard</span>
+                  <span className="text-slate-500">→</span>
+                  <span className="rounded bg-slate-900 px-2 py-0.5 font-semibold text-white">4. Text-to-Image</span>
+                  <span className="text-slate-500">→</span>
+                  <span className="rounded bg-amber-500/20 px-2 py-0.5 font-bold text-amber-300">5. Image-to-Video 10s (Max 1× Regen)</span>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Right: Live 9:16 Phone Sample right beside the chosen buttons */}
