@@ -1,0 +1,41 @@
+name: Massive E-Commerce Video (Fal.ai 10s UGC)
+
+on:
+  workflow_dispatch:
+    inputs:
+      episode_row_id:
+        description: "Supabase reels_queue row UUID"
+        required: true
+      stage:
+        description: "image | video | both"
+        required: true
+        default: "both"
+      video_model:
+        description: "Optional Fal.ai Image-to-Video model override"
+        required: false
+        default: ""
+  repository_dispatch:
+    types: [ugc-massive-video]
+
+jobs:
+  generate-ugc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Run Fal.ai Massive E-Commerce Worker
+        env:
+          EPISODE_ROW_ID: ${{ github.event.client_payload.episode_row_id || github.event.inputs.episode_row_id }}
+          STAGE: ${{ github.event.client_payload.stage || github.event.inputs.stage || 'both' }}
+          VIDEO_MODEL: ${{ github.event.client_payload.video_model || github.event.inputs.video_model || '' }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          FAL_KEY: ${{ secrets.FAL_KEY }}
+        run: python scripts/ugc_massive_worker.py
