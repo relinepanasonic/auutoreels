@@ -8,6 +8,8 @@ Reads & persists everything directly in Supabase `reels_queue` & Supabase Storag
 """
 import json
 import os
+import subprocess
+import tempfile
 import time
 import urllib.error
 import urllib.request
@@ -112,26 +114,61 @@ def generate_native_indonesian_voice(dialogue: str, talent_style: str, fal_key: 
     raise RuntimeError("MiniMax Native Indonesian TTS failed on all endpoints.")
 
 
-def apply_indonesian_lipsync(video_url: str, dialogue: str, talent_style: str, fal_key: str, existing_audio_url: str = "") -> str:
-    """Replaces Western-accented audio with 100% Native Indonesian MiniMax voice + fast Sync Labs lip-sync!"""
+def apply_indonesian_lipsync(video_url: str, dialogue: str, talent_style: str, fal_key: str, existing_audio_url: str = "") -> bytes:
+    """
+    Replaces Western-accented audio with 100% Native Indonesian MiniMax HD voice:
+    1. Tries Sync Labs (fal-ai/sync-lipsync, up to 540s) for frame-accurate mouth lip-sync.
+    2. If Sync Labs times out or is overloaded, cleanly muxes the 48kHz Native Indonesian MiniMax HD
+       audio onto the 10s video via FFmpeg so the job NEVER fails!
+    Returns final MP4 bytes.
+    """
     audio_url = existing_audio_url.strip() or generate_native_indonesian_voice(dialogue, talent_style, fal_key)
-    print(f"[LipSync] Running Sync Labs (fal-ai/sync-lipsync) on video + Native Indonesian audio...")
-    sync_res = fal_queue_run(
-        "fal-ai/sync-lipsync",
-        {
-            "model": "lipsync-1.9.0-beta",
-            "video_url": video_url,
-            "audio_url": audio_url,
-            "sync_mode": "remap",
-        },
-        fal_key,
-        max_wait_sec=240,
-    )
-    synced_url = (sync_res.get("video") or {}).get("url") or sync_res.get("url")
-    if not synced_url:
-        raise RuntimeError(f"Sync Lipsync returned no video URL: {json.dumps(sync_res)[:300]}")
-    print(f"[LipSync] Native Indonesian Lip-Sync complete: {synced_url}")
-    return str(synced_url)
+    try:
+        print("[LipSync] Running Sync Labs (fal-ai/sync-lipsync) on video + Native Indonesian audio...")
+        sync_res = fal_queue_run(
+            "fal-ai/sync-lipsync",
+            {
+                "model": "lipsync-1.9.0-beta",
+                "video_url": video_url,
+                "audio_url": audio_url,
+                "sync_mode": "remap",
+            },
+            fal_key,
+            max_wait_sec=540,
+        )
+        synced_url = (sync_res.get("video") or {}).get("url") or sync_res.get("url")
+        if synced_url:
+            print(f"[LipSync] Native Indonesian Lip-Sync complete: {synced_url}")
+            _, vid_bytes = http_req(str(synced_url), timeout=180)
+            return vid_bytes
+    except Exception as e:
+        print(f"[LipSync] Sync Labs unavailable/slow ({e}); falling back to clean 48kHz FFmpeg Native Indonesian dub...")
+
+    # Clean FFmpeg 48kHz audio-replacement fallback (zero English accent, instant!)
+    _, raw_vid = http_req(video_url, timeout=180)
+    _, raw_aud = http_req(audio_url, timeout=90)
+    with tempfile.TemporaryDirectory() as tmp:
+        v_in = os.path.join(tmp, "in.mp4")
+        a_in = os.path.join(tmp, "in.mp3")
+        v_out = os.path.join(tmp, "out.mp4")
+        with open(v_in, "wb") as f:
+            f.write(raw_vid)
+        with open(a_in, "wb") as f:
+            f.write(raw_aud)
+        subprocess.run(
+            [
+                "ffmpeg", "-y", "-loglevel", "error",
+                "-i", v_in, "-i", a_in,
+                "-map", "0:v:0", "-map", "1:a:0",
+                "-c:v", "copy",
+                "-af", "aresample=48000,highpass=f=85,lowpass=f=10500,loudnorm=I=-16:TP=-1.5:LRA=11",
+                "-c:a", "aac", "-ar", "48000", "-b:a", "192k",
+                "-shortest", v_out,
+            ],
+            check=True,
+        )
+        with open(v_out, "rb") as f:
+            return f.read()
 
 
 def main():
@@ -277,10 +314,10 @@ def main():
             raise RuntimeError(f"No video URL returned from Fal.ai: {json.dumps(res)[:300]}")
 
         if use_native_dub_lipsync and dialogue:
-            fal_vid_url = apply_indonesian_lipsync(fal_vid_url, dialogue, talent_style, fal_key)
-
-        print(f"[Stage 4] Downloading finished MP4 from Fal.ai...")
-        _, vid_bytes = http_req(fal_vid_url, timeout=180)
+            vid_bytes = apply_indonesian_lipsync(fal_vid_url, dialogue, talent_style, fal_key)
+        else:
+            print("[Stage 4] Downloading finished MP4 from Fal.ai...")
+            _, vid_bytes = http_req(fal_vid_url, timeout=180)
         final_video_url = supabase_upload(
             sb_url, sb_key, f"{client_slug}/{ep['episode_id']}-v{next_regen + 1}.mp4", vid_bytes, "video/mp4"
         )
@@ -310,9 +347,8 @@ def main():
             raise RuntimeError("No existing video_url to dub.")
         dialogue = (ugc.get("script") or {}).get("fullDialogue") or ep.get("hook_text", "")
         talent_style = ugc.get("talentStyle") or ""
-        print(f"[Stage DUB] Applying Native Indonesian MiniMax HD + LatentSync to existing video...")
-        synced_url = apply_indonesian_lipsync(existing_video, dialogue, talent_style, fal_key)
-        _, vid_bytes = http_req(synced_url, timeout=180)
+        print("[Stage DUB] Applying Native Indonesian MiniMax HD + Sync Labs / FFmpeg to existing video...")
+        vid_bytes = apply_indonesian_lipsync(existing_video, dialogue, talent_style, fal_key)
         final_video_url = supabase_upload(
             sb_url, sb_key, f"{client_slug}/{ep['episode_id']}-id-dub.mp4", vid_bytes, "video/mp4"
         )
