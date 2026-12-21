@@ -87,11 +87,11 @@ export interface UgcStoryboardShot {
 }
 
 export type UgcVideoModelId =
-  | "fal-ai/kling-video/v2.6/pro/image-to-video"
+  | "bytedance/omnihuman/v2"
+  | "fal-ai/bytedance/omnihuman/v1.5"
   | "fal-ai/veo3.1/lite/image-to-video"
-  | "bytedance/seedance-2.5/image-to-video"
-  | "fal-ai/veo3.1/fast/image-to-video"
-  | "fal-ai/veo3.1/image-to-video";
+  | "fal-ai/veo3.1/image-to-video"
+  | "fal-ai/kling-video/v2.6/pro/image-to-video";
 
 export interface UgcProjectData {
   mode: "massive-ecommerce";

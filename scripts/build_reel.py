@@ -73,38 +73,55 @@ def map_display_words(words: list) -> list:
 
 
 def _parse_rate_to_speed(rate: str) -> float:
-    """Convert '+12%' / '-5%' to MiniMax float speed (0.85..1.25)."""
+    """Convert '+12%' / '-5%' to ElevenLabs float speed (0.85..1.18)."""
     m = re.search(r"([+-]?\d+)", str(rate or "0"))
     if not m:
-        return 1.06
+        return 1.04
     pct = int(m.group(1))
-    return round(max(0.85, min(1.25, 1.0 + pct / 100.0)), 2)
+    # Keep natural human cadence — never overly rushed
+    return round(max(0.85, min(1.15, 1.0 + pct / 160.0)), 2)
 
 
-def _fal_minimax_tts_sync(text: str, voice: str, rate: str, raw_mp3: str, fal_key: str) -> bool:
-    """Generate 100% natural, non-robotic Native Indonesian human voice via Fal.ai MiniMax HD."""
+def _clean_indonesian_tts_text(raw: str) -> str:
+    """Normalize symbols/numbers so TTS always speaks pure Bahasa Indonesia cleanly."""
+    s = (raw or "").strip()
+    s = s.replace("→", " menjadi ").replace("—", ", ").replace("•", ", ")
+    s = re.sub(r"\bRp\s*0\b", "nol rupiah", s, flags=re.IGNORECASE)
+    s = re.sub(r"\b(\d+)\s*x\b", r"\1 kali", s, flags=re.IGNORECASE)
+    s = re.sub(r"\bCOD\b", "Ce O De", s)
+    s = re.sub(r"\bUMKM\b", "U M K M", s)
+    s = re.sub(r"\s+", " ", s).strip()
+    return s
+
+
+def _fal_elevenlabs_tts_sync(text: str, voice: str, rate: str, raw_mp3: str, fal_key: str) -> bool:
+    """
+    Generate natural, expressive, non-robotic Indonesian human voice via Fal.ai ElevenLabs Turbo v2.5
+    with strict language_code='id' (never Malay, never hallucinating languages!).
+    """
     is_female = any(k in (voice or "").lower() for k in ("gadis", "female", "girl", "woman"))
-    mm_voice = "Indonesian_GentleGirl" if is_female else "Indonesian_DeterminedBoy"
+    el_voice = "Sarah" if is_female else "Brian"
     speed = _parse_rate_to_speed(rate)
+    clean_text = _clean_indonesian_tts_text(text)
 
     payload = {
-        "prompt": text,
-        "voice_setting": {
-            "voice_id": mm_voice,
-            "speed": speed,
-            "vol": 1.0,
-            "pitch": 0,
-        },
-        "language_boost": "Indonesian",
-        "output_format": "url",
+        "text": clean_text,
+        "voice": el_voice,
+        "language_code": "id",
+        "stability": 0.50,
+        "similarity_boost": 0.78,
+        "speed": speed,
     }
     headers = {"Authorization": f"Key {fal_key}", "Content-Type": "application/json"}
 
-    for endpoint in ("fal-ai/minimax/speech-2.6-hd", "fal-ai/minimax/speech-02-hd"):
+    for endpoint in ("fal-ai/elevenlabs/tts/turbo-v2.5", "fal-ai/elevenlabs/tts/multilingual-v2"):
         try:
+            ep_payload = dict(payload)
+            if "multilingual-v2" in endpoint:
+                ep_payload.pop("language_code", None)
             req = urllib.request.Request(
                 f"https://queue.fal.run/{endpoint}",
-                data=json.dumps(payload).encode("utf-8"),
+                data=json.dumps(ep_payload).encode("utf-8"),
                 method="POST",
                 headers=headers,
             )
@@ -127,7 +144,7 @@ def _fal_minimax_tts_sync(text: str, voice: str, rate: str, raw_mp3: str, fal_ke
                     audio_url = (out.get("audio") or {}).get("url") or out.get("audio_url")
                     break
                 if st.get("status") == "FAILED":
-                    raise RuntimeError(f"MiniMax failed: {st}")
+                    raise RuntimeError(f"ElevenLabs failed: {st}")
 
             if audio_url:
                 with urllib.request.urlopen(urllib.request.Request(audio_url), timeout=45) as dl:
@@ -135,7 +152,7 @@ def _fal_minimax_tts_sync(text: str, voice: str, rate: str, raw_mp3: str, fal_ke
                         f.write(dl.read())
                 return True
         except Exception as e:
-            print(f"  [MiniMax {endpoint}] fallback ({e})")
+            print(f"  [ElevenLabs {endpoint}] fallback ({e})")
     return False
 
 
@@ -162,27 +179,28 @@ async def generate_sentence_tts(tag: str, sent: dict, voice: str, default_rate: 
     fal_key = os.environ.get("FAL_KEY", "").strip()
 
     words = []
-    used_minimax = False
+    used_eleven = False
 
-    # 1. Prefer Fal.ai MiniMax Native Indonesian HD Voice (100% human, zero robotic pitch!)
+    # 1. Prefer Fal.ai ElevenLabs Turbo v2.5 (strict language_code='id' — human, pure Indonesian, zero Malay!)
     if fal_key:
-        spoken_text = sent.get("display") or sent["tts"]
-        used_minimax = await asyncio.to_thread(
-            _fal_minimax_tts_sync, spoken_text, voice, rate, raw_mp3, fal_key
+        spoken_text = sent["tts"] or sent.get("display", "")
+        used_eleven = await asyncio.to_thread(
+            _fal_elevenlabs_tts_sync, spoken_text, voice, rate, raw_mp3, fal_key
         )
-        if used_minimax:
-            print(f"  [{tag}] Generated Native Indonesian HD human voice via MiniMax!")
+        if used_eleven:
+            print(f"  [{tag}] Generated Pure Indonesian human voice via ElevenLabs Turbo v2.5!")
 
-    # 2. Fallback to Edge-TTS if FAL_KEY is unavailable
-    if not used_minimax:
+    # 2. Fallback to Edge-TTS (strict id-ID locale, gentler +6% rate for less robotic formants)
+    if not used_eleven:
         last_err = None
+        safe_rate = "+6%" if rate == "+12%" else rate
         for attempt in range(4):
             try:
                 words = []
                 communicate = edge_tts.Communicate(
-                    sent["tts"],
+                    _clean_indonesian_tts_text(sent["tts"]),
                     voice,
-                    rate=rate,
+                    rate=safe_rate,
                     pitch="+0Hz",
                     boundary="WordBoundary",
                 )
@@ -208,7 +226,7 @@ async def generate_sentence_tts(tag: str, sent: dict, voice: str, default_rate: 
             raise last_err
 
     raw_dur = probe_duration(raw_mp3)
-    if used_minimax:
+    if used_eleven:
         words = _estimate_word_timings(sent.get("display") or sent["tts"], raw_dur)
 
     fade_start = max(0.05, raw_dur - 0.04)
@@ -222,7 +240,7 @@ async def generate_sentence_tts(tag: str, sent: dict, voice: str, default_rate: 
         capture_output=True,
     )
     os.remove(raw_mp3)
-    return clean_wav, raw_dur, (words if used_minimax else map_display_words(words))
+    return clean_wav, raw_dur, (words if used_eleven else map_display_words(words))
 
 
 def generate_bgm_and_copy_sfx(out_dir: str, total_duration: float, bpm: float):

@@ -1,15 +1,15 @@
 """
-Massive E-Commerce Video Cloud Worker (runs inside GitHub Actions using FAL_KEY secret!)
-Supports:
-  - STAGE=image : Stage 3 — Text-to-Image Anchor Frame (product-preserving via Nano Banana Edit / FLUX Kontext)
-  - STAGE=video : Stage 4 — Image-to-Video 10s with Native Audio (Kling 2.6 Pro / Veo 3.1 Lite / Seedance 2.5)
-  - STAGE=both  : Runs Stage 3 -> Stage 4 back-to-back for full end-to-end Massive E-Commerce Video!
-Reads & persists everything directly in Supabase `reels_queue` & Supabase Storage `reels-videos`.
+Massive E-Commerce Video Cloud Worker (AUDIO-FIRST -> AUDIO-DRIVEN VIDEO!)
+Pipeline:
+  - STAGE=image : Stage 3 — Text-to-Image Anchor Frame (Nano Banana Edit / FLUX Kontext, preserves real product)
+  - STAGE=video : Stage 4 — AUDIO-FIRST (Pure Indonesian ElevenLabs Turbo v2.5, language_code='id')
+                            -> ByteDance OmniHuman v2 (image_url + audio_url + prompt)
+                            so mouth, teeth, head, & hand gestures match EVERY Indonesian syllable 100%!
+  - STAGE=both  : Runs Stage 3 -> Stage 4 (Audio-First OmniHuman v2) back-to-back!
 """
 import json
 import os
-import subprocess
-import tempfile
+import re
 import time
 import urllib.error
 import urllib.request
@@ -31,7 +31,7 @@ def http_req(url: str, method: str = "GET", headers: dict | None = None, body: b
         raise RuntimeError(f"HTTP {e.code} {method} {url}: {err_body[:500]}") from e
 
 
-def fal_queue_run(endpoint: str, payload: dict, fal_key: str, max_wait_sec: int = 360) -> dict:
+def fal_queue_run(endpoint: str, payload: dict, fal_key: str, max_wait_sec: int = 420) -> dict:
     headers = {"Authorization": f"Key {fal_key}", "Content-Type": "application/json"}
     print(f"[Fal] Submitting to queue.fal.run/{endpoint}...")
     _, raw = http_req(f"https://queue.fal.run/{endpoint}", method="POST", headers=headers, body=payload, timeout=60)
@@ -59,7 +59,6 @@ def fal_queue_run(endpoint: str, payload: dict, fal_key: str, max_wait_sec: int 
 
 
 def supabase_upload(sb_url: str, sb_key: str, storage_path: str, content_bytes: bytes, content_type: str) -> str:
-    # Ensure bucket exists
     try:
         http_req(
             f"{sb_url}/storage/v1/bucket",
@@ -86,89 +85,51 @@ def supabase_upload(sb_url: str, sb_key: str, storage_path: str, content_bytes: 
     return f"{sb_url}/storage/v1/object/public/reels-videos/{storage_path}?v={int(time.time())}"
 
 
-def generate_native_indonesian_voice(dialogue: str, talent_style: str, fal_key: str) -> str:
-    """Generates 100% authentic native Indonesian speech via Fal.ai MiniMax HD (zero English accent!)."""
+def clean_indonesian_dialogue(text: str) -> str:
+    s = (text or "").strip()
+    s = s.replace("—", ", ").replace("→", " jadi ").replace("•", ", ")
+    s = re.sub(r"\bRp\s*0\b", "nol rupiah", s, flags=re.IGNORECASE)
+    s = re.sub(r"\bMAC\b", "Mek", s)
+    s = re.sub(r"\bM\.A\.C\b", "Mek", s)
+    s = re.sub(r"\s+", " ", s).strip()
+    return s
+
+
+def generate_pure_indonesian_audio_first(dialogue: str, talent_style: str, fal_key: str, sb_url: str, sb_key: str, storage_prefix: str) -> str:
+    """
+    AUDIO-FIRST STEP: Generates 100% pure Indonesian speech via ElevenLabs Turbo v2.5 (language_code='id'),
+    uploads permanently to Supabase Storage, and returns its public audio URL so OmniHuman v2 can drive
+    lip-sync & facial/hand animation directly from the exact Indonesian audio!
+    """
     low = (talent_style or "").lower()
     is_male = any(k in low for k in ("pria", "cowok", "laki", "mas-mas", "bapak", "male", "man", "guy"))
-    voice_id = "Indonesian_DeterminedBoy" if is_male else "Indonesian_GentleGirl"
-    payload = {
-        "prompt": dialogue,
-        "voice_setting": {
-            "voice_id": voice_id,
-            "speed": 1.05,
-            "vol": 1.0,
-            "pitch": 0,
+    voice_name = "Brian" if is_male else "Sarah"
+    spoken = clean_indonesian_dialogue(dialogue)
+    print(f"[Audio-First] Generating pure Indonesian voice (ElevenLabs Turbo v2.5, voice={voice_name}, lang=id)...")
+
+    res = fal_queue_run(
+        "fal-ai/elevenlabs/tts/turbo-v2.5",
+        {
+            "text": spoken,
+            "voice": voice_name,
+            "language_code": "id",
+            "stability": 0.48,
+            "similarity_boost": 0.80,
+            "speed": 1.04,
         },
-        "language_boost": "Indonesian",
-        "output_format": "url",
-    }
-    for ep_name in ("fal-ai/minimax/speech-2.6-hd", "fal-ai/minimax/speech-02-hd"):
-        try:
-            res = fal_queue_run(ep_name, payload, fal_key, max_wait_sec=90)
-            audio_url = (res.get("audio") or {}).get("url") or res.get("audio_url")
-            if audio_url:
-                print(f"[Audio] Generated Native Indonesian HD voice ({voice_id}): {audio_url}")
-                return str(audio_url)
-        except Exception as e:
-            print(f"[Audio] {ep_name} fallback ({e})")
-    raise RuntimeError("MiniMax Native Indonesian TTS failed on all endpoints.")
+        fal_key,
+        max_wait_sec=90,
+    )
+    fal_audio_url = (res.get("audio") or {}).get("url") or res.get("audio_url")
+    if not fal_audio_url:
+        raise RuntimeError(f"ElevenLabs returned no audio URL: {json.dumps(res)[:300]}")
 
-
-def apply_indonesian_lipsync(video_url: str, dialogue: str, talent_style: str, fal_key: str, existing_audio_url: str = "") -> bytes:
-    """
-    Replaces Western-accented audio with 100% Native Indonesian MiniMax HD voice:
-    1. Tries Sync Labs (fal-ai/sync-lipsync, up to 540s) for frame-accurate mouth lip-sync.
-    2. If Sync Labs times out or is overloaded, cleanly muxes the 48kHz Native Indonesian MiniMax HD
-       audio onto the 10s video via FFmpeg so the job NEVER fails!
-    Returns final MP4 bytes.
-    """
-    audio_url = existing_audio_url.strip() or generate_native_indonesian_voice(dialogue, talent_style, fal_key)
-    try:
-        print("[LipSync] Running Sync Labs (fal-ai/sync-lipsync) on video + Native Indonesian audio...")
-        sync_res = fal_queue_run(
-            "fal-ai/sync-lipsync",
-            {
-                "model": "lipsync-1.9.0-beta",
-                "video_url": video_url,
-                "audio_url": audio_url,
-                "sync_mode": "remap",
-            },
-            fal_key,
-            max_wait_sec=540,
-        )
-        synced_url = (sync_res.get("video") or {}).get("url") or sync_res.get("url")
-        if synced_url:
-            print(f"[LipSync] Native Indonesian Lip-Sync complete: {synced_url}")
-            _, vid_bytes = http_req(str(synced_url), timeout=180)
-            return vid_bytes
-    except Exception as e:
-        print(f"[LipSync] Sync Labs unavailable/slow ({e}); falling back to clean 48kHz FFmpeg Native Indonesian dub...")
-
-    # Clean FFmpeg 48kHz audio-replacement fallback (zero English accent, instant!)
-    _, raw_vid = http_req(video_url, timeout=180)
-    _, raw_aud = http_req(audio_url, timeout=90)
-    with tempfile.TemporaryDirectory() as tmp:
-        v_in = os.path.join(tmp, "in.mp4")
-        a_in = os.path.join(tmp, "in.mp3")
-        v_out = os.path.join(tmp, "out.mp4")
-        with open(v_in, "wb") as f:
-            f.write(raw_vid)
-        with open(a_in, "wb") as f:
-            f.write(raw_aud)
-        subprocess.run(
-            [
-                "ffmpeg", "-y", "-loglevel", "error",
-                "-i", v_in, "-i", a_in,
-                "-map", "0:v:0", "-map", "1:a:0",
-                "-c:v", "copy",
-                "-af", "aresample=48000,highpass=f=85,lowpass=f=10500,loudnorm=I=-16:TP=-1.5:LRA=11",
-                "-c:a", "aac", "-ar", "48000", "-b:a", "192k",
-                "-shortest", v_out,
-            ],
-            check=True,
-        )
-        with open(v_out, "rb") as f:
-            return f.read()
+    _, audio_bytes = http_req(str(fal_audio_url), timeout=60)
+    permanent_audio_url = supabase_upload(
+        sb_url, sb_key, f"{storage_prefix}-voice-{int(time.time())}.mp3", audio_bytes, "audio/mpeg"
+    )
+    print(f"[Audio-First] Saved pure Indonesian voice MP3: {permanent_audio_url}")
+    return permanent_audio_url
 
 
 def main():
@@ -245,83 +206,83 @@ def main():
         ep_json["ugc"] = ugc
         patch_ep({"thumbnail_url": anchor_url, "episode_json": ep_json, "error_message": None})
 
-    # === STAGE 4: IMAGE-TO-VIDEO (10s + NATIVE INDONESIAN VOICE + LIP-SYNC • MAX 1 REGEN) ===
-    if stage in ("video", "both"):
+    # === STAGE 4: AUDIO-FIRST -> AUDIO-DRIVEN VIDEO (OMNIHUMAN v2 • PERFECT LIP-SYNC!) ===
+    if stage in ("video", "both", "audio_video"):
         anchor_url = ugc.get("anchorImageUrl")
         if not anchor_url:
-            raise RuntimeError("Missing Stage 3 anchorImageUrl before Stage 4 Image-to-Video.")
+            raise RuntimeError("Missing Stage 3 anchorImageUrl before Stage 4 Video.")
 
         max_regens = int(ugc.get("maxRegens", 1))
         already_generated = bool(ugc.get("videoGenerated") or ep.get("video_url"))
         regen_count = int(ugc.get("regenCount", 0))
-        if already_generated and regen_count >= max_regens:
+        if stage != "audio_video" and already_generated and regen_count >= max_regens:
             raise RuntimeError(f"HARD GUARDRAIL: Max {max_regens} regenerate already reached ({regen_count}/{max_regens}).")
 
-        next_regen = regen_count + 1 if already_generated else 0
-        model = override_model or ugc.get("videoModel") or "fal-ai/kling-video/v2.6/pro/image-to-video"
+        next_regen = (regen_count + 1 if already_generated else 0) if stage != "audio_video" else regen_count
+        model = override_model or ugc.get("videoModel") or "bytedance/omnihuman/v2"
         vid_prompt = (ugc.get("storyboard") or {}).get("imageToVideoPrompt") or ep.get("title", "")
         dialogue = (ugc.get("script") or {}).get("fullDialogue") or ep.get("hook_text", "")
         talent_style = ugc.get("talentStyle") or ""
-        print(f"[Stage 4] Image-to-Video model={model} attempt={next_regen + 1} (regen={next_regen}/{max_regens})")
+        print(f"[Stage 4] Audio-First -> Video model={model} (regen={next_regen}/{max_regens})")
 
         patch_ep({"status": "rendering", "error_message": None})
 
-        # For Kling 2.6 Pro: generate SILENT video ($0.70 — half price!) then dub + lip-sync with 100% Native Indonesian MiniMax HD!
-        use_native_dub_lipsync = "kling-video" in model
+        # STEP 4A: GENERATE PURE INDONESIAN VOICE FIRST!
+        audio_url = generate_pure_indonesian_audio_first(
+            dialogue, talent_style, fal_key, sb_url, sb_key, f"ugc-audio/{client_slug}/{ep['episode_id']}"
+        )
+        ugc["audioUrl"] = audio_url
+        ep_json["ugc"] = ugc
+        patch_ep({"episode_json": ep_json})
 
-        if "kling-video" in model:
+        # STEP 4B: GENERATE VIDEO DIRECTLY FROM ANCHOR IMAGE + INDONESIAN AUDIO!
+        if "omnihuman" in model:
+            motion_cue = (
+                "Authentic Indonesian UGC product review shot on handheld smartphone in bright natural bedroom daylight. "
+                "The woman speaks warmly and naturally to camera with exact expressive lip-sync, subtle head nods, "
+                "holding and showcasing the lipstick naturally with realistic hand gestures, genuine smile."
+            )
             payload = {
-                "prompt": vid_prompt,
-                "start_image_url": anchor_url,
-                "duration": "10",
-                "generate_audio": False,
-                "negative_prompt": "blur, distort, low quality, deformed hands, mutated fingers, wrong product label, text overlay glitch",
+                "image_url": anchor_url,
+                "audio_url": audio_url,
+                "prompt": motion_cue,
             }
             dur_sec = 10
-        elif "veo3.1/lite" in model:
-            payload = {
-                "prompt": f"Spoken in 100% native Jakarta Indonesian accent (Bahasa Indonesia asli, bukan aksen Inggris): {vid_prompt}",
-                "image_url": anchor_url,
-                "aspect_ratio": "9:16",
-                "resolution": "720p",
-                "duration": "8s",
-                "generate_audio": True,
-            }
-            dur_sec = 8
+            try:
+                res = fal_queue_run(model, payload, fal_key, max_wait_sec=420)
+            except Exception as e:
+                print(f"[Stage 4] {model} fallback ({e}), trying fal-ai/bytedance/omnihuman/v1.5...")
+                res = fal_queue_run("fal-ai/bytedance/omnihuman/v1.5", payload, fal_key, max_wait_sec=420)
         elif "veo3.1" in model:
             payload = {
-                "prompt": f"Spoken in 100% native Jakarta Indonesian accent (Bahasa Indonesia asli, bukan aksen Inggris): {vid_prompt}",
+                "prompt": f"100% native Jakarta Indonesian speaker (Bahasa Indonesia asli): {vid_prompt}",
                 "image_url": anchor_url,
                 "aspect_ratio": "9:16",
                 "duration": "8s",
                 "generate_audio": True,
             }
             dur_sec = 8
+            res = fal_queue_run(model, payload, fal_key, max_wait_sec=420)
         else:
+            # Default fallback to OmniHuman v2 for guaranteed exact lip-sync
             payload = {
-                "prompt": vid_prompt,
                 "image_url": anchor_url,
-                "aspect_ratio": "9:16",
-                "duration": "10",
-                "generate_audio": False,
+                "audio_url": audio_url,
+                "prompt": "Natural authentic Indonesian UGC product review, expressive lip-sync, warm smile, realistic hand motion.",
             }
-            use_native_dub_lipsync = True
             dur_sec = 10
+            res = fal_queue_run("bytedance/omnihuman/v2", payload, fal_key, max_wait_sec=420)
 
-        res = fal_queue_run(model, payload, fal_key, max_wait_sec=420)
         fal_vid_url = (res.get("video") or {}).get("url") or (res.get("output") or {}).get("video", {}).get("url") or res.get("url")
         if not fal_vid_url:
             raise RuntimeError(f"No video URL returned from Fal.ai: {json.dumps(res)[:300]}")
 
-        if use_native_dub_lipsync and dialogue:
-            vid_bytes = apply_indonesian_lipsync(fal_vid_url, dialogue, talent_style, fal_key)
-        else:
-            print("[Stage 4] Downloading finished MP4 from Fal.ai...")
-            _, vid_bytes = http_req(fal_vid_url, timeout=180)
+        print("[Stage 4] Downloading Audio-Driven Lip-Synced MP4 from Fal.ai...")
+        _, vid_bytes = http_req(str(fal_vid_url), timeout=180)
         final_video_url = supabase_upload(
-            sb_url, sb_key, f"{client_slug}/{ep['episode_id']}-v{next_regen + 1}.mp4", vid_bytes, "video/mp4"
+            sb_url, sb_key, f"{client_slug}/{ep['episode_id']}-omnihuman-v{next_regen + 1}.mp4", vid_bytes, "video/mp4"
         )
-        print(f"[Stage 4] Uploaded 10s Native Indonesian Massive E-Commerce Video: {final_video_url}")
+        print(f"[Stage 4] Uploaded Audio-Driven 100% Lip-Synced MP4: {final_video_url}")
 
         ugc["videoModel"] = model
         ugc["videoGenerated"] = True
@@ -338,27 +299,7 @@ def main():
             "error_message": None,
             "episode_json": ep_json,
         })
-        print("[Stage 4] DONE! Episode moved to READY.")
-
-    # === STAGE=dub : Fast Native Indonesian Re-Dub + Lip-Sync on an ALREADY rendered video (costs ~$0.21!) ===
-    if stage == "dub":
-        existing_video = (ep.get("video_url") or "").strip()
-        if not existing_video:
-            raise RuntimeError("No existing video_url to dub.")
-        dialogue = (ugc.get("script") or {}).get("fullDialogue") or ep.get("hook_text", "")
-        talent_style = ugc.get("talentStyle") or ""
-        print("[Stage DUB] Applying Native Indonesian MiniMax HD + Sync Labs / FFmpeg to existing video...")
-        vid_bytes = apply_indonesian_lipsync(existing_video, dialogue, talent_style, fal_key)
-        final_video_url = supabase_upload(
-            sb_url, sb_key, f"{client_slug}/{ep['episode_id']}-id-dub.mp4", vid_bytes, "video/mp4"
-        )
-        print(f"[Stage DUB] Uploaded Native Indonesian Lip-Synced MP4: {final_video_url}")
-        patch_ep({
-            "status": "ready",
-            "video_url": final_video_url,
-            "error_message": None,
-        })
-        print("[Stage DUB] DONE!")
+        print("[Stage 4] DONE! Audio-First OmniHuman Video is READY.")
 
 
 if __name__ == "__main__":

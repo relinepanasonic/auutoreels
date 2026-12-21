@@ -30,28 +30,28 @@ const VIDEO_MODELS: Array<{
   desc: string;
 }> = [
   {
-    id: "fal-ai/kling-video/v2.6/pro/image-to-video",
-    label: "Kling 2.6 Pro • 10s Native Audio (Rekomendasi)",
-    estCost: "~Rp22,600 / video",
-    desc: "Tepat 10 detik, gerakan tangan & produk sangat rapi + audio/lip-sync native.",
+    id: "bytedance/omnihuman/v2",
+    label: "OmniHuman v2 • Audio-First 100% Lip-Sync (Rekomendasi)",
+    estCost: "~Rp17,000 / 10s",
+    desc: "Generate suara Indonesia DULU lalu video mengikuti gerak bibir 100% sinkron!",
+  },
+  {
+    id: "fal-ai/bytedance/omnihuman/v1.5",
+    label: "OmniHuman v1.5 • Audio-First Pro Lip-Sync",
+    estCost: "~Rp26,000 / 10s",
+    desc: "Audio-driven lip-sync & gestur tangan ekspresif kualitas studio.",
   },
   {
     id: "fal-ai/veo3.1/lite/image-to-video",
-    label: "Veo 3.1 Lite • 8s Hemat (Skala Massal)",
-    estCost: "~Rp6,500 / video",
-    desc: "Paling hemat untuk testing puluhan variasi produk sekaligus.",
-  },
-  {
-    id: "bytedance/seedance-2.5/image-to-video",
-    label: "Seedance 2.5 • 10s Multi-Shot Native Audio",
-    estCost: "~Rp48,000 / video",
-    desc: "Multi-shot sinematik halus dalam 1 klip 10 detik.",
+    label: "Veo 3.1 Lite • 8s Multi-Shot Hemat",
+    estCost: "~Rp6,500 / 8s",
+    desc: "Cocok untuk B-roll produk & multi-shot aesthetic tanpa talking-head close-up.",
   },
   {
     id: "fal-ai/veo3.1/image-to-video",
-    label: "Veo 3.1 Full • Cinema Lip-Sync",
-    estCost: "~Rp52,000 / video",
-    desc: "Kualitas realisme & lip-sync tertinggi untuk hero ad.",
+    label: "Veo 3.1 Full • Cinema Multi-Shot",
+    estCost: "~Rp52,000 / 8s",
+    desc: "Kualitas sinematik tertinggi untuk hero commercial.",
   },
 ];
 
@@ -105,7 +105,7 @@ export function MassiveEcommerceStudio({
   );
   const [ctaText, setCtaText] = useState("Klik keranjang kuning sekarang sebelum kehabisan!");
   const [videoModel, setVideoModel] = useState<UgcVideoModelId>(
-    "fal-ai/kling-video/v2.6/pro/image-to-video"
+    "bytedance/omnihuman/v2"
   );
   const [textToImagePrompt, setTextToImagePrompt] = useState("");
   const [imageToVideoPrompt, setImageToVideoPrompt] = useState("");

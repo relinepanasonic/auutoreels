@@ -86,7 +86,7 @@ export async function POST(req: Request) {
       adAngle: "talking-demo",
       ctaText: "",
       durationSeconds: 10,
-      videoModel: "fal-ai/kling-video/v2.6/pro/image-to-video",
+      videoModel: "bytedance/omnihuman/v2",
       regenCount: 0,
       maxRegens: 1,
     };
