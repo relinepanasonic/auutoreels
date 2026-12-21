@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
 import { publishInstagramReel } from "@/lib/publishers";
 
-export const maxDuration = 120;
+export const maxDuration = 240;
 
 /**
  * Daily Vercel Cron (04:00 UTC / 11:00 WIB):

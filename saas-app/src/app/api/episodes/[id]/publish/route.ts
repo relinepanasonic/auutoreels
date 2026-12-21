@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
 import { publishInstagramReel } from "@/lib/publishers";
 
-export const maxDuration = 120;
+export const maxDuration = 240;
 
 /**
  * 1-click Publish Now for a `ready` episode (publishes immediately to connected platforms).
@@ -46,6 +46,7 @@ export async function POST(
     );
   }
 
+  const existingIds = (reel.platform_post_ids || {}) as Record<string, string>;
   const postIds: Record<string, string> = {};
   const errors: string[] = [];
 
@@ -57,6 +58,16 @@ export async function POST(
           accessToken: acc.access_token,
           videoUrl: reel.video_url,
           caption: reel.caption || reel.title,
+          existingContainerId: existingIds.instagram_container_id,
+          onContainerCreated: async (cid) => {
+            await sb
+              .from("reels_queue")
+              .update({
+                platform_post_ids: { ...existingIds, instagram_container_id: cid },
+                updated_at: new Date().toISOString(),
+              })
+              .eq("id", reel.id);
+          },
         });
         postIds.instagram = pub.postId;
       } catch (err) {
