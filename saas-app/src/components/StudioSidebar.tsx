@@ -257,6 +257,10 @@ export function StudioSidebar({
             <span className="text-emerald-400">GitHub Actions</span>
           </div>
           <div className="flex justify-between">
+            <span>AI Produce + Render</span>
+            <span className="text-amber-300">09:00 WIB</span>
+          </div>
+          <div className="flex justify-between">
             <span>Auto-Publish Cron</span>
             <span className="text-slate-300">11:00 WIB</span>
           </div>
