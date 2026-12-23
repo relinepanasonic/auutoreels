@@ -554,6 +554,116 @@ export interface AiUsageSummary {
   recentLogs?: AiUsageLogEntry[];
 }
 
+export type ContentPackagePresetId =
+  | "regular-ig"
+  | "full-reels"
+  | "full-carousel"
+  | "custom";
+
+export interface ContentPackageConfig {
+  preset: ContentPackagePresetId;
+  feedsPerMonth: number;
+  carouselsPerMonth: number;
+  minSlidesPerCarousel: number;
+  reelsPerMonth: number;
+}
+
+export const CONTENT_PACKAGE_PRESETS: Array<{
+  id: ContentPackagePresetId;
+  number: number;
+  name: string;
+  badge: string;
+  summary: string;
+  feedsPerMonth: number;
+  carouselsPerMonth: number;
+  minSlidesPerCarousel: number;
+  reelsPerMonth: number;
+}> = [
+  {
+    id: "regular-ig",
+    number: 1,
+    name: "Regular IG",
+    badge: "30 Konten / bln",
+    summary: "10 Feed | 5 Carousel (min 5 gambar) | 15 Reels",
+    feedsPerMonth: 10,
+    carouselsPerMonth: 5,
+    minSlidesPerCarousel: 5,
+    reelsPerMonth: 15,
+  },
+  {
+    id: "full-reels",
+    number: 2,
+    name: "Full Reels",
+    badge: "25 Reels / bln",
+    summary: "25 Reels fokus jangkauan & viralitas",
+    feedsPerMonth: 0,
+    carouselsPerMonth: 0,
+    minSlidesPerCarousel: 5,
+    reelsPerMonth: 25,
+  },
+  {
+    id: "full-carousel",
+    number: 3,
+    name: "Full Carousel",
+    badge: "30 Carousel / bln",
+    summary: "30 Carousel (min 5 gambar / carousel) fokus Save & Edukasi",
+    feedsPerMonth: 0,
+    carouselsPerMonth: 30,
+    minSlidesPerCarousel: 5,
+    reelsPerMonth: 0,
+  },
+  {
+    id: "custom",
+    number: 4,
+    name: "Custom",
+    badge: "Bebas Atur",
+    summary: "Atur sendiri jumlah Feed, Carousel & Reels per bulan",
+    feedsPerMonth: 10,
+    carouselsPerMonth: 5,
+    minSlidesPerCarousel: 5,
+    reelsPerMonth: 15,
+  },
+];
+
+export const DEFAULT_CONTENT_PACKAGE: ContentPackageConfig = {
+  preset: "regular-ig",
+  feedsPerMonth: 10,
+  carouselsPerMonth: 5,
+  minSlidesPerCarousel: 5,
+  reelsPerMonth: 15,
+};
+
+export function normalizeContentPackage(
+  raw?: Partial<ContentPackageConfig> | null
+): ContentPackageConfig {
+  const preset: ContentPackagePresetId =
+    raw?.preset &&
+    ["regular-ig", "full-reels", "full-carousel", "custom"].includes(raw.preset)
+      ? (raw.preset as ContentPackagePresetId)
+      : "regular-ig";
+
+  const presetMeta =
+    CONTENT_PACKAGE_PRESETS.find((p) => p.id === preset) || CONTENT_PACKAGE_PRESETS[0];
+
+  if (preset !== "custom") {
+    return {
+      preset,
+      feedsPerMonth: presetMeta.feedsPerMonth,
+      carouselsPerMonth: presetMeta.carouselsPerMonth,
+      minSlidesPerCarousel: presetMeta.minSlidesPerCarousel,
+      reelsPerMonth: presetMeta.reelsPerMonth,
+    };
+  }
+
+  return {
+    preset: "custom",
+    feedsPerMonth: Math.max(0, Math.round(Number(raw?.feedsPerMonth ?? 10))),
+    carouselsPerMonth: Math.max(0, Math.round(Number(raw?.carouselsPerMonth ?? 5))),
+    minSlidesPerCarousel: Math.max(5, Math.round(Number(raw?.minSlidesPerCarousel ?? 5))),
+    reelsPerMonth: Math.max(0, Math.round(Number(raw?.reelsPerMonth ?? 15))),
+  };
+}
+
 export interface BrandKitJson {
   clientId?: string;
   name?: string;
@@ -562,6 +672,7 @@ export interface BrandKitJson {
   stylePreset?: StylePresetId;
   styleNotes?: string;
   growthGoal?: GrowthGoalConfig;
+  contentPackage?: ContentPackageConfig;
   aiUsage?: AiUsageSummary;
   colors?: {
     bgDark?: string;

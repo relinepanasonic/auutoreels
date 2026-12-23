@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
-import { computeGrowthBlueprint } from "@/lib/studio-types";
+import { computeGrowthBlueprint, normalizeContentPackage } from "@/lib/studio-types";
 import { createClaudeText, parseClaudeJson, recordClientAiUsage } from "@/lib/claude";
 
 export const maxDuration = 120;
@@ -166,8 +166,10 @@ export async function POST(req: Request) {
   }
 
   const blueprint = computeGrowthBlueprint(client.brand_kit?.growthGoal || {});
+  const contentPkg = normalizeContentPackage(client.brand_kit?.contentPackage);
   const growthGoal = blueprint.goal;
   const goalDirective = `STEP 0 SINGLE-FOCUS GOAL: ${growthGoal.targetValue.toLocaleString()} ${blueprint.meta.label} in ${growthGoal.timeframeDays} days.
+STEP 0 MONTHLY CONTENT PACKAGE (${contentPkg.preset}): ${contentPkg.feedsPerMonth} Feed | ${contentPkg.carouselsPerMonth} Carousel (min ${contentPkg.minSlidesPerCarousel} images/carousel) | ${contentPkg.reelsPerMonth} Reels per month.
 ACTIVE AI STRATEGY MODE: ${blueprint.strategyMode} (${blueprint.recommendedPostsPerWeek} posts/week, target ~${blueprint.targetAvgPerReel.toLocaleString()} ${blueprint.meta.unit}/Reel, benchmark: ${blueprint.conversionTarget}).
 MANDATORY HOOK/BODY/CTA PLAYBOOK (100% focused on maximizing ${blueprint.meta.label}):
 - ${blueprint.aiTactics.join("\n- ")}

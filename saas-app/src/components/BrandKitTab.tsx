@@ -20,6 +20,9 @@ import {
 import {
   BrandKitJson,
   ClientRow,
+  CONTENT_PACKAGE_PRESETS,
+  ContentPackageConfig,
+  ContentPackagePresetId,
   GOAL_META,
   GoalFocus,
   GrowthGoalConfig,
@@ -30,6 +33,7 @@ import {
   formatDateID,
   formatNum,
   isRealityPreset,
+  normalizeContentPackage,
   normalizeGrowthGoal,
   parseFormattedNum,
 } from "@/lib/studio-types";
@@ -85,6 +89,42 @@ export function BrandKitTab({
   const [currentValue, setCurrentValue] = useState<number>(initialGoal.currentValue || 0);
   const [timeframeDays, setTimeframeDays] = useState<number>(initialGoal.timeframeDays);
 
+  const initialPkg = normalizeContentPackage(bk.contentPackage);
+  const [pkgPreset, setPkgPreset] = useState<ContentPackagePresetId>(initialPkg.preset);
+  const [feedsPerMonth, setFeedsPerMonth] = useState<number>(initialPkg.feedsPerMonth);
+  const [carouselsPerMonth, setCarouselsPerMonth] = useState<number>(initialPkg.carouselsPerMonth);
+  const [minSlidesPerCarousel, setMinSlidesPerCarousel] = useState<number>(
+    initialPkg.minSlidesPerCarousel
+  );
+  const [reelsPerMonth, setReelsPerMonth] = useState<number>(initialPkg.reelsPerMonth);
+
+  function handleSelectPackage(nextPreset: ContentPackagePresetId) {
+    setPkgPreset(nextPreset);
+    if (nextPreset !== "custom") {
+      const found = CONTENT_PACKAGE_PRESETS.find((p) => p.id === nextPreset);
+      if (found) {
+        setFeedsPerMonth(found.feedsPerMonth);
+        setCarouselsPerMonth(found.carouselsPerMonth);
+        setMinSlidesPerCarousel(found.minSlidesPerCarousel);
+        setReelsPerMonth(found.reelsPerMonth);
+      }
+    }
+  }
+
+  const liveContentPackage: ContentPackageConfig = normalizeContentPackage({
+    preset: pkgPreset,
+    feedsPerMonth,
+    carouselsPerMonth,
+    minSlidesPerCarousel,
+    reelsPerMonth,
+  });
+  const totalMonthlyPosts =
+    liveContentPackage.feedsPerMonth +
+    liveContentPackage.carouselsPerMonth +
+    liveContentPackage.reelsPerMonth;
+  const totalCarouselSlides =
+    liveContentPackage.carouselsPerMonth * liveContentPackage.minSlidesPerCarousel;
+
   function handleSelectGoalFocus(nextFocus: GoalFocus) {
     setGoalFocus(nextFocus);
     setTargetValue(GOAL_META[nextFocus].defaultTarget);
@@ -119,6 +159,7 @@ export function BrandKitTab({
         stylePreset,
         styleNotes: styleNotes.trim(),
         growthGoal: liveGoal,
+        contentPackage: liveContentPackage,
         colors: {
           bgDark: primary,
           primary,
@@ -326,6 +367,124 @@ export function BrandKitTab({
               Benchmark: <strong className="text-slate-200">{blueprint.conversionTarget}</strong> • Klik <strong>Simpan</strong> di bawah agar Claude di Step 1 memakai strategi ini.
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* Paket Konten Bulanan (1. Regular IG | 2. Full Reels | 3. Full Carousel | 4. Custom) */}
+      <section className="rounded-2xl border border-slate-800 bg-[#0D1524] p-6">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <div className="flex items-center gap-2 text-base font-extrabold text-white">
+              <Cpu className="h-4 w-4 text-sky-400" />
+              Paket Konten Bulanan (Monthly Content Mix)
+            </div>
+            <p className="mt-0.5 text-xs text-slate-400">
+              Pilih komposisi Feed, Carousel &amp; Reels per bulan untuk workspace ini.
+            </p>
+          </div>
+          <span className="rounded-full border border-sky-500/35 bg-sky-500/10 px-3 py-1 text-xs font-bold text-sky-300">
+            Total: {formatNum(totalMonthlyPosts)} Konten / bulan
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {CONTENT_PACKAGE_PRESETS.map((p) => {
+            const active = pkgPreset === p.id;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                onClick={() => handleSelectPackage(p.id)}
+                className={`flex flex-col justify-between rounded-2xl border p-4 text-left transition ${
+                  active
+                    ? "border-sky-400 bg-sky-500/12 ring-1 ring-sky-400/50"
+                    : "border-slate-800 bg-slate-900/60 hover:border-slate-700"
+                }`}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-sm font-black text-white">
+                      {p.number}. {p.name}
+                    </span>
+                    {active && <CheckCircle2 className="h-4 w-4 shrink-0 text-sky-400" />}
+                  </div>
+                  <span className="mt-1 inline-block rounded-md bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                    {p.badge}
+                  </span>
+                  <p className="mt-2 text-[11px] leading-relaxed text-slate-300">{p.summary}</p>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Custom Inputs when Option 4 (Custom) is selected */}
+        {pkgPreset === "custom" && (
+          <div className="mt-4 grid grid-cols-2 gap-3 rounded-xl border border-sky-500/30 bg-slate-950/70 p-4 sm:grid-cols-4">
+            <div>
+              <label className="text-[11px] font-semibold text-slate-400">Feed / bulan</label>
+              <input
+                type="number"
+                min={0}
+                max={120}
+                value={feedsPerMonth}
+                onChange={(e) => setFeedsPerMonth(Math.max(0, Number(e.target.value) || 0))}
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm font-bold text-white outline-none focus:border-sky-400"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] font-semibold text-slate-400">Carousel / bulan</label>
+              <input
+                type="number"
+                min={0}
+                max={120}
+                value={carouselsPerMonth}
+                onChange={(e) => setCarouselsPerMonth(Math.max(0, Number(e.target.value) || 0))}
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm font-bold text-white outline-none focus:border-sky-400"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] font-semibold text-slate-400">
+                Min. Gambar / Carousel
+              </label>
+              <input
+                type="number"
+                min={5}
+                max={20}
+                value={minSlidesPerCarousel}
+                onChange={(e) => setMinSlidesPerCarousel(Math.max(5, Number(e.target.value) || 5))}
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm font-bold text-white outline-none focus:border-sky-400"
+              />
+            </div>
+            <div>
+              <label className="text-[11px] font-semibold text-slate-400">Reels / bulan</label>
+              <input
+                type="number"
+                min={0}
+                max={120}
+                value={reelsPerMonth}
+                onChange={(e) => setReelsPerMonth(Math.max(0, Number(e.target.value) || 0))}
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-sm font-bold text-white outline-none focus:border-sky-400"
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Live Monthly Breakdown Bar */}
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/60 px-4 py-2.5 text-xs text-slate-300">
+          <span className="font-bold text-white">Komposisi Aktif:</span>
+          <span className="rounded-md bg-slate-900 px-2.5 py-1 font-semibold text-slate-200">
+            🖼️ {formatNum(liveContentPackage.feedsPerMonth)} Feed
+          </span>
+          <span className="rounded-md bg-slate-900 px-2.5 py-1 font-semibold text-sky-300">
+            📑 {formatNum(liveContentPackage.carouselsPerMonth)} Carousel
+            {liveContentPackage.carouselsPerMonth > 0
+              ? ` (min ${liveContentPackage.minSlidesPerCarousel} gambar • ${formatNum(totalCarouselSlides)}+ slide)`
+              : ""}
+          </span>
+          <span className="rounded-md bg-slate-900 px-2.5 py-1 font-semibold text-emerald-300">
+            🎬 {formatNum(liveContentPackage.reelsPerMonth)} Reels
+          </span>
         </div>
       </section>
 
