@@ -15,6 +15,7 @@ import { CommandCenterView } from "@/components/CommandCenterView";
 import { ModularPlanningView } from "@/components/ModularPlanningView";
 import { ExecutionPipelineView } from "@/components/ExecutionPipelineView";
 import { MassiveEcommerceStudio } from "@/components/MassiveEcommerceStudio";
+import { FeedCarouselStudio } from "@/components/FeedCarouselStudio";
 import { AnalyticsTab } from "@/components/AnalyticsTab";
 import { BrandKitTab } from "@/components/BrandKitTab";
 import { SocialTab } from "@/components/SocialTab";
@@ -54,7 +55,7 @@ export default function ReelsStudioApp() {
   const [publishingId, setPublishingId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [execStudioMode, setExecStudioMode] = useState<"cartoon" | "reality">("cartoon");
+  const [execStudioMode, setExecStudioMode] = useState<"cartoon" | "reality" | "graphics">("cartoon");
 
   // Modals
   const [editingEpisode, setEditingEpisode] = useState<EpisodeRow | null>(null);
@@ -68,11 +69,21 @@ export default function ReelsStudioApp() {
       ? clients[0]
       : clients.find((c) => c.id === selectedWorkspace) || clients[0];
 
-  // Auto-align Step 2 studio mode whenever switching to a Reality vs Cartoon workspace
+  // Auto-align Step 2 studio mode whenever switching workspace
   useEffect(() => {
     if (!activeClient) return;
-    setExecStudioMode(isRealityPreset(activeClient.brand_kit?.stylePreset) ? "reality" : "cartoon");
-  }, [activeClient?.id, activeClient?.brand_kit?.stylePreset]);
+    if (activeClient.brand_kit?.contentPackage?.preset === "full-carousel") {
+      setExecStudioMode("graphics");
+    } else if (isRealityPreset(activeClient.brand_kit?.stylePreset)) {
+      setExecStudioMode("reality");
+    } else {
+      setExecStudioMode("cartoon");
+    }
+  }, [
+    activeClient?.id,
+    activeClient?.brand_kit?.stylePreset,
+    activeClient?.brand_kit?.contentPackage?.preset,
+  ]);
 
   async function loadData(ws?: string, silent = false) {
     if (!silent) setLoading(true);
@@ -421,10 +432,10 @@ export default function ReelsStudioApp() {
             </div>
           )}
 
-          {/* STEP 2: EXECUTION (1. Cartoon Kanban | 2. Reality — Massive E-Commerce Video 10s UGC) */}
+          {/* STEP 2: EXECUTION (1. Cartoon Reels | 2. Reality UGC | 3. Feed & Carousel 4:5) */}
           {activePage === "execute" && (
             <div className="space-y-4">
-              <div className="inline-flex rounded-xl border border-slate-800 bg-[#0D1524] p-1">
+              <div className="inline-flex flex-wrap rounded-xl border border-slate-800 bg-[#0D1524] p-1">
                 <button
                   onClick={() => setExecStudioMode("cartoon")}
                   className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-extrabold transition ${
@@ -433,7 +444,7 @@ export default function ReelsStudioApp() {
                       : "text-slate-400 hover:text-white"
                   }`}
                 >
-                  🎨 1. Cartoon Pipeline
+                  🎨 1. Cartoon Reels
                 </button>
                 <button
                   onClick={() => setExecStudioMode("reality")}
@@ -443,11 +454,32 @@ export default function ReelsStudioApp() {
                       : "text-slate-400 hover:text-white"
                   }`}
                 >
-                  🎬 2. Reality — Massive E-Commerce Video (10s)
+                  🎬 2. Reality — Massive E-Commerce (8s)
+                </button>
+                <button
+                  onClick={() => setExecStudioMode("graphics")}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-extrabold transition ${
+                    execStudioMode === "graphics"
+                      ? "bg-sky-400 text-slate-950"
+                      : "text-slate-400 hover:text-white"
+                  }`}
+                >
+                  🖼️ 3. Feed &amp; Carousel (4:5)
                 </button>
               </div>
 
-              {execStudioMode === "reality" && activeClient ? (
+              {execStudioMode === "graphics" && activeClient ? (
+                <FeedCarouselStudio
+                  key={activeClient.id}
+                  client={activeClient}
+                  episodes={episodes}
+                  publishingId={publishingId}
+                  onPublishNow={handlePublishNow}
+                  onDelete={handleDeleteEpisode}
+                  onReload={() => loadData(selectedWorkspace, true)}
+                  onToast={setToast}
+                />
+              ) : execStudioMode === "reality" && activeClient ? (
                 <MassiveEcommerceStudio
                   key={activeClient.id}
                   client={activeClient}

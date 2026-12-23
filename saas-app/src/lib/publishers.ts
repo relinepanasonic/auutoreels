@@ -107,6 +107,118 @@ export async function publishInstagramReel(params: {
   return { postId: pubData.id as string, containerId: creationId };
 }
 
+/**
+ * Publishes a Single Feed Image (1080x1350 PNG/JPG) directly to Instagram via Meta Graph API v22.0.
+ */
+export async function publishInstagramFeed(params: {
+  igUserId: string;
+  accessToken: string;
+  imageUrl: string;
+  caption: string;
+}) {
+  const createRes = await fetch(`${GRAPH_BASE}/${params.igUserId}/media`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      image_url: params.imageUrl,
+      caption: params.caption,
+      access_token: params.accessToken,
+    }),
+  });
+  const createData = await createRes.json();
+  if (!createRes.ok || !createData.id) {
+    throw new Error(`IG feed container failed: ${JSON.stringify(createData)}`);
+  }
+
+  // Brief pause for Meta image ingest
+  await new Promise((r) => setTimeout(r, 3000));
+
+  const pubRes = await fetch(`${GRAPH_BASE}/${params.igUserId}/media_publish`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      creation_id: createData.id,
+      access_token: params.accessToken,
+    }),
+  });
+  const pubData = await pubRes.json();
+  if (!pubRes.ok || !pubData.id) {
+    throw new Error(`IG feed publish failed: ${JSON.stringify(pubData)}`);
+  }
+  return { postId: pubData.id as string };
+}
+
+/**
+ * Publishes a Multi-Slide Carousel (2–10 images, 4:5 PNG/JPG) directly to Instagram via Meta Graph API v22.0.
+ */
+export async function publishInstagramCarousel(params: {
+  igUserId: string;
+  accessToken: string;
+  imageUrls: string[];
+  caption: string;
+}) {
+  if (params.imageUrls.length < 2) {
+    return publishInstagramFeed({
+      igUserId: params.igUserId,
+      accessToken: params.accessToken,
+      imageUrl: params.imageUrls[0],
+      caption: params.caption,
+    });
+  }
+
+  // 1. Create child image containers in parallel
+  const childIds: string[] = [];
+  for (const imgUrl of params.imageUrls.slice(0, 10)) {
+    const res = await fetch(`${GRAPH_BASE}/${params.igUserId}/media`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        image_url: imgUrl,
+        is_carousel_item: true,
+        access_token: params.accessToken,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.id) {
+      throw new Error(`IG carousel slide container failed: ${JSON.stringify(data)}`);
+    }
+    childIds.push(String(data.id));
+  }
+
+  // 2. Create parent CAROUSEL container
+  const parentRes = await fetch(`${GRAPH_BASE}/${params.igUserId}/media`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      media_type: "CAROUSEL",
+      children: childIds.join(","),
+      caption: params.caption,
+      access_token: params.accessToken,
+    }),
+  });
+  const parentData = await parentRes.json();
+  if (!parentRes.ok || !parentData.id) {
+    throw new Error(`IG carousel parent container failed: ${JSON.stringify(parentData)}`);
+  }
+
+  await new Promise((r) => setTimeout(r, 4000));
+
+  // 3. Publish carousel
+  const pubRes = await fetch(`${GRAPH_BASE}/${params.igUserId}/media_publish`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      creation_id: parentData.id,
+      access_token: params.accessToken,
+    }),
+  });
+  const pubData = await pubRes.json();
+  if (!pubRes.ok || !pubData.id) {
+    throw new Error(`IG carousel publish failed: ${JSON.stringify(pubData)}`);
+  }
+  return { postId: pubData.id as string };
+}
+
 export async function fetchInstagramReelInsights(params: {
   mediaId: string;
   accessToken: string;

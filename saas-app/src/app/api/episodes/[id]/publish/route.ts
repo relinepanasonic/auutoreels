@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
-import { publishInstagramReel } from "@/lib/publishers";
+import {
+  publishInstagramCarousel,
+  publishInstagramFeed,
+  publishInstagramReel,
+} from "@/lib/publishers";
+import type { GraphicProjectData } from "@/lib/studio-types";
 
 export const maxDuration = 240;
 
@@ -26,9 +31,12 @@ export async function POST(
   if (error || !reel) {
     return NextResponse.json({ error: "Episode not found." }, { status: 404 });
   }
-  if (!reel.video_url) {
+  const graphic = (reel.episode_json as { graphic?: GraphicProjectData } | null)?.graphic;
+  const isGraphicPost = graphic?.mode === "ig-graphic" && Array.isArray(graphic.slideUrls) && graphic.slideUrls.length > 0;
+
+  if (!reel.video_url && !isGraphicPost) {
     return NextResponse.json(
-      { error: "Render the MP4 first before publishing." },
+      { error: "Render the MP4 (or generate Feed/Carousel slides) first before publishing." },
       { status: 400 }
     );
   }
@@ -53,23 +61,41 @@ export async function POST(
   for (const acc of accounts) {
     if (acc.platform === "instagram") {
       try {
-        const pub = await publishInstagramReel({
-          igUserId: acc.account_id,
-          accessToken: acc.access_token,
-          videoUrl: reel.video_url,
-          caption: reel.caption || reel.title,
-          existingContainerId: existingIds.instagram_container_id,
-          onContainerCreated: async (cid) => {
-            await sb
-              .from("reels_queue")
-              .update({
-                platform_post_ids: { ...existingIds, instagram_container_id: cid },
-                updated_at: new Date().toISOString(),
-              })
-              .eq("id", reel.id);
-          },
-        });
-        postIds.instagram = pub.postId;
+        if (isGraphicPost && graphic) {
+          const pub =
+            graphic.format === "carousel" && graphic.slideUrls.length >= 2
+              ? await publishInstagramCarousel({
+                  igUserId: acc.account_id,
+                  accessToken: acc.access_token,
+                  imageUrls: graphic.slideUrls,
+                  caption: reel.caption || graphic.caption || reel.title,
+                })
+              : await publishInstagramFeed({
+                  igUserId: acc.account_id,
+                  accessToken: acc.access_token,
+                  imageUrl: graphic.slideUrls[0],
+                  caption: reel.caption || graphic.caption || reel.title,
+                });
+          postIds.instagram = pub.postId;
+        } else {
+          const pub = await publishInstagramReel({
+            igUserId: acc.account_id,
+            accessToken: acc.access_token,
+            videoUrl: reel.video_url,
+            caption: reel.caption || reel.title,
+            existingContainerId: existingIds.instagram_container_id,
+            onContainerCreated: async (cid) => {
+              await sb
+                .from("reels_queue")
+                .update({
+                  platform_post_ids: { ...existingIds, instagram_container_id: cid },
+                  updated_at: new Date().toISOString(),
+                })
+                .eq("id", reel.id);
+            },
+          });
+          postIds.instagram = pub.postId;
+        }
       } catch (err) {
         errors.push(`Instagram: ${err instanceof Error ? err.message : "publish error"}`);
       }

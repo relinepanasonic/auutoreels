@@ -560,6 +560,28 @@ export type ContentPackagePresetId =
   | "full-carousel"
   | "custom";
 
+export interface GraphicSlideSpec {
+  slideNumber: number;
+  role: "cover" | "content" | "stat" | "checklist" | "cta";
+  eyebrow: string;
+  headline: string;
+  body: string;
+  bullets?: string[];
+  statValue?: string;
+  statLabel?: string;
+  footerCta?: string;
+}
+
+export interface GraphicProjectData {
+  mode: "ig-graphic";
+  format: "feed" | "carousel";
+  slideCount: number;
+  topic: string;
+  slides: GraphicSlideSpec[];
+  slideUrls: string[];
+  caption: string;
+}
+
 export interface ContentPackageConfig {
   preset: ContentPackagePresetId;
   feedsPerMonth: number;
