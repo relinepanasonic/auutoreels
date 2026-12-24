@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Share2, Trash2, Plus, CheckCircle2, ShieldCheck, Link2, Save, RefreshCw } from "lucide-react";
+import { Share2, Trash2, Plus, CheckCircle2, ShieldCheck, Link2, Save, RefreshCw, ChevronDown } from "lucide-react";
 import { ClientRow } from "@/lib/studio-types";
 
 interface SocialAccount {
@@ -37,6 +37,8 @@ export function SocialTab({
   const [accountName, setAccountName] = useState("");
   const [accessToken, setAccessToken] = useState("");
   const [saving, setSaving] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [initializedExpand, setInitializedExpand] = useState(false);
 
   const isMetaPlatform = platform === "instagram" || platform === "facebook";
   const usesSharedMetaSuite = isMetaPlatform && hasMasterMetaToken;
@@ -53,7 +55,12 @@ export function SocialTab({
   async function loadAccounts() {
     const res = await fetch(`/api/social-accounts?clientId=${encodeURIComponent(client.id)}`);
     const data = await res.json();
-    setAccounts(data.accounts || []);
+    const list: SocialAccount[] = data.accounts || [];
+    setAccounts(list);
+    if (!initializedExpand) {
+      setExpanded(list.length === 0);
+      setInitializedExpand(true);
+    }
     if (typeof data.hasMasterMetaToken === "boolean") {
       setHasMasterMetaToken(data.hasMasterMetaToken);
     }
@@ -157,22 +164,70 @@ export function SocialTab({
   }
 
   return (
-    <div className="space-y-6">
-      {/* Top Banner: Direct vs DigitalApps Bridge */}
-      <div className="rounded-2xl border border-sky-500/30 bg-gradient-to-r from-sky-950/40 via-[#0D1524] to-emerald-950/20 p-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="text-xs font-extrabold uppercase tracking-wider text-sky-300">
-              Dual-Mode Publishing Architecture
-            </div>
-            <p className="mt-1 text-xs text-slate-300">
-              Connect <strong className="text-white">IG / YouTube / TikTok directly</strong> for standalone SaaS clients, OR enable the{" "}
-              <strong className="text-emerald-300">DigitalApps (ProfessorOnline) Bridge</strong> below to push rendered MP4s straight into your existing publisher.
-            </p>
+    <section className="rounded-2xl border border-slate-800 bg-[#0D1524] overflow-hidden">
+      {/* Collapsible Card Header */}
+      <button
+        type="button"
+        onClick={() => setExpanded((v) => !v)}
+        className="flex w-full items-center justify-between gap-3 px-6 py-4 text-left transition hover:bg-slate-900/50"
+      >
+        <div className="min-w-0">
+          <div className="flex items-center gap-2 text-base font-extrabold text-white">
+            <Share2 className="h-4 w-4 text-sky-400" />
+            1. Platform Accounts &amp; Channels
           </div>
-          <button
-            onClick={toggleAutoPublish}
-            className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
+          <p className="mt-0.5 text-xs text-slate-400">
+            Hubungkan Instagram Business (Prof Business Meta Suite), YouTube, TikTok &amp; Auto-Publish.
+          </p>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2">
+          <span
+            className={`rounded-full border px-3 py-1 text-[11px] font-bold ${
+              accounts.length > 0
+                ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
+                : "border-amber-500/35 bg-amber-500/10 text-amber-300"
+            }`}
+          >
+            {accounts.length > 0
+              ? `✅ ${accounts.length} Akun Aktif`
+              : "Belum Terhubung"}
+          </span>
+          <span
+            className={`hidden rounded-full border px-2.5 py-1 text-[10px] font-bold sm:inline-block ${
+              client.auto_publish
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                : "border-slate-700 bg-slate-900 text-slate-400"
+            }`}
+          >
+            {client.auto_publish ? "Auto-Publish ON" : "Auto-Publish OFF"}
+          </span>
+          <ChevronDown
+            className={`h-5 w-5 text-slate-400 transition-transform ${
+              expanded ? "rotate-180" : ""
+            }`}
+          />
+        </div>
+      </button>
+
+      {expanded && (
+        <div className="space-y-6 border-t border-slate-800 p-6">
+          {/* Top Banner: Direct vs DigitalApps Bridge */}
+          <div className="rounded-2xl border border-sky-500/30 bg-gradient-to-r from-sky-950/40 via-[#0D1524] to-emerald-950/20 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <div className="text-xs font-extrabold uppercase tracking-wider text-sky-300">
+                  Dual-Mode Publishing Architecture
+                </div>
+                <p className="mt-1 text-xs text-slate-300">
+                  Connect <strong className="text-white">IG / YouTube / TikTok directly</strong> for standalone SaaS clients, OR enable the{" "}
+                  <strong className="text-emerald-300">DigitalApps (ProfessorOnline) Bridge</strong> below to push rendered MP4s straight into your existing publisher.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={toggleAutoPublish}
+                className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
               client.auto_publish
                 ? "bg-emerald-500 text-slate-950 hover:bg-emerald-400"
                 : "border border-slate-600 bg-slate-800 text-slate-200 hover:bg-slate-700"
@@ -401,6 +456,8 @@ export function SocialTab({
           </form>
         </div>
       </div>
-    </div>
+        </div>
+      )}
+    </section>
   );
 }
