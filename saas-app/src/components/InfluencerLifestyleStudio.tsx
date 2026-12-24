@@ -68,6 +68,7 @@ export function InfluencerLifestyleStudio({
 }) {
   const [format, setFormat] = useState<"story" | "feed" | "carousel" | "reel">("feed");
   const [reelStyle, setReelStyle] = useState<"luxury-cinematic" | "talking-ugc">("luxury-cinematic");
+  const [videoEngine, setVideoEngine] = useState<"kling-2.6-pro" | "veo31-lite">("kling-2.6-pro");
   const [selectedPreset, setSelectedPreset] = useState(LIFESTYLE_PRESETS[0]);
   const [customIdea, setCustomIdea] = useState("");
   const [useHomeLocation, setUseHomeLocation] = useState(true);
@@ -96,6 +97,7 @@ export function InfluencerLifestyleStudio({
           clientId: client.id,
           format,
           reelStyle,
+          videoEngine,
           theme: selectedPreset.theme,
           customIdea: customIdea.trim(),
           useHomeLocation,
@@ -165,7 +167,7 @@ export function InfluencerLifestyleStudio({
               { id: "story" as const, label: "IG Story (9:16)", sub: "~Rp850 • Foto + QC", icon: Smartphone },
               { id: "feed" as const, label: "IG Feed (4:5)", sub: "~Rp850 • Foto + QC", icon: ImageIcon },
               { id: "carousel" as const, label: "Carousel (4:5)", sub: "~Rp3,100 • 4 Foto + QC", icon: Layers },
-              { id: "reel" as const, label: "Reel 8s (Luxury Cinema)", sub: "~Rp7,350 • Film + QC", icon: Film },
+              { id: "reel" as const, label: "Reel Mini-Vlog (10s)", sub: "~Rp13,500 • Kling 2.6 + VO", icon: Film },
             ].map((opt) => {
               const active = format === opt.id;
               return (
@@ -246,30 +248,59 @@ export function InfluencerLifestyleStudio({
         </div>
 
         {format === "reel" && (
-          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-purple-500/25 bg-purple-500/5 px-3.5 py-2.5">
-            <span className="text-xs font-bold text-slate-300">Gaya Video Reel:</span>
-            <button
-              type="button"
-              onClick={() => setReelStyle("luxury-cinematic")}
-              className={`rounded-lg px-3 py-1 text-xs font-extrabold transition ${
-                reelStyle === "luxury-cinematic"
-                  ? "bg-purple-500 text-slate-950"
-                  : "bg-slate-800 text-slate-300 hover:bg-slate-700"
-              }`}
-            >
-              ✨ Luxury Lifestyle Cinema (Warm-Up • Tanpa Bicara)
-            </button>
-            <button
-              type="button"
-              onClick={() => setReelStyle("talking-ugc")}
-              className={`rounded-lg px-3 py-1 text-xs font-bold transition ${
-                reelStyle === "talking-ugc"
-                  ? "bg-amber-400 text-slate-950"
-                  : "bg-slate-800 text-slate-300 hover:bg-slate-700"
-              }`}
-            >
-              🗣️ Talking / Unboxing (Nanti untuk Sponsor)
-            </button>
+          <div className="space-y-2 rounded-xl border border-purple-500/25 bg-purple-500/5 px-3.5 py-2.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-bold text-slate-300">Gaya Reel:</span>
+              <button
+                type="button"
+                onClick={() => setReelStyle("luxury-cinematic")}
+                className={`rounded-lg px-3 py-1 text-xs font-extrabold transition ${
+                  reelStyle === "luxury-cinematic"
+                    ? "bg-purple-500 text-slate-950"
+                    : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                }`}
+              >
+                ✨ Mini-Vlog Aktivitas + Voiceover Jakarta (Warm-Up)
+              </button>
+              <button
+                type="button"
+                onClick={() => setReelStyle("talking-ugc")}
+                className={`rounded-lg px-3 py-1 text-xs font-bold transition ${
+                  reelStyle === "talking-ugc"
+                    ? "bg-amber-400 text-slate-950"
+                    : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                }`}
+              >
+                🗣️ Talking / Unboxing (Sponsor)
+              </button>
+            </div>
+            {reelStyle === "luxury-cinematic" && (
+              <div className="flex flex-wrap items-center gap-2 border-t border-purple-500/15 pt-2">
+                <span className="text-xs font-bold text-slate-400">Video Engine:</span>
+                <button
+                  type="button"
+                  onClick={() => setVideoEngine("kling-2.6-pro")}
+                  className={`rounded-lg px-3 py-1 text-[11px] font-extrabold transition ${
+                    videoEngine === "kling-2.6-pro"
+                      ? "bg-emerald-500 text-slate-950"
+                      : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                  }`}
+                >
+                  🎥 Kling 2.6 Pro (2×5s • Fisik Paling Manusiawi)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setVideoEngine("veo31-lite")}
+                  className={`rounded-lg px-3 py-1 text-[11px] font-bold transition ${
+                    videoEngine === "veo31-lite"
+                      ? "bg-sky-400 text-slate-950"
+                      : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+                  }`}
+                >
+                  ⚡ Veo 3.1 Lite (8s • Hemat)
+                </button>
+              </div>
+            )}
           </div>
         )}
 
