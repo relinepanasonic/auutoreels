@@ -60,6 +60,16 @@ export interface ConsistentCharacterConfig {
   characters?: CharacterBoardItem[];
 }
 
+export interface ContentCostBreakdown {
+  claudeIdr: number;
+  imageGenIdr: number;
+  qcInspectIdr: number;
+  regenIdr: number;
+  videoOrTtsIdr: number;
+  totalIdr: number;
+  detailLine?: string;
+}
+
 export interface QcShotResult {
   shotIndex: number;
   score: number;

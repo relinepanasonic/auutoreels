@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { Sparkles, Send, Trash2, Loader2, Home, Lock, Film, Image as ImageIcon, Layers, Smartphone, ShieldCheck } from "lucide-react";
-import { ClientRow, EpisodeRow, InfluencerPostData, QcReportData, formatDateID } from "@/lib/studio-types";
+import { ClientRow, ContentCostBreakdown, EpisodeRow, InfluencerPostData, QcReportData, formatDateID, formatRupiah } from "@/lib/studio-types";
 
 const LIFESTYLE_PRESETS = [
   {
@@ -67,6 +67,7 @@ export function InfluencerLifestyleStudio({
   onToast: (msg: string) => void;
 }) {
   const [format, setFormat] = useState<"story" | "feed" | "carousel" | "reel">("feed");
+  const [reelStyle, setReelStyle] = useState<"luxury-cinematic" | "talking-ugc">("luxury-cinematic");
   const [selectedPreset, setSelectedPreset] = useState(LIFESTYLE_PRESETS[0]);
   const [customIdea, setCustomIdea] = useState("");
   const [useHomeLocation, setUseHomeLocation] = useState(true);
@@ -94,6 +95,7 @@ export function InfluencerLifestyleStudio({
         body: JSON.stringify({
           clientId: client.id,
           format,
+          reelStyle,
           theme: selectedPreset.theme,
           customIdea: customIdea.trim(),
           useHomeLocation,
@@ -160,10 +162,10 @@ export function InfluencerLifestyleStudio({
           </label>
           <div className="mt-2 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
             {[
-              { id: "story" as const, label: "IG Story (9:16)", sub: "~Rp500 • Candid harian", icon: Smartphone },
-              { id: "feed" as const, label: "IG Feed (4:5)", sub: "~Rp500 • Editorial DSLR", icon: ImageIcon },
-              { id: "carousel" as const, label: "Carousel (4:5)", sub: "~Rp1,800 • 3–5 foto", icon: Layers },
-              { id: "reel" as const, label: "Reel 8s (Veo 3.1)", sub: "~Rp7,200 • Video + Audio", icon: Film },
+              { id: "story" as const, label: "IG Story (9:16)", sub: "~Rp850 • Foto + QC", icon: Smartphone },
+              { id: "feed" as const, label: "IG Feed (4:5)", sub: "~Rp850 • Foto + QC", icon: ImageIcon },
+              { id: "carousel" as const, label: "Carousel (4:5)", sub: "~Rp3,100 • 4 Foto + QC", icon: Layers },
+              { id: "reel" as const, label: "Reel 8s (Luxury Cinema)", sub: "~Rp7,350 • Film + QC", icon: Film },
             ].map((opt) => {
               const active = format === opt.id;
               return (
@@ -243,6 +245,34 @@ export function InfluencerLifestyleStudio({
           </div>
         </div>
 
+        {format === "reel" && (
+          <div className="flex flex-wrap items-center gap-2 rounded-xl border border-purple-500/25 bg-purple-500/5 px-3.5 py-2.5">
+            <span className="text-xs font-bold text-slate-300">Gaya Video Reel:</span>
+            <button
+              type="button"
+              onClick={() => setReelStyle("luxury-cinematic")}
+              className={`rounded-lg px-3 py-1 text-xs font-extrabold transition ${
+                reelStyle === "luxury-cinematic"
+                  ? "bg-purple-500 text-slate-950"
+                  : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+              }`}
+            >
+              ✨ Luxury Lifestyle Cinema (Warm-Up • Tanpa Bicara)
+            </button>
+            <button
+              type="button"
+              onClick={() => setReelStyle("talking-ugc")}
+              className={`rounded-lg px-3 py-1 text-xs font-bold transition ${
+                reelStyle === "talking-ugc"
+                  ? "bg-amber-400 text-slate-950"
+                  : "bg-slate-800 text-slate-300 hover:bg-slate-700"
+              }`}
+            >
+              🗣️ Talking / Unboxing (Nanti untuk Sponsor)
+            </button>
+          </div>
+        )}
+
         {format === "carousel" && (
           <div className="flex items-center gap-3">
             <span className="text-xs font-bold text-slate-300">Jumlah Foto Carousel:</span>
@@ -290,9 +320,11 @@ export function InfluencerLifestyleStudio({
               const epJson = (ep.episode_json || {}) as {
                 influencer?: InfluencerPostData;
                 qcReport?: QcReportData;
+                costBreakdown?: ContentCostBreakdown;
               };
               const inf = epJson.influencer;
               const qc = epJson.qcReport;
+              const cost = epJson.costBreakdown;
               const imgs = inf?.imageUrls || [];
               return (
                 <div
@@ -335,6 +367,20 @@ export function InfluencerLifestyleStudio({
                       >
                         <ShieldCheck className="h-3.5 w-3.5" />
                         {qc.summary}
+                      </div>
+                    )}
+
+                    {cost && cost.totalIdr > 0 && (
+                      <div className="mt-2 rounded-lg border border-amber-500/25 bg-amber-500/8 px-2.5 py-1.5 text-[10px]">
+                        <div className="flex items-center justify-between font-extrabold text-amber-200">
+                          <span>💰 Biaya AI Konten Ini</span>
+                          <span>{formatRupiah(cost.totalIdr)}</span>
+                        </div>
+                        {cost.detailLine && (
+                          <div className="mt-0.5 text-[9px] text-amber-200/75">
+                            {cost.detailLine}
+                          </div>
+                        )}
                       </div>
                     )}
 

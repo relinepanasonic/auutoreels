@@ -198,6 +198,7 @@ def main():
         best_qc = None
         best_score = -1
         qc_retries = 0
+        total_qc_idr = 0
         fix_note = ""
 
         for attempt in range(3):  # Up to 2 automatic QC retries BEFORE spending Rp6,480 on Veo 3.1 Lite!
@@ -242,6 +243,7 @@ def main():
                 character_dna=char_dna if char_enabled else "",
                 min_score=78,
             )
+            total_qc_idr += int(qc.get("costIdr") or 120)
             score = int(qc.get("overallScore", 80))
             if score > best_score:
                 best_score = score
@@ -285,6 +287,26 @@ def main():
                     "fixApplied": fix_note or None,
                 }
             ],
+        }
+        prev_cost = ep_json.get("costBreakdown") or {}
+        claude_idr = int(prev_cost.get("claudeIdr") or 140)
+        image_gen_idr = 632
+        regen_idr = qc_retries * 632
+        video_idr = int(prev_cost.get("videoOrTtsIdr") or 0)
+        total_idr = claude_idr + image_gen_idr + total_qc_idr + regen_idr + video_idr
+        parts = [f"Claude Rp{claude_idr:,}", f"1 Foto Rp{image_gen_idr:,}", f"QC Rp{total_qc_idr:,}"]
+        if qc_retries > 0:
+            parts.append(f"{qc_retries}× Regen Rp{regen_idr:,}")
+        if video_idr > 0:
+            parts.append(f"Video Rp{video_idr:,}")
+        ep_json["costBreakdown"] = {
+            "claudeIdr": claude_idr,
+            "imageGenIdr": image_gen_idr,
+            "qcInspectIdr": total_qc_idr,
+            "regenIdr": regen_idr,
+            "videoOrTtsIdr": video_idr,
+            "totalIdr": total_idr,
+            "detailLine": " • ".join(parts),
         }
         patch_ep({"thumbnail_url": anchor_url, "episode_json": ep_json, "error_message": None})
 
@@ -373,6 +395,28 @@ def main():
         ugc["maxRegens"] = max_regens
         ugc["lastFalRequestId"] = res.get("_request_id", "")
         ep_json["ugc"] = ugc
+
+        cb = ep_json.get("costBreakdown") or {}
+        claude_idr = int(cb.get("claudeIdr") or 140)
+        image_gen_idr = int(cb.get("imageGenIdr") or 632)
+        qc_idr = int(cb.get("qcInspectIdr") or 120)
+        regen_idr = int(cb.get("regenIdr") or 0)
+        vid_run_idr = 6480 if "veo3.1" in model else 16000
+        video_total_idr = int(cb.get("videoOrTtsIdr") or 0) + vid_run_idr
+        grand_total = claude_idr + image_gen_idr + qc_idr + regen_idr + video_total_idr
+        parts = [f"Claude Rp{claude_idr:,}", f"1 Foto Rp{image_gen_idr:,}", f"QC Rp{qc_idr:,}"]
+        if regen_idr > 0:
+            parts.append(f"Regen Rp{regen_idr:,}")
+        parts.append(f"Video Rp{video_total_idr:,}")
+        ep_json["costBreakdown"] = {
+            "claudeIdr": claude_idr,
+            "imageGenIdr": image_gen_idr,
+            "qcInspectIdr": qc_idr,
+            "regenIdr": regen_idr,
+            "videoOrTtsIdr": video_total_idr,
+            "totalIdr": grand_total,
+            "detailLine": " • ".join(parts),
+        }
 
         patch_ep({
             "status": "ready",

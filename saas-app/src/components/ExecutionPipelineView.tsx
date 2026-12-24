@@ -17,11 +17,13 @@ import {
 } from "lucide-react";
 import {
   ClientRow,
+  ContentCostBreakdown,
   EpisodeRow,
   GraphicProjectData,
   InfluencerPostData,
   QcReportData,
   formatDateID,
+  formatRupiah,
 } from "@/lib/studio-types";
 
 export function ExecutionPipelineView({
@@ -110,10 +112,12 @@ export function ExecutionPipelineView({
     const meta = countScenes(ep);
     const epJson = (ep.episode_json || {}) as {
       qcReport?: QcReportData;
+      costBreakdown?: ContentCostBreakdown;
       graphic?: GraphicProjectData;
       influencer?: InfluencerPostData;
     };
     const qc = epJson.qcReport;
+    const cost = epJson.costBreakdown;
     const isPhotoReady =
       (epJson.graphic?.mode === "ig-graphic" && (epJson.graphic.slideUrls?.length || 0) > 0) ||
       (epJson.influencer?.mode === "human-ai-influencer" &&
@@ -235,6 +239,24 @@ export function ExecutionPipelineView({
                 <span className="rounded bg-slate-900/70 px-1.5 py-0.5 text-[9px] text-sky-300">
                   Auto-Fix {qc.totalRetries}×
                 </span>
+              )}
+            </div>
+          )}
+
+          {/* Per-Content Real AI Cost Breakdown (Claude + Image + QC + Regen + Video/TTS) */}
+          {cost && cost.totalIdr > 0 && (
+            <div
+              className="rounded-lg border border-amber-500/25 bg-amber-500/8 px-2.5 py-1.5 text-[10px]"
+              title={cost.detailLine || `Total biaya AI: ${formatRupiah(cost.totalIdr)}`}
+            >
+              <div className="flex items-center justify-between font-extrabold text-amber-200">
+                <span>💰 Total Biaya AI</span>
+                <span>{formatRupiah(cost.totalIdr)}</span>
+              </div>
+              {cost.detailLine && (
+                <div className="mt-0.5 truncate text-[9px] text-amber-200/75">
+                  {cost.detailLine}
+                </div>
               )}
             </div>
           )}

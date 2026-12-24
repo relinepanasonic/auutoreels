@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { parseClaudeJson } from "@/lib/claude";
+import { estimateAnthropicCost, parseClaudeJson } from "@/lib/claude";
 
 export const maxDuration = 60;
 
@@ -220,6 +220,9 @@ Return ONLY valid JSON (no markdown fences, no unescaped quotes):
     const parsed = parseClaudeJson<QcVisionResult>(txt);
     const overallScore = Math.max(0, Math.min(100, Math.round(Number(parsed.overallScore ?? 80))));
     const passed = Boolean(parsed.passed) && overallScore >= minScore;
+    const inTok = Number(raw?.usage?.input_tokens ?? 1800);
+    const outTok = Number(raw?.usage?.output_tokens ?? 180);
+    const { costIdr } = estimateAnthropicCost(visionModel, inTok, outTok);
 
     return NextResponse.json({
       passed,
@@ -229,6 +232,8 @@ Return ONLY valid JSON (no markdown fences, no unescaped quotes):
       artifactScore: Math.max(0, Math.min(100, Math.round(Number(parsed.artifactScore ?? overallScore)))),
       issues: Array.isArray(parsed.issues) ? parsed.issues.slice(0, 5) : [],
       fixInstruction: typeof parsed.fixInstruction === "string" ? parsed.fixInstruction.trim() : "",
+      costIdr,
+      model: visionModel,
     });
   } catch (err) {
     return NextResponse.json(

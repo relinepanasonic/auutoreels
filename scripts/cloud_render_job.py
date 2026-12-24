@@ -179,7 +179,20 @@ def main():
                     ],
                 }
                 if job_id and "ep_json" in locals():
+                    qc_cost_idr = int(qc_res.get("costIdr") or 120)
+                    claude_idr = int((ep_json.get("costBreakdown") or {}).get("claudeIdr") or 220)
+                    tts_idr = 200  # Google Gemini 3.8 Flash TTS (~Rp150-Rp250)
+                    total_idr = claude_idr + qc_cost_idr + tts_idr
                     ep_json["qcReport"] = qc_report
+                    ep_json["costBreakdown"] = {
+                        "claudeIdr": claude_idr,
+                        "imageGenIdr": 0,
+                        "qcInspectIdr": qc_cost_idr,
+                        "regenIdr": 0,
+                        "videoOrTtsIdr": tts_idr,
+                        "totalIdr": total_idr,
+                        "detailLine": f"Claude Rp{claude_idr:,} • Gemini TTS Rp{tts_idr:,} • QC Rp{qc_cost_idr:,} • Render Rp0",
+                    }
                     patch_req = urllib.request.Request(
                         f"{sb_url}/rest/v1/reels_queue?id=eq.{job_id}",
                         data=json.dumps({"episode_json": ep_json}).encode("utf-8"),

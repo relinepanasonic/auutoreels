@@ -238,7 +238,18 @@ IMPORTANT: Output EXACTLY ${slideCount} objects in the "slides" array numbered 1
         hook_text: plan.hookText || normalizedSlides[0].headline,
         caption: plan.caption || plan.title,
         thumbnail_url: slideUrls[0],
-        episode_json: { graphic: graphicPayload },
+        episode_json: {
+          graphic: graphicPayload,
+          costBreakdown: {
+            claudeIdr: usage.costIdr,
+            imageGenIdr: 0,
+            qcInspectIdr: 0,
+            regenIdr: 0,
+            videoOrTtsIdr: 0,
+            totalIdr: usage.costIdr,
+            detailLine: `Claude Rp${usage.costIdr.toLocaleString("en-US")} • Render Grafis Rp0`,
+          },
+        },
         status: "ready",
       })
       .select()

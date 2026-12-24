@@ -20,6 +20,8 @@ from qc_gate import run_vision_qc  # noqa: E402
 
 
 MAX_QC_RETRIES = 2
+COST_NANO_BANANA_IDR = 632   # ~$0.039/image @ Rp16,200
+COST_VEO31_LITE_8S_IDR = 6480  # $0.05/s x 8s = $0.40 @ Rp16,200
 
 
 def http_req(url: str, method: str = "GET", headers: dict = None, body=None, timeout: int = 120):
@@ -151,6 +153,8 @@ def main():
         image_urls = []
         qc_shots = []
         total_retries = 0
+        total_qc_idr = 0
+        initial_claude_idr = int((ep_json.get("costBreakdown") or {}).get("claudeIdr") or 90)
 
         for idx, shot_scene in enumerate(shots, start=1):
             fix_note = ""
@@ -199,6 +203,7 @@ def main():
                     room_dna=loc_dna,
                     min_score=78,
                 )
+                total_qc_idr += int(qc.get("costIdr") or 120)
                 score = int(qc.get("overallScore", 80))
                 if score > best_score:
                     best_score = score
@@ -257,12 +262,21 @@ def main():
         ep_json["qcReport"] = qc_report
 
         video_url = None
+        video_cost_idr = 0
         if fmt == "reel" and image_urls:
-            motion_prompt = inf.get("videoMotionPrompt") or (
-                f"Natural handheld luxury lifestyle vlog movement, {shots[0]}. "
-                f"Subtle natural smile, soft hair movement, authentic 24fps cinematic lighting, zero facial distortion."
-            )
-            print("[Influencer+QC] Anchor passed QC -> Animating 8s Reel via Veo 3.1 Lite...")
+            reel_style = (inf.get("reelStyle") or "luxury-cinematic").lower()
+            if reel_style == "talking-ugc":
+                motion_prompt = inf.get("videoMotionPrompt") or (
+                    f"Natural handheld vlog movement, {shots[0]}. Warm smile, natural lighting."
+                )
+            else:
+                base_motion = inf.get("videoMotionPrompt") or shots[0]
+                motion_prompt = (
+                    f"Ultra-luxurious Vogue & high-fashion editorial lifestyle cinema film, 35mm anamorphic slow-motion glide: {base_motion}. "
+                    f"STRICTLY NO TALKING, NO SPEAKING, NO MOUTH OPENING TO TALK, NO UGC AD VIBE — pure silent A-list celebrity elegance, "
+                    f"subtle natural hair breeze, effortless graceful posture, warm golden depth of field, quiet natural ambient soundscape only, zero facial morphing."
+                )
+            print(f"[Influencer+QC] Anchor passed QC -> Animating 8s {reel_style} Reel via Veo 3.1 Lite...")
             vres = fal_queue_run(
                 "fal-ai/veo3.1/lite/image-to-video",
                 {
@@ -282,7 +296,27 @@ def main():
             _, vid_bytes = http_req(fal_vid, timeout=180)
             vid_path = f"influencer/{client_slug}/{ep['episode_id']}/reel-8s-{int(time.time())}.mp4"
             video_url = supabase_upload(sb_url, sb_key, vid_path, vid_bytes, "video/mp4")
+            video_cost_idr = COST_VEO31_LITE_8S_IDR
             print(f"[Influencer+QC] Uploaded 8s Reel MP4: {video_url}")
+
+        image_gen_idr = len(shots) * COST_NANO_BANANA_IDR
+        regen_idr = total_retries * COST_NANO_BANANA_IDR
+        total_cost_idr = initial_claude_idr + image_gen_idr + total_qc_idr + regen_idr + video_cost_idr
+        parts = [f"Claude Rp{initial_claude_idr:,}", f"{len(shots)} Foto Rp{image_gen_idr:,}", f"QC Rp{total_qc_idr:,}"]
+        if total_retries > 0:
+            parts.append(f"{total_retries}× Regen Rp{regen_idr:,}")
+        if video_cost_idr > 0:
+            parts.append(f"Veo 8s Rp{video_cost_idr:,}")
+
+        ep_json["costBreakdown"] = {
+            "claudeIdr": initial_claude_idr,
+            "imageGenIdr": image_gen_idr,
+            "qcInspectIdr": total_qc_idr,
+            "regenIdr": regen_idr,
+            "videoOrTtsIdr": video_cost_idr,
+            "totalIdr": total_cost_idr,
+            "detailLine": " • ".join(parts),
+        }
 
         patch_ep(
             {

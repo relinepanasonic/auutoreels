@@ -29,6 +29,7 @@ export async function POST(req: Request) {
     const {
       clientId,
       format = "feed",
+      reelStyle = "luxury-cinematic",
       theme,
       customIdea,
       useHomeLocation,
@@ -37,6 +38,7 @@ export async function POST(req: Request) {
     } = body as {
       clientId?: string;
       format?: "story" | "feed" | "carousel" | "reel";
+      reelStyle?: "luxury-cinematic" | "talking-ugc";
       theme?: string;
       customIdea?: string;
       useHomeLocation?: boolean;
@@ -103,7 +105,9 @@ Return EXACT JSON:
       .join(",\n    ")}
   ]${
     chosenFormat === "reel"
-      ? `,\n  "videoMotionPrompt": "8-second smooth cinematic handheld vlog motion description + natural short Jakarta Indonesian greeting/commentary"`
+      ? reelStyle === "talking-ugc"
+        ? `,\n  "videoMotionPrompt": "8-second smooth handheld vlog motion + short natural Jakarta Indonesian commentary"`
+        : `,\n  "videoMotionPrompt": "8-second ultra-luxurious Vogue / Harper's Bazaar editorial lifestyle B-roll film shot on 35mm cinema lens in gentle slow motion. STRICTLY NO TALKING, NO SPEAKING, NO LIP MOVEMENT, NO UGC SALES PITCH — pure aspirational silent-film elegance: smooth cinematic camera glide, soft wind moving her long lavender wavy hair, effortless confident gaze and subtle graceful smile, shimmering golden light, natural quiet ambient sound (soft ocean breeze / luxury morning room ambiance / subtle cafe atmosphere)."`
       : ""
   }
 }`;
@@ -145,6 +149,7 @@ Return EXACT JSON:
           influencer: {
             mode: "human-ai-influencer",
             format: chosenFormat,
+            reelStyle,
             theme: chosenTheme,
             scenePrompt: shotPrompts[0],
             shotPrompts,
@@ -153,6 +158,14 @@ Return EXACT JSON:
             slideCount: shotPrompts.length,
             imageUrls: [],
             caption: plan.caption || "",
+          },
+          costBreakdown: {
+            claudeIdr: usage.costIdr,
+            imageGenIdr: 0,
+            qcInspectIdr: 0,
+            regenIdr: 0,
+            videoOrTtsIdr: 0,
+            totalIdr: usage.costIdr,
           },
         },
         status: "rendering",
