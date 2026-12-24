@@ -97,10 +97,11 @@ export function CharacterBoardBuilder({
       fd.append("clientSlug", clientSlug);
       const res = await fetch("/api/ugc/upload", { method: "POST", body: fd });
       const data = await res.json();
-      if (!res.ok) {
-        onToast(`Upload gagal: ${data.error}`);
+      const uploadedUrl = data.imageUrl || data.url;
+      if (!res.ok || !uploadedUrl) {
+        onToast(`Upload gagal: ${data.error || "No URL returned"}`);
       } else {
-        updateChar(charId, { [field]: data.url });
+        updateChar(charId, { [field]: uploadedUrl });
         onChangeEnabled(true);
         onToast(
           field === "boardImageUrl"
