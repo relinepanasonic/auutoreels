@@ -8,7 +8,6 @@ import {
   EpisodeRow,
   NavPage,
   getEffectiveAutomationStatus,
-  isRealityPreset,
 } from "@/lib/studio-types";
 import { StudioSidebar } from "@/components/StudioSidebar";
 import { CommandCenterView } from "@/components/CommandCenterView";
@@ -31,12 +30,12 @@ const PAGE_META: Record<NavPage, { title: string; subtitle: string }> = {
     subtitle: "Set Target Followers/Views, Pilih Gaya Video & Connect IG, YT, TikTok, DigitalApps",
   },
   plan: {
-    title: "1. Planning — First Plan & AI Auto-Plan",
-    subtitle: "Modular HOOK × BODY × CTA Matrix reverse-engineered from your Step 0 Goal",
+    title: "1. Content — Auto & Manual",
+    subtitle: "Auto Plan (First Plan & AI Auto-Plan) atau buat konten Manual (Feed, Carousel, Product Reality)",
   },
   execute: {
     title: "2. Execution Pipeline",
-    subtitle: "Script Review → Cloud Render (No PC) → 1080p MP4 → Live Publish",
+    subtitle: "Semua antrean konten (Auto & Manual): Draft → Rendering → Ready → Published",
   },
   results: {
     title: "3. Data & Analytics",
@@ -54,7 +53,8 @@ export default function ReelsStudioApp() {
   const [publishingId, setPublishingId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [execStudioMode, setExecStudioMode] = useState<"cartoon" | "reality" | "graphics">("cartoon");
+  const [planSubTab, setPlanSubTab] = useState<"auto" | "manual">("auto");
+  const [manualFormat, setManualFormat] = useState<"graphics" | "reality">("graphics");
 
   // Modals
   const [editingEpisode, setEditingEpisode] = useState<EpisodeRow | null>(null);
@@ -67,22 +67,6 @@ export default function ReelsStudioApp() {
     selectedWorkspace === "all"
       ? clients[0]
       : clients.find((c) => c.id === selectedWorkspace) || clients[0];
-
-  // Auto-align Step 2 studio mode whenever switching workspace
-  useEffect(() => {
-    if (!activeClient) return;
-    if (activeClient.brand_kit?.contentPackage?.preset === "full-carousel") {
-      setExecStudioMode("graphics");
-    } else if (isRealityPreset(activeClient.brand_kit?.stylePreset)) {
-      setExecStudioMode("reality");
-    } else {
-      setExecStudioMode("cartoon");
-    }
-  }, [
-    activeClient?.id,
-    activeClient?.brand_kit?.stylePreset,
-    activeClient?.brand_kit?.contentPackage?.preset,
-  ]);
 
   async function loadData(ws?: string, silent = false) {
     if (!silent) setLoading(true);
@@ -402,101 +386,124 @@ export default function ReelsStudioApp() {
             </div>
           )}
 
-          {/* STEP 2: MODULAR PLANNING (FIRST PLAN vs AUTO-PLAN) */}
+          {/* STEP 1: CONTENT — AUTO PLAN vs MANUAL (Feed / Carousel / Product Reality) */}
           {activePage === "plan" && activeClient && (
             <div className="space-y-4">
               {selectedWorkspace === "all" && (
                 <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-2.5 text-xs text-sky-200">
-                  Viewing Modular Planning for <strong>{activeClient.name}</strong>. Select any client in the sidebar to plan their matrix.
+                  Mengatur Step 1 untuk <strong>{activeClient.name}</strong>. Pilih workspace lain di sidebar kiri untuk berpindah.
                 </div>
               )}
-              <ModularPlanningView
-                key={activeClient.id}
-                client={activeClient}
-                onToast={setToast}
-                onEpisodeDrafted={() => {
-                  loadData(selectedWorkspace);
-                  setActivePage("execute");
-                }}
-              />
-            </div>
-          )}
 
-          {/* STEP 2: EXECUTION — Unified Queue + Quick Creator Studios (No confusing 1/2/3 steps) */}
-          {activePage === "execute" && (
-            <div className="space-y-4">
+              {/* Sub-page Switcher: Auto Content vs Manual */}
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-800 bg-[#0D1524] p-1">
+                <div className="inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-[#0D1524] p-1">
                   <button
-                    onClick={() => setExecStudioMode("cartoon")}
+                    type="button"
+                    onClick={() => setPlanSubTab("auto")}
                     className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-extrabold transition ${
-                      execStudioMode === "cartoon"
+                      planSubTab === "auto"
                         ? "bg-emerald-500 text-slate-950"
                         : "text-slate-400 hover:text-white"
                     }`}
                   >
-                    📋 Antrean Konten ({episodes.length})
+                    🤖 Auto Content (Plan)
                   </button>
                   <button
-                    onClick={() => setExecStudioMode("graphics")}
+                    type="button"
+                    onClick={() => setPlanSubTab("manual")}
                     className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-extrabold transition ${
-                      execStudioMode === "graphics"
-                        ? "bg-sky-400 text-slate-950"
+                      planSubTab === "manual"
+                        ? "bg-orange-500 text-slate-950"
                         : "text-slate-400 hover:text-white"
                     }`}
                   >
-                    🖼️ + Buat Feed / Carousel
-                  </button>
-                  <button
-                    onClick={() => setExecStudioMode("reality")}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-extrabold transition ${
-                      execStudioMode === "reality"
-                        ? "bg-amber-400 text-slate-950"
-                        : "text-slate-400 hover:text-white"
-                    }`}
-                  >
-                    🎬 + Video Produk (Reality 8s)
+                    ✍️ Manual (Feed / Carousel / Product Reality)
                   </button>
                 </div>
                 <span className="text-[11px] text-slate-400">
-                  Pilih <strong className="text-slate-200">Antrean Konten</strong> untuk cek semua status, atau klik tombol <strong className="text-slate-200">+ Buat</strong> untuk bikin manual.
+                  {planSubTab === "auto"
+                    ? "Rencana konten yang diproduksi otomatis setiap hari oleh AI."
+                    : "Buat konten Feed, Carousel, atau Video Produk 8s secara manual kapan saja."}
                 </span>
               </div>
 
-              {execStudioMode === "graphics" && activeClient ? (
-                <FeedCarouselStudio
+              {planSubTab === "auto" ? (
+                <ModularPlanningView
                   key={activeClient.id}
                   client={activeClient}
-                  episodes={episodes}
-                  publishingId={publishingId}
-                  onPublishNow={handlePublishNow}
-                  onDelete={handleDeleteEpisode}
-                  onReload={() => loadData(selectedWorkspace, true)}
                   onToast={setToast}
-                />
-              ) : execStudioMode === "reality" && activeClient ? (
-                <MassiveEcommerceStudio
-                  key={activeClient.id}
-                  client={activeClient}
-                  episodes={episodes}
-                  publishingId={publishingId}
-                  onPublishNow={handlePublishNow}
-                  onReload={() => loadData(selectedWorkspace, true)}
-                  onToast={setToast}
+                  onEpisodeDrafted={() => {
+                    loadData(selectedWorkspace);
+                    setActivePage("execute");
+                  }}
                 />
               ) : (
-                <ExecutionPipelineView
-                  episodes={episodes}
-                  clients={clients}
-                  showClientBadge={selectedWorkspace === "all"}
-                  publishingId={publishingId}
-                  onEditScript={setEditingEpisode}
-                  onCloudRender={handleCloudRender}
-                  onPublishNow={handlePublishNow}
-                  onDelete={handleDeleteEpisode}
-                />
+                <div className="space-y-4">
+                  <div className="inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-[#0D1524] p-1">
+                    <button
+                      type="button"
+                      onClick={() => setManualFormat("graphics")}
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-extrabold transition ${
+                        manualFormat === "graphics"
+                          ? "bg-sky-400 text-slate-950"
+                          : "text-slate-400 hover:text-white"
+                      }`}
+                    >
+                      🖼️ Feed &amp; Carousel (4:5)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setManualFormat("reality")}
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-extrabold transition ${
+                        manualFormat === "reality"
+                          ? "bg-amber-400 text-slate-950"
+                          : "text-slate-400 hover:text-white"
+                      }`}
+                    >
+                      🎬 Product Reality (8s)
+                    </button>
+                  </div>
+
+                  {manualFormat === "graphics" ? (
+                    <FeedCarouselStudio
+                      key={`gfx-${activeClient.id}`}
+                      client={activeClient}
+                      episodes={episodes}
+                      publishingId={publishingId}
+                      onPublishNow={handlePublishNow}
+                      onDelete={handleDeleteEpisode}
+                      onReload={() => loadData(selectedWorkspace, true)}
+                      onToast={setToast}
+                    />
+                  ) : (
+                    <MassiveEcommerceStudio
+                      key={`ugc-${activeClient.id}`}
+                      client={activeClient}
+                      episodes={episodes}
+                      publishingId={publishingId}
+                      onPublishNow={handlePublishNow}
+                      onReload={() => loadData(selectedWorkspace, true)}
+                      onToast={setToast}
+                    />
+                  )}
+                </div>
               )}
             </div>
+          )}
+
+          {/* STEP 2: EXECUTION — Pure Unified Queue for ALL Content (Auto & Manual) */}
+          {activePage === "execute" && (
+            <ExecutionPipelineView
+              episodes={episodes}
+              clients={clients}
+              showClientBadge={selectedWorkspace === "all"}
+              publishingId={publishingId}
+              onEditScript={setEditingEpisode}
+              onCloudRender={handleCloudRender}
+              onPublishNow={handlePublishNow}
+              onDelete={handleDeleteEpisode}
+            />
           )}
 
           {/* STEP 3: DATA & ANALYTICS */}
@@ -505,9 +512,11 @@ export default function ReelsStudioApp() {
               clientId={selectedWorkspace}
               activeClient={activeClient}
               clients={clients}
+              onSynced={() => loadData(selectedWorkspace, true)}
               onRepeatWinner={() => {
+                setPlanSubTab("auto");
                 setActivePage("plan");
-                setToast("Jumped to Step 1: Planning — click 'Review Data AI' in Auto-Plan!");
+                setToast("Jumped to Step 1: Auto Content — click 'Review Data AI' in Auto-Plan!");
               }}
             />
           )}

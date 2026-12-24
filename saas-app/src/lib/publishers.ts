@@ -219,30 +219,77 @@ export async function publishInstagramCarousel(params: {
   return { postId: pubData.id as string };
 }
 
-export async function fetchInstagramReelInsights(params: {
-  mediaId: string;
+export async function fetchInstagramAccountProfile(params: {
+  igUserId: string;
   accessToken: string;
 }) {
-  const metrics = "plays,likes,comments,shares,saved,ig_reels_avg_watch_time";
   const res = await fetch(
-    `${GRAPH_BASE}/${params.mediaId}/insights?metric=${metrics}&access_token=${encodeURIComponent(params.accessToken)}`
+    `${GRAPH_BASE}/${params.igUserId}?fields=username,followers_count,media_count&access_token=${encodeURIComponent(params.accessToken)}`
   );
   const json = await res.json();
   if (!res.ok) {
-    throw new Error(`IG insights fetch failed: ${JSON.stringify(json)}`);
+    throw new Error(`IG profile fetch failed: ${JSON.stringify(json)}`);
   }
+  return {
+    username: (json.username as string) || "",
+    followersCount: Number(json.followers_count ?? 0),
+    mediaCount: Number(json.media_count ?? 0),
+  };
+}
+
+export async function fetchInstagramReelInsights(params: {
+  mediaId: string;
+  accessToken: string;
+  isReel?: boolean;
+}) {
+  // Meta Graph API v22.0: `views` replaces deprecated `plays` and works across Reels, Feed & Carousel
+  const baseMetrics = "views,likes,comments,shares,saved";
+  const res = await fetch(
+    `${GRAPH_BASE}/${params.mediaId}/insights?metric=${baseMetrics}&access_token=${encodeURIComponent(params.accessToken)}`
+  );
+  const json = await res.json();
 
   const map: Record<string, number> = {};
-  for (const item of json.data || []) {
-    map[item.name] = item.values?.[0]?.value ?? 0;
+  if (res.ok && Array.isArray(json.data)) {
+    for (const item of json.data) {
+      map[item.name] = item.values?.[0]?.value ?? 0;
+    }
+  } else {
+    // Fallback to basic media fields (like_count, comments_count) if insights not ready yet
+    const mediaRes = await fetch(
+      `${GRAPH_BASE}/${params.mediaId}?fields=like_count,comments_count&access_token=${encodeURIComponent(params.accessToken)}`
+    );
+    const mediaJson = await mediaRes.json();
+    if (!mediaRes.ok) {
+      throw new Error(`IG insights fetch failed: ${JSON.stringify(json)}`);
+    }
+    map.likes = Number(mediaJson.like_count ?? 0);
+    map.comments = Number(mediaJson.comments_count ?? 0);
+  }
+
+  // Optional Reels-only avg watch time (fetched separately so it never breaks Feed/Carousel)
+  let avgWatchSec: number | null = null;
+  if (params.isReel !== false) {
+    try {
+      const wtRes = await fetch(
+        `${GRAPH_BASE}/${params.mediaId}/insights?metric=ig_reels_avg_watch_time&access_token=${encodeURIComponent(params.accessToken)}`
+      );
+      const wtJson = await wtRes.json();
+      const wtMs = wtJson?.data?.[0]?.values?.[0]?.value;
+      if (typeof wtMs === "number" && wtMs > 0) {
+        avgWatchSec = Number((wtMs / 1000).toFixed(1));
+      }
+    } catch {
+      // Ignore if media is Feed/Carousel
+    }
   }
 
   return {
-    views: map.plays ?? 0,
+    views: map.views ?? 0,
     likes: map.likes ?? 0,
     comments: map.comments ?? 0,
     shares: map.shares ?? 0,
     saves: map.saved ?? 0,
-    avg_watch_seconds: map.ig_reels_avg_watch_time ? map.ig_reels_avg_watch_time / 1000 : null,
+    avg_watch_seconds: avgWatchSec,
   };
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Eye, Bookmark, Share2, Clock, Trophy, Repeat, TrendingUp, Target, Users, Brain, Cpu } from "lucide-react";
+import { Eye, Bookmark, Share2, Clock, Trophy, Repeat, TrendingUp, Target, Users, Brain, Cpu, RefreshCw } from "lucide-react";
 import { ClientRow, computeGrowthBlueprint, formatDateTimeID, formatNum, formatRupiah } from "@/lib/studio-types";
 
 interface AnalyticsData {
@@ -30,16 +30,20 @@ export function AnalyticsTab({
   activeClient,
   clients = [],
   onRepeatWinner,
+  onSynced,
 }: {
   clientId: string; // "all" or uuid
   activeClient?: ClientRow | null;
   clients?: ClientRow[];
   onRepeatWinner?: (pillar: string, inspiredTopic: string) => void;
+  onSynced?: () => void;
 }) {
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+  const [syncNote, setSyncNote] = useState<string | null>(null);
 
-  useEffect(() => {
+  const loadAnalytics = () => {
     setLoading(true);
     const url =
       clientId === "all"
@@ -49,7 +53,38 @@ export function AnalyticsTab({
       .then((r) => r.json())
       .then((d) => setData(d))
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadAnalytics();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [clientId]);
+
+  async function handleSyncIgNow() {
+    setSyncing(true);
+    setSyncNote(null);
+    try {
+      const res = await fetch("/api/analytics/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ clientId }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        setSyncNote(`⚠️ Gagal sync IG: ${json.error || "Unknown error"}`);
+      } else {
+        const prof = json.accountProfiles?.[0];
+        const folText = prof ? ` • @${prof.username}: ${formatNum(prof.followers)} followers` : "";
+        setSyncNote(`✅ Berhasil sync ${json.synced}/${json.checked} post IG${folText}`);
+        loadAnalytics();
+        onSynced?.();
+      }
+    } catch (e) {
+      setSyncNote(`⚠️ Error: ${e instanceof Error ? e.message : "Network error"}`);
+    } finally {
+      setSyncing(false);
+    }
+  }
 
   if (loading) {
     return <div className="py-12 text-center text-sm text-slate-400">Loading Reels analytics...</div>;
@@ -101,10 +136,27 @@ export function AnalyticsTab({
             Nightly 22:00 WIB Cron syncs real views, saves, shares &amp; watch-time → top hooks automatically feed back into Step 1 Auto-Plan.
           </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-purple-500/35 bg-purple-500/10 px-3 py-1 text-xs font-bold text-purple-300">
-          <TrendingUp className="h-3.5 w-3.5" /> Save Rate: {saveRate}%
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={syncing}
+            onClick={handleSyncIgNow}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-extrabold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-60"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
+            {syncing ? "Menarik Data IG..." : "Sync Data IG Sekarang"}
+          </button>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-purple-500/35 bg-purple-500/10 px-3 py-1.5 text-xs font-bold text-purple-300">
+            <TrendingUp className="h-3.5 w-3.5" /> Save Rate: {saveRate}%
+          </span>
+        </div>
       </div>
+
+      {syncNote && (
+        <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs font-semibold text-emerald-200">
+          {syncNote}
+        </div>
+      )}
 
       {/* Live Step 0 Single-Focus Goal Progress & AI Bottleneck Coach */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">

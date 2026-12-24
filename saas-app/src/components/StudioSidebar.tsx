@@ -107,8 +107,8 @@ export function StudioSidebar({
         },
         {
           id: "plan",
-          label: "1. Planning",
-          sub: "First Plan | AI Auto-Plan Matrix",
+          label: "1. Content (Auto & Manual)",
+          sub: "Auto Plan | Manual Feed/Carousel/Reality",
           icon: CalendarRange,
         },
         {
