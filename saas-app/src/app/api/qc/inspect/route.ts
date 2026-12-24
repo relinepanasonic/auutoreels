@@ -4,7 +4,7 @@ import { parseClaudeJson } from "@/lib/claude";
 export const maxDuration = 60;
 
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
-const VISION_MODEL = "claude-haiku-4-5-20251001";
+const VISION_MODEL = "claude-sonnet-4-5-20250929";
 
 interface QcVisionResult {
   passed: boolean;
@@ -142,7 +142,10 @@ export async function POST(req: Request) {
         : `Inspect this Human AI Influencer photo strictly against Reference Image #1 (and Room Reference #2 if provided):
 1. Character Consistency (CRITICAL): Does the person match Reference #1 and this Character Lock DNA?
 ${characterDna.slice(0, 1200)}
-Pay SPECIAL attention to: exact facial identity, hair color/length, eye heterochromia (if specified), AND signature birthmarks/tattoos (NEVER let a signature facial birthmark fade away or disappear!).
+VISION RULES:
+- Remember anatomical perspective: the subject's LEFT cheek/eye appears on the RIGHT side of the photo when she faces the camera! Look carefully at BOTH sides of her face before claiming a birthmark is missing.
+- Only grade features visible in the current framing/pose (do NOT penalize back tattoos when she faces forward, or subtle iris hues when her face is small in a full-body shot).
+- FAIL (passed=false) if her primary signature facial birthmark actually disappeared/faded completely, OR if her face/hair looks like a totally different person.
 2. Environment / Room Consistency: ${roomDna ? `Must match Room Reference #2: ${roomDna.slice(0, 500)}` : "High-end authentic DSLR lifestyle aesthetic"}
 3. Glitch & Negative Prompt Check: Zero distorted hands/extra fingers, zero plastic AI skin, zero watermarks, zero violations of: ${negativePrompt.slice(0, 400)}`;
 
