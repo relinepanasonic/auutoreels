@@ -145,7 +145,7 @@ def main():
 
     sb_headers = {"apikey": sb_key, "Authorization": f"Bearer {sb_key}", "Content-Type": "application/json"}
     _, rows_raw = http_req(
-        f"{sb_url}/rest/v1/reels_queue?id=eq.{episode_row_id}&select=*,clients(client_slug)",
+        f"{sb_url}/rest/v1/reels_queue?id=eq.{episode_row_id}&select=*,clients(client_slug,brand_kit)",
         headers=sb_headers,
     )
     rows = json.loads(rows_raw.decode("utf-8"))
@@ -165,17 +165,27 @@ def main():
             body=update_dict,
         )
 
-    # === STAGE 3: TEXT-TO-IMAGE (PRODUCT-PRESERVING ANCHOR FRAME) ===
+    # === STAGE 3: TEXT-TO-IMAGE (CHARACTER LOCK + PRODUCT-PRESERVING ANCHOR FRAME) ===
     if stage in ("image", "both"):
-        prompt = (ugc.get("storyboard") or {}).get("textToImagePrompt") or ep.get("title", "")
+        client_bk = (ep.get("clients") or {}).get("brand_kit") or {}
+        char_lock = client_bk.get("consistentCharacter") or {}
+        char_enabled = bool(char_lock.get("enabled"))
+        char_img = (char_lock.get("referenceImageUrl") or "").strip() if char_enabled else ""
+        char_prefix = (
+            f"CRITICAL CHARACTER CONSISTENCY: Keep the EXACT same person/character face, hair, and styling from the character reference photo ({char_lock.get('name') or 'Main Talent'}: {char_lock.get('dnaPrompt') or ''}). "
+            if char_enabled
+            else ""
+        )
+        prompt = f"{char_prefix}{(ugc.get('storyboard') or {}).get('textToImagePrompt') or ep.get('title', '')}".strip()
         prod_img = (ugc.get("productImageUrl") or "").strip()
-        print(f"[Stage 3] Text-to-Image (has_product_photo={bool(prod_img)})")
+        ref_images = [u for u in (char_img, prod_img) if u]
+        print(f"[Stage 3] Text-to-Image (char_lock={char_enabled}, refs={len(ref_images)})")
 
-        if prod_img:
+        if ref_images:
             try:
                 res = fal_queue_run(
                     "fal-ai/nano-banana/edit",
-                    {"prompt": prompt, "image_urls": [prod_img], "aspect_ratio": "9:16", "num_images": 1},
+                    {"prompt": prompt, "image_urls": ref_images, "aspect_ratio": "9:16", "num_images": 1},
                     fal_key,
                     max_wait_sec=180,
                 )
@@ -183,7 +193,7 @@ def main():
                 print(f"[Stage 3] nano-banana/edit fallback ({e}), trying flux-pro/kontext...")
                 res = fal_queue_run(
                     "fal-ai/flux-pro/kontext",
-                    {"prompt": prompt, "image_url": prod_img, "aspect_ratio": "9:16"},
+                    {"prompt": prompt, "image_url": ref_images[0], "aspect_ratio": "9:16"},
                     fal_key,
                     max_wait_sec=180,
                 )

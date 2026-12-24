@@ -68,7 +68,7 @@ export async function POST(req: Request) {
     const sb = getSupabaseAdmin();
     const { data: ep, error: epErr } = await sb
       .from("reels_queue")
-      .select("*, clients(client_slug)")
+      .select("*, clients(client_slug, brand_kit)")
       .eq("id", episodeId)
       .single();
 
@@ -91,8 +91,15 @@ export async function POST(req: Request) {
       maxRegens: 1,
     };
 
-    const finalPrompt = (prompt || ugc.storyboard?.textToImagePrompt || ep.title).trim();
+    const clientBk = (ep.clients as { brand_kit?: { consistentCharacter?: { enabled?: boolean; name?: string; dnaPrompt?: string; referenceImageUrl?: string } } } | null)?.brand_kit;
+    const charLock = clientBk?.consistentCharacter?.enabled ? clientBk.consistentCharacter : null;
+    const charPrefix = charLock
+      ? `CRITICAL CHARACTER CONSISTENCY: Keep the EXACT same person/character face, hair, and styling from the character reference photo (${charLock.name || "Main Talent"}: ${charLock.dnaPrompt || ""}). `
+      : "";
+    const finalPrompt = `${charPrefix}${(prompt || ugc.storyboard?.textToImagePrompt || ep.title).trim()}`;
     const prodImg = (productImageUrl || ugc.productImageUrl || "").trim();
+    const charImg = (charLock?.referenceImageUrl || "").trim();
+    const refImages = [charImg, prodImg].filter(Boolean);
 
     // If FAL_KEY is not in Vercel env, dispatch seamlessly to GitHub Actions (which has FAL_KEY secret)
     if (!falKey) {
@@ -138,14 +145,14 @@ export async function POST(req: Request) {
     }
 
     let result: Record<string, unknown>;
-    if (prodImg) {
-      // Product-preserving Image Edit: try Nano Banana Edit first, fallback to FLUX Kontext Pro
+    if (refImages.length > 0) {
+      // Multi-Reference Image Edit (Google Flow-style Character Lock + Product Preservation)
       try {
         result = await callFalSync(
           "fal-ai/nano-banana/edit",
           {
             prompt: finalPrompt,
-            image_urls: [prodImg],
+            image_urls: refImages,
             aspect_ratio: "9:16",
             num_images: 1,
           },
@@ -156,7 +163,7 @@ export async function POST(req: Request) {
           "fal-ai/flux-pro/kontext",
           {
             prompt: finalPrompt,
-            image_url: prodImg,
+            image_url: refImages[0],
             aspect_ratio: "9:16",
           },
           falKey

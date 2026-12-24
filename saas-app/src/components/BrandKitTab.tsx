@@ -17,11 +17,14 @@ import {
   MessageCircle,
   Cpu,
   ChevronDown,
+  Upload,
+  Lock,
 } from "lucide-react";
 import {
   BrandKitJson,
   ClientRow,
   CONTENT_PACKAGE_PRESETS,
+  ConsistentCharacterConfig,
   ContentPackageConfig,
   ContentPackagePresetId,
   GOAL_META,
@@ -33,7 +36,6 @@ import {
   computeGrowthBlueprint,
   formatDateID,
   formatNum,
-  isRealityPreset,
   normalizeContentPackage,
   normalizeGrowthGoal,
   parseFormattedNum,
@@ -53,21 +55,51 @@ export function BrandKitTab({
   const [handle, setHandle] = useState(client.handle);
   const [niche, setNiche] = useState(client.niche);
   const [pillarsText, setPillarsText] = useState((client.pillars || []).join(", "));
-  const [stylePreset, setStylePreset] = useState<StylePresetId>(
-    (STYLE_PRESETS.some((p) => p.id === bk.stylePreset)
-      ? bk.stylePreset
-      : "dark-studio") as StylePresetId
-  );
-  const [styleCategory, setStyleCategory] = useState<StyleCategory>(
-    isRealityPreset(bk.stylePreset) ? "reality" : "cartoon"
-  );
+  const initialPresetObj =
+    STYLE_PRESETS.find((p) => p.id === bk.stylePreset) || STYLE_PRESETS[0];
+  const [stylePreset, setStylePreset] = useState<StylePresetId>(initialPresetObj.id);
+  const [styleCategory, setStyleCategory] = useState<StyleCategory>(initialPresetObj.category);
   const filteredPresets = STYLE_PRESETS.filter((p) => p.category === styleCategory);
 
   function handleSelectCategory(cat: StyleCategory) {
     setStyleCategory(cat);
     const first = STYLE_PRESETS.find((p) => p.category === cat);
-    if (first && (cat === "reality") !== isRealityPreset(stylePreset)) {
+    const cur = STYLE_PRESETS.find((p) => p.id === stylePreset);
+    if (first && cur?.category !== cat) {
       setStylePreset(first.id);
+    }
+  }
+
+  // Consistent Character Lock (Google Flow-style Reference Image + Character DNA)
+  const [charEnabled, setCharEnabled] = useState<boolean>(
+    Boolean(bk.consistentCharacter?.enabled)
+  );
+  const [charName, setCharName] = useState<string>(bk.consistentCharacter?.name || "");
+  const [charDna, setCharDna] = useState<string>(bk.consistentCharacter?.dnaPrompt || "");
+  const [charRefUrl, setCharRefUrl] = useState<string>(
+    bk.consistentCharacter?.referenceImageUrl || ""
+  );
+  const [uploadingChar, setUploadingChar] = useState(false);
+
+  async function handleUploadCharPhoto(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingChar(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      fd.append("clientSlug", client.client_slug);
+      const res = await fetch("/api/ugc/upload", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) {
+        onToast(`Upload foto karakter gagal: ${data.error}`);
+      } else {
+        setCharRefUrl(data.url);
+        setCharEnabled(true);
+        onToast("Foto Karakter Konsisten berhasil di-upload! Klik Simpan di bawah untuk mengunci.");
+      }
+    } finally {
+      setUploadingChar(false);
     }
   }
   const [styleNotes, setStyleNotes] = useState(bk.styleNotes || "");
@@ -176,6 +208,12 @@ export function BrandKitTab({
         styleNotes: styleNotes.trim(),
         growthGoal: liveGoal,
         contentPackage: liveContentPackage,
+        consistentCharacter: {
+          enabled: charEnabled,
+          name: charName.trim(),
+          dnaPrompt: charDna.trim(),
+          referenceImageUrl: charRefUrl.trim() || undefined,
+        } satisfies ConsistentCharacterConfig,
         colors: {
           bgDark: primary,
           primary,
@@ -557,7 +595,7 @@ export function BrandKitTab({
               4. Pilih Gaya Video
             </div>
             <p className="mt-0.5 text-xs text-slate-400">
-              Pilih kategori <strong className="text-white">Cartoon</strong> atau <strong className="text-white">Reality (Massive E-Commerce Video)</strong> lalu tonton contohnya.
+              Pilih 1 dari 3 konsep: <strong className="text-white">Motion Graphic</strong>, <strong className="text-white">Cartoon Conversation</strong>, atau <strong className="text-white">Human AI</strong> + kunci Karakter Konsisten.
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -575,56 +613,82 @@ export function BrandKitTab({
         {openCards.style && (
         <div className="border-t border-slate-800 p-6">
 
-        {/* 2 Sub-Cards: 1. Cartoon vs 2. Reality */}
-        <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {/* 3 Sub-Cards: 1. Motion Graphic | 2. Cartoon Conversation | 3. Human AI */}
+        <div className="mb-5 grid grid-cols-1 gap-3 md:grid-cols-3">
           <button
             type="button"
-            onClick={() => handleSelectCategory("cartoon")}
-            className={`flex items-start justify-between gap-3 rounded-2xl border p-4 text-left transition ${
-              styleCategory === "cartoon"
+            onClick={() => handleSelectCategory("motion-graphic")}
+            className={`flex items-start justify-between gap-2.5 rounded-2xl border p-4 text-left transition ${
+              styleCategory === "motion-graphic"
                 ? "border-emerald-400 bg-emerald-500/12 ring-1 ring-emerald-400/50"
                 : "border-slate-800 bg-slate-900/60 hover:border-slate-700"
             }`}
           >
             <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xl">🎨</span>
-                <span className="text-sm font-black text-white">1. Cartoon</span>
-                <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                  Render Rp0
-                </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-lg">🎨</span>
+                <span className="text-sm font-black text-white">1. Motion Graphic</span>
               </div>
-              <p className="mt-1 text-xs text-slate-400">
-                5 gaya animasi &amp; motion graphics 60-30-10 untuk edukasi, cerita, dan brand building harian.
+              <span className="mt-1 inline-block rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                20% Cartoon • 80% Motion Graphic
+              </span>
+              <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
+                Visual infografis, data, edukasi &amp; brand storytelling (banyak variasi konten • Render Rp0).
               </p>
             </div>
-            {styleCategory === "cartoon" && (
+            {styleCategory === "motion-graphic" && (
               <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-400" />
             )}
           </button>
 
           <button
             type="button"
-            onClick={() => handleSelectCategory("reality")}
-            className={`flex items-start justify-between gap-3 rounded-2xl border p-4 text-left transition ${
-              styleCategory === "reality"
+            onClick={() => handleSelectCategory("cartoon-conversation")}
+            className={`flex items-start justify-between gap-2.5 rounded-2xl border p-4 text-left transition ${
+              styleCategory === "cartoon-conversation"
+                ? "border-sky-400 bg-sky-500/12 ring-1 ring-sky-400/50"
+                : "border-slate-800 bg-slate-900/60 hover:border-slate-700"
+            }`}
+          >
+            <div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-lg">💬</span>
+                <span className="text-sm font-black text-white">2. Cartoon Conversation</span>
+              </div>
+              <span className="mt-1 inline-block rounded-md bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-300">
+                80% Cartoon Dialog • 20% Motion
+              </span>
+              <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
+                Karakter kartun ngobrol &amp; berinteraksi dengan sedikit motion graphic (komik, drama, sketsa).
+              </p>
+            </div>
+            {styleCategory === "cartoon-conversation" && (
+              <CheckCircle2 className="h-5 w-5 shrink-0 text-sky-400" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleSelectCategory("human-ai")}
+            className={`flex items-start justify-between gap-2.5 rounded-2xl border p-4 text-left transition ${
+              styleCategory === "human-ai"
                 ? "border-amber-400 bg-amber-500/12 ring-1 ring-amber-400/50"
                 : "border-slate-800 bg-slate-900/60 hover:border-slate-700"
             }`}
           >
             <div>
-              <div className="flex items-center gap-2">
-                <span className="text-xl">🎬</span>
-                <span className="text-sm font-black text-white">2. Reality</span>
-                <span className="rounded-md bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300">
-                  Massive E-Commerce Video
-                </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="text-lg">🧑</span>
+                <span className="text-sm font-black text-white">3. Human AI</span>
               </div>
-              <p className="mt-1 text-xs text-slate-400">
-                UGC manusia asli 10 detik: <strong className="text-slate-200">Script → Storyboard → Text-to-Image → Image-to-Video</strong> (Max 1× Regenerate).
+              <span className="mt-1 inline-block rounded-md bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                Full Human AI • Influencer &amp; UGC
+              </span>
+              <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
+                Alur 4 Tahap: <strong className="text-slate-200">Script → Storyboard → Text-to-Image → Image-to-Video 8s</strong> (Max 1× Regen).
               </p>
             </div>
-            {styleCategory === "reality" && (
+            {styleCategory === "human-ai" && (
               <CheckCircle2 className="h-5 w-5 shrink-0 text-amber-400" />
             )}
           </button>
@@ -642,8 +706,10 @@ export function BrandKitTab({
                   onClick={() => setStylePreset(preset.id)}
                   className={`flex w-full items-center justify-between gap-4 rounded-xl border px-4 py-3.5 text-left transition ${
                     selected
-                      ? styleCategory === "reality"
+                      ? styleCategory === "human-ai"
                         ? "border-amber-400 bg-amber-500/12 ring-1 ring-amber-400/50"
+                        : styleCategory === "cartoon-conversation"
+                        ? "border-sky-400 bg-sky-500/12 ring-1 ring-sky-400/50"
                         : "border-emerald-400 bg-emerald-500/12 ring-1 ring-emerald-400/50"
                       : "border-slate-800 bg-slate-900/60 hover:border-slate-700 hover:bg-slate-900"
                   }`}
@@ -665,7 +731,11 @@ export function BrandKitTab({
                   {selected && (
                     <CheckCircle2
                       className={`h-5 w-5 shrink-0 ${
-                        styleCategory === "reality" ? "text-amber-400" : "text-emerald-400"
+                        styleCategory === "human-ai"
+                          ? "text-amber-400"
+                          : styleCategory === "cartoon-conversation"
+                          ? "text-sky-400"
+                          : "text-emerald-400"
                       }`}
                     />
                   )}
@@ -673,24 +743,85 @@ export function BrandKitTab({
               );
             })}
 
-            {styleCategory === "reality" && (
+            {styleCategory === "human-ai" && (
               <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3.5 text-xs text-slate-300">
                 <div className="font-extrabold text-amber-300">
-                  ⚡ Pipeline Massive E-Commerce Video di Step 2 (Execution):
+                  🎬 Massive E-Commerce Video Studio (Step 1 → Manual → Product Reality 8s):
                 </div>
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
-                  <span className="rounded bg-slate-900 px-2 py-0.5 font-semibold text-white">1. Upload Produk</span>
+                  <span className="rounded bg-slate-900 px-2 py-0.5 font-semibold text-white">1. Script</span>
                   <span className="text-slate-500">→</span>
-                  <span className="rounded bg-slate-900 px-2 py-0.5 font-semibold text-white">2. Script 10s</span>
+                  <span className="rounded bg-slate-900 px-2 py-0.5 font-semibold text-white">2. Storyboard</span>
                   <span className="text-slate-500">→</span>
-                  <span className="rounded bg-slate-900 px-2 py-0.5 font-semibold text-white">3. Storyboard</span>
+                  <span className="rounded bg-slate-900 px-2 py-0.5 font-semibold text-white">3. Text-to-Image</span>
                   <span className="text-slate-500">→</span>
-                  <span className="rounded bg-slate-900 px-2 py-0.5 font-semibold text-white">4. Text-to-Image</span>
-                  <span className="text-slate-500">→</span>
-                  <span className="rounded bg-amber-500/20 px-2 py-0.5 font-bold text-amber-300">5. Image-to-Video 10s (Max 1× Regen)</span>
+                  <span className="rounded bg-amber-500/20 px-2 py-0.5 font-bold text-amber-300">4. Image-to-Video 8s (Max 1× Regenerate)</span>
                 </div>
               </div>
             )}
+
+            {/* Consistent Character Lock (Google Flow-style Reference Photo + Character DNA) */}
+            <div className="mt-3 rounded-xl border border-purple-500/30 bg-purple-500/5 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-extrabold text-purple-200">
+                  <Lock className="h-3.5 w-3.5 text-purple-400" />
+                  Karakter Konsisten (Seperti Google Flow)
+                </div>
+                <label className="inline-flex cursor-pointer items-center gap-2 text-[11px] font-bold text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={charEnabled}
+                    onChange={(e) => setCharEnabled(e.target.checked)}
+                    className="h-3.5 w-3.5 accent-purple-500"
+                  />
+                  {charEnabled ? "🔒 Terkunci (ON)" : "OFF"}
+                </label>
+              </div>
+              <p className="mt-1 text-[11px] text-slate-400">
+                Upload 1 foto wajah/maskot utama + tulis ciri fisiknya agar setiap video Human AI / Kartun memakai orang yang <strong>100% sama</strong> (via Multi-Reference Nano Banana + Veo 3.1 Lite).
+              </p>
+
+              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[100px_1fr]">
+                <div className="flex flex-col items-center gap-1.5">
+                  {charRefUrl ? (
+                    <img
+                      src={charRefUrl}
+                      alt="Consistent Character"
+                      className="h-24 w-24 rounded-xl border border-purple-400/50 object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-24 w-24 items-center justify-center rounded-xl border border-dashed border-slate-700 bg-slate-900/80 text-2xl text-slate-600">
+                      👤
+                    </div>
+                  )}
+                  <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-purple-500/40 bg-purple-500/15 px-2.5 py-1 text-[10px] font-bold text-purple-200 hover:bg-purple-500/25">
+                    <Upload className="h-3 w-3" />
+                    {uploadingChar ? "Upload..." : charRefUrl ? "Ganti Foto" : "Upload Foto"}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      onChange={handleUploadCharPhoto}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+                <div className="space-y-2">
+                  <input
+                    value={charName}
+                    onChange={(e) => setCharName(e.target.value)}
+                    placeholder="Nama Karakter / Influencer (cth: Mbak Rina / Prof UMKM)"
+                    className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-white outline-none focus:border-purple-400"
+                  />
+                  <textarea
+                    rows={2}
+                    value={charDna}
+                    onChange={(e) => setCharDna(e.target.value)}
+                    placeholder="Character DNA tetap (cth: Wanita Indonesia 26 th, rambut bob hitam, blazer krem, anting mutiara, senyum ramah)"
+                    className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white outline-none focus:border-purple-400"
+                  />
+                </div>
+              </div>
+            </div>
           </div>
 
           {/* Right: Live 9:16 Phone Sample right beside the chosen buttons */}

@@ -39,7 +39,14 @@ export function formatDateTimeID(input?: string | Date | null): string {
   return `${formatDateID(d)} ${hh}:${min} WIB`;
 }
 
-export type StyleCategory = "cartoon" | "reality";
+export type StyleCategory = "motion-graphic" | "cartoon-conversation" | "human-ai";
+
+export interface ConsistentCharacterConfig {
+  enabled: boolean;
+  name: string;
+  dnaPrompt: string;
+  referenceImageUrl?: string;
+}
 
 export type StylePresetId =
   | "dark-studio"
@@ -125,7 +132,7 @@ export interface UgcProjectData {
 export const STYLE_PRESETS: StylePresetMeta[] = [
   {
     id: "dark-studio",
-    category: "cartoon",
+    category: "cartoon-conversation",
     conceptNumber: 1,
     name: "Komik Kantor",
     tag: "2.5D DIORAMA",
@@ -145,7 +152,7 @@ export const STYLE_PRESETS: StylePresetMeta[] = [
   },
   {
     id: "stickman-lore",
-    category: "cartoon",
+    category: "cartoon-conversation",
     conceptNumber: 2,
     name: "Stikman",
     tag: "ANIME LORE",
@@ -165,7 +172,7 @@ export const STYLE_PRESETS: StylePresetMeta[] = [
   },
   {
     id: "sketchbook-fable",
-    category: "cartoon",
+    category: "motion-graphic",
     conceptNumber: 3,
     name: "Dongeng",
     tag: "CAT AIR & TINTA",
@@ -185,7 +192,7 @@ export const STYLE_PRESETS: StylePresetMeta[] = [
   },
   {
     id: "pixar-3d-story",
-    category: "cartoon",
+    category: "motion-graphic",
     conceptNumber: 4,
     name: "Prof 3D",
     tag: "3D SINEMATIK",
@@ -205,7 +212,7 @@ export const STYLE_PRESETS: StylePresetMeta[] = [
   },
   {
     id: "kurzgesagt-vector",
-    category: "cartoon",
+    category: "motion-graphic",
     conceptNumber: 5,
     name: "Infografis",
     tag: "VEKTOR MODERN",
@@ -226,7 +233,7 @@ export const STYLE_PRESETS: StylePresetMeta[] = [
   // === REALITY (MASSIVE E-COMMERCE VIDEO — 10s REAL HUMAN UGC) ===
   {
     id: "massive-ecommerce-talking",
-    category: "reality",
+    category: "human-ai",
     conceptNumber: 6,
     name: "Talking Demo UGC",
     tag: "MASSIVE E-COMMERCE • 10S",
@@ -246,7 +253,7 @@ export const STYLE_PRESETS: StylePresetMeta[] = [
   },
   {
     id: "massive-ecommerce-aesthetic",
-    category: "reality",
+    category: "human-ai",
     conceptNumber: 7,
     name: "Multi-Shot Aesthetic",
     tag: "MASSIVE E-COMMERCE • 10S",
@@ -266,7 +273,7 @@ export const STYLE_PRESETS: StylePresetMeta[] = [
   },
   {
     id: "massive-ecommerce-problem",
-    category: "reality",
+    category: "human-ai",
     conceptNumber: 8,
     name: "Problem → Keranjang Kuning",
     tag: "MASSIVE E-COMMERCE • 10S",
@@ -695,6 +702,7 @@ export interface BrandKitJson {
   styleNotes?: string;
   growthGoal?: GrowthGoalConfig;
   contentPackage?: ContentPackageConfig;
+  consistentCharacter?: ConsistentCharacterConfig;
   aiUsage?: AiUsageSummary;
   colors?: {
     bgDark?: string;
