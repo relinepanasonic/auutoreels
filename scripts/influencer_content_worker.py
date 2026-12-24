@@ -166,9 +166,9 @@ def main():
             for attempt in range(MAX_QC_RETRIES + 1):
                 full_prompt = (
                     f"STRICT CHARACTER CONSISTENCY FROM REFERENCE PORTRAIT & MASTER BOARD "
-                    f"(KEEP SIGNATURE BIRTHMARKS, HETEROCHROMIA EYES, HAIR COLOR & FACE IDENTICAL EVEN IN BRIGHT SUNLIGHT):\n{char_dna}\n\n"
+                    f"(KEEP SIGNATURE LEFT-SIDE BIRTHMARK, JAWLINE GAP, HETEROCHROMIA EYES, LAVENDER WAVY HAIR & FACE 100% IDENTICAL AND PROUDLY VISIBLE):\n{char_dna}\n\n"
                     + (f"STRICT HOME ENVIRONMENT CONSISTENCY FROM ROOM REFERENCE BOARD:\n{loc_dna}\n\n" if loc_dna else "")
-                    + f"SCENE / OUTFIT OVERRIDE:\n{shot_scene}\n\n"
+                    + f"REAL-WORLD SUPERMODEL EDITORIAL PHOTOGRAPHY (WINNIE HARLOW INSTAGRAM BENCHMARK — AUTHENTIC LIVED-IN LUXURY, REAL CAMERA FLASH/SUNLIGHT, SUBTLE 35MM FILM GRAIN, REAL SKIN TEXTURE & PORES, ZERO STERILE AI STOCK LOOK):\n{shot_scene}\n\n"
                     + (f"CRITICAL QC CORRECTION FROM PREVIOUS ATTEMPT: {fix_note}\n\n" if fix_note else "")
                     + (f"STRICTLY AVOID / NEGATIVE PROMPT: {neg_prompt}" if neg_prompt else "")
                 )
@@ -288,12 +288,13 @@ def main():
                     f"Natural handheld vlog movement, {shots[0]}. Warm smile, natural lighting."
                 )
             else:
-                # Keep Veo 3.1 prompt focused on pure cinema camera & hair/light motion (avoids Veo false-positive clothing/alcohol moderation)
+                # Dynamic supermodel editorial motion (Winnie Harlow / Vogue behind-the-scenes luxury reel energy — no stiff mannequin, no talking!)
                 motion_prompt = (
-                    "Ultra-luxurious Vogue editorial lifestyle cinema film shot on 35mm anamorphic lens in gentle slow motion. "
-                    "Smooth gliding camera push-in, soft breeze gently moving her long lavender wavy hair, graceful subtle turn toward the camera "
-                    "with an effortless poised smile and blinking naturally, shimmering warm golden daylight bokeh. "
-                    "Strictly silent editorial film with quiet natural ambient atmosphere sound only, no talking, no speech."
+                    "Candid 35mm luxury fashion film with authentic A-list supermodel editorial energy. "
+                    "Smooth handheld cinematic camera tracking slightly around her as she moves naturally with effortless confidence — "
+                    "a poised turn of the head, soft breeze catching her long lavender wavy hair, subtle magnetic eye contact and warm relaxed smile, "
+                    "authentic natural lighting with gentle filmic lens flare and shallow depth of field. "
+                    "Strictly silent editorial lifestyle film with natural ambient luxury room or outdoor atmosphere sound only, no speech, no talking."
                 )
             print(f"[Influencer+QC] Anchor passed QC -> Animating 8s {reel_style} Reel via Veo 3.1 Lite...")
             try:

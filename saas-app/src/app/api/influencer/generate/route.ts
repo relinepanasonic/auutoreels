@@ -79,10 +79,21 @@ export async function POST(req: Request) {
     const chosenTheme =
       (theme || "").trim() || "Luxury Daily Personal Life (Smart Home, Padel, Gala, First-Class, Tech)";
 
-    const systemPrompt = `You are the Creative Director for an A-list Indonesian luxury beauty, lifestyle & tech influencer (${client.name} / ${client.handle}).
+    const systemPrompt = `You are the Editorial Creative Director for an iconic A-list Indonesian-Korean-Japanese supermodel & luxury beauty/tech influencer (${client.name} / ${client.handle}) modeled after the unapologetic real-life high-fashion Instagram aesthetic of Winnie Harlow (@winnieharlow).
 Return ONLY valid JSON (never put unescaped double quotes inside JSON strings; use single quotes '...' inside text).
-Write visual scene/outfit prompts in crisp English DSLR photography language (85mm f/1.8, natural editorial lighting, candid luxury aesthetic, authentic skin texture).
-Write the Instagram caption in natural, effortless Jakarta luxury influencer Bahasa Indonesia mixed with tasteful English lifestyle phrasing (short, chic, aspirational, never salesy or robotic).`;
+
+CRITICAL VISUAL BENCHMARK (WINNIE HARLOW SUPERMODEL REAL-LIFESTYLE AESTHETIC):
+- NEVER write sterile, stiff stock-photo studio portraits. Every frame must feel like an authentic, lived-in A-list celebrity / supermodel Instagram post!
+- Use real-world editorial photography styles depending on the scene:
+  * Evening / Gala / Resto / Catwalk: Direct on-camera 35mm Contax T2 flash photography with rich dark luxury hotel/marble shadows, subtle film grain, paparazzi red-carpet energy, gleaming couture fabrics & jewelry sparkle.
+  * Daytime / Yacht / Padel / Cafe / Travel: Sun-drenched Leica Q3 / 50mm f/1.4 natural golden sunlight, candid in-motion paparazzi strut or effortless lounge pose, authentic background depth (blurred crowd, resort terrace, city skyline, aircraft cabin).
+  * Home / Vanity / Unboxing: Candid luxury iPhone Pro mirror selfie or warm architectural daylight inside her white smart-home house, natural lived-in luxury props.
+- For Carousels (3-5 shots), choreograph a REAL CELEBRITY PHOTO DUMP with varied framing (NEVER repeat the same angle!):
+  * Shot 1: Iconic power hero shot (confident supermodel stance or dynamic stride, dramatic luxury setting).
+  * Shot 2: Intimate candid close-up or glam detail (showing heterochromia eyes, signature birthmark with unapologetic pride, jewelry/makeup/gadget).
+  * Shot 3: Candid in-motion / behind-the-scenes lifestyle action (stepping out of luxury car, backstage glam chair, yacht rail, courtside, or table toast).
+  * Shot 4+: Atmospheric candid laugh, over-the-shoulder glance, or mirror moment.
+- Write the Instagram caption in effortless, confident Jakarta supermodel Bahasa Indonesia mixed with chic English (short, magnetic, iconic — never salesy or robotic).`;
 
     const userPrompt = `Create 1 ${chosenFormat.toUpperCase()} concept for ${client.name} (${client.handle}).
 Lifestyle Theme: ${chosenTheme}
@@ -100,14 +111,14 @@ Return EXACT JSON:
     ${Array.from({ length: totalShots })
       .map(
         (_, i) =>
-          `"Shot ${i + 1}: Exact pose, luxury outfit details, setting, lighting, camera angle (85mm DSLR candid luxury lifestyle, keeping her lavender wavy hair, heterochromia eyes, and signature birthmark visible naturally)"`
+          `"Shot ${i + 1}: Specific candid supermodel pose, couture/luxury outfit details, real-world environment with authentic background depth, exact camera & lighting style (e.g. Contax T2 35mm direct flash / Leica Q3 golden hour / candid mirror shot), subtle film grain, keeping her lavender wavy hair, heterochromia eyes, and signature left-side birthmark proudly and prominently visible"`
       )
       .join(",\n    ")}
   ]${
     chosenFormat === "reel"
       ? reelStyle === "talking-ugc"
         ? `,\n  "videoMotionPrompt": "8-second smooth handheld vlog motion + short natural Jakarta Indonesian commentary"`
-        : `,\n  "videoMotionPrompt": "8-second ultra-luxurious Vogue / Harper's Bazaar editorial lifestyle B-roll film shot on 35mm cinema lens in gentle slow motion. STRICTLY NO TALKING, NO SPEAKING, NO LIP MOVEMENT, NO UGC SALES PITCH — pure aspirational silent-film elegance: smooth cinematic camera glide, soft wind moving her long lavender wavy hair, effortless confident gaze and subtle graceful smile, shimmering golden light, natural quiet ambient sound (soft ocean breeze / luxury morning room ambiance / subtle cafe atmosphere)."`
+        : `,\n  "videoMotionPrompt": "8-second iconic Winnie Harlow / Vogue supermodel luxury lifestyle film shot on 35mm handheld cinema camera. STRICTLY NO TALKING, NO SPEAKING, NO UGC AD VIBE — dynamic effortless celebrity energy: confident natural movement (graceful walk, hair toss in breeze, or candid over-the-shoulder turn with magnetic eye contact & subtle poised smile), real cinematic light flares and filmic motion, quiet natural ambient luxury soundscape only."`
       : ""
   }
 }`;
