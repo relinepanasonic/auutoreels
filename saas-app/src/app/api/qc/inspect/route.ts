@@ -4,7 +4,32 @@ import { parseClaudeJson } from "@/lib/claude";
 export const maxDuration = 60;
 
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
-const VISION_MODEL = "claude-sonnet-4-5-20250929";
+let cachedVisionModel: string | null = null;
+
+async function resolveVisionModel(apiKey: string): Promise<string> {
+  if (cachedVisionModel) return cachedVisionModel;
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/models?limit=50", {
+      headers: { "x-api-key": apiKey, "anthropic-version": "2023-06-01" },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (res.ok) {
+      const json = (await res.json()) as { data?: Array<{ id: string }> };
+      const ids = (json.data || []).map((m) => m.id);
+      const sonnet =
+        ids.find((id) => /sonnet-4-6|sonnet-4\.6/i.test(id)) ||
+        ids.find((id) => /sonnet/i.test(id)) ||
+        ids.find((id) => /haiku/i.test(id));
+      if (sonnet) {
+        cachedVisionModel = sonnet;
+        return sonnet;
+      }
+    }
+  } catch {
+    // fallback below
+  }
+  return "claude-sonnet-4-6";
+}
 
 interface QcVisionResult {
   passed: boolean;
@@ -165,6 +190,7 @@ Return ONLY valid JSON (no markdown fences, no unescaped quotes):
 }`,
     });
 
+    const visionModel = await resolveVisionModel(apiKey);
     const res = await fetch(ANTHROPIC_URL, {
       method: "POST",
       headers: {
@@ -173,7 +199,7 @@ Return ONLY valid JSON (no markdown fences, no unescaped quotes):
         "content-type": "application/json",
       },
       body: JSON.stringify({
-        model: VISION_MODEL,
+        model: visionModel,
         max_tokens: 600,
         system:
           "You are a strict AI Creative Quality Control (QC) Inspector for a luxury social media studio. Be honest and strict on character identity, signature birthmarks/features, brand colors, and hand/face glitches. Return ONLY valid JSON.",
