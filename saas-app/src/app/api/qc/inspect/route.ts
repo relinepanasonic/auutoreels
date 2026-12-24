@@ -186,7 +186,7 @@ Return ONLY valid JSON (no markdown fences, no unescaped quotes):
   "brandOrRoomScore": integer 0-100,
   "artifactScore": integer 0-100,
   "issues": ["short specific issue 1", "issue 2"],
-  "fixInstruction": "If passed is false, write 1 concise direct prompt correction sentence to fix the exact defect on regeneration (empty string if passed)"
+  "fixInstruction": "If passed is false, write 1 concise direct prompt correction sentence to fix ONLY the character/artifact defect (face, birthmark, eyes, hair, hands) while STRICTLY KEEPING the candidate scene's outfit, lighting, and location — NEVER tell it to copy the reference photo's outfit or studio background (empty string if passed)"
 }`,
     });
 
