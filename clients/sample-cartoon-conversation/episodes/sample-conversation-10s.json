@@ -1,0 +1,64 @@
+{
+  "episodeId": "sample-conversation-10s",
+  "clientId": "sample-cartoon-conversation",
+  "pillar": "MODE CARTOON CONVERSATION",
+  "title": "Sample 2: Cartoon Conversation (1 Human + 1 Icon)",
+  "fps": 30,
+  "conversationMode": true,
+  "beats": [
+    {
+      "id": "dialog-hook",
+      "label": "1. STAKES",
+      "sfx": "pop",
+      "highlights": ["SEPI", "SENDIRIAN", "KORAN"],
+      "sentences": [
+        {
+          "speaker": "human",
+          "tts": "Bro, kok konten jualanku sepi terus ya padahal udah posting tiap hari?",
+          "display": "Bro, kok konten jualanku SEPI terus padahal posting tiap hari?",
+          "pause": 0.12
+        },
+        {
+          "speaker": "icon",
+          "tts": "Ya iyalah! Kamu ngomong sendirian kayak lagi baca koran!",
+          "display": "Ya iyalah! Kamu ngomong SENDIRIAN kayak baca KORAN!",
+          "pause": 0.16
+        }
+      ],
+      "scenes": [
+        {
+          "type": "question",
+          "eyebrow": "DIALOG 2 KARAKTER",
+          "headline": "Kenapa Konten Sepi? 👀"
+        }
+      ]
+    },
+    {
+      "id": "dialog-twist",
+      "label": "2. TWIST",
+      "sfx": "whoosh",
+      "highlights": ["DUA", "KARAKTER", "SHARE"],
+      "sentences": [
+        {
+          "speaker": "human",
+          "tts": "Terus gimana dong biar orang betah nonton sampai habis?",
+          "display": "Terus gimana biar orang betah nonton sampai habis?",
+          "pause": 0.12
+        },
+        {
+          "speaker": "icon",
+          "tts": "Pakai obrolan dua karakter kayak kita gini! Lucu, cepet, langsung di-share!",
+          "display": "Pakai obrolan DUA KARAKTER kayak kita! Lucu, cepet, langsung SHARE!",
+          "pause": 0.18
+        }
+      ],
+      "scenes": [
+        {
+          "type": "kinetic_reveal",
+          "eyebrow": "1 HUMAN + 1 ICON",
+          "headline": "Obrolan 2 Suara = Tinggi Share 🔥"
+        }
+      ]
+    }
+  ]
+}

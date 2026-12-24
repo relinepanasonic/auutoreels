@@ -1,0 +1,26 @@
+{
+  "clientId": "sample-cartoon-conversation",
+  "name": "Dialog 3D Studio",
+  "handle": "@umkm.menuju.digital",
+  "watermarkText": "UMKMMENUJUDIGITAL",
+  "videoFormatMode": "cartoon-conversation",
+  "stylePreset": "dialog-3d",
+  "colors": {
+    "bgDark": "#0B0F1A",
+    "primary": "#14b1ff",
+    "primaryLight": "#38BDF8",
+    "gold": "#FACC15",
+    "goldLight": "#FDE047",
+    "accent": "#FB923C",
+    "danger": "#EF4444",
+    "info": "#38BDF8"
+  },
+  "audio": {
+    "ttsProvider": "gemini",
+    "voice": "id-ID-ArdiNeural",
+    "defaultRate": "+6%",
+    "bgmBpm": 116,
+    "bgmVolume": 0.14
+  },
+  "defaultCta": "FOLLOW @UMKM.MENUJU.DIGITAL"
+}

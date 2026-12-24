@@ -472,18 +472,37 @@ async def build_audio_and_manifest(brand: dict, episode: dict) -> tuple[dict, st
     if hv and not os.path.exists(os.path.join(WORKSPACE, "public", hv)):
         brand["hostVideo"] = ""
 
-    # 2-3 word caption chunks
+    # 2-3 word caption chunks (break cleanly whenever speaker changes in 2-Person Conversation!)
     chunks = []
     buf = []
     for idx, w in enumerate(all_words):
         buf.append(w)
         ends_sentence = any(w["word"].endswith(ch) for ch in [".", "?", "!", ",", ":"])
         next_gap = (all_words[idx + 1]["start"] - w["end"]) if idx + 1 < len(all_words) else 1.0
-        if len(buf) >= 3 or ends_sentence or next_gap > 0.25:
-            chunks.append({"start": buf[0]["start"], "end": buf[-1]["end"], "words": buf})
+        speaker_changes = idx + 1 < len(all_words) and all_words[idx + 1].get("speaker") != w.get("speaker")
+        max_words = 4 if w.get("speaker") in ("human", "icon") else 3
+        if len(buf) >= max_words or ends_sentence or next_gap > 0.25 or speaker_changes:
+            chunks.append({
+                "start": buf[0]["start"],
+                "end": buf[-1]["end"],
+                "speaker": buf[0].get("speaker", "narrator"),
+                "words": buf,
+            })
             buf = []
     if buf:
-        chunks.append({"start": buf[0]["start"], "end": buf[-1]["end"], "words": buf})
+        chunks.append({
+            "start": buf[0]["start"],
+            "end": buf[-1]["end"],
+            "speaker": buf[0].get("speaker", "narrator"),
+            "words": buf,
+        })
+
+    is_conversation = (
+        brand.get("videoFormatMode") == "cartoon-conversation"
+        or brand.get("stylePreset") == "dialog-3d"
+        or bool(episode.get("conversationMode"))
+        or any(w.get("speaker") == "icon" for w in all_words)
+    )
 
     manifest = {
         "episodeId": ep_id,
@@ -492,6 +511,7 @@ async def build_audio_and_manifest(brand: dict, episode: dict) -> tuple[dict, st
         "durationSeconds": total_duration,
         "durationFrames": int(math.ceil(total_duration * fps)),
         "audioDir": audio_rel_dir,
+        "conversationMode": is_conversation,
         "beats": timeline_beats,
         "captionChunks": chunks,
     }

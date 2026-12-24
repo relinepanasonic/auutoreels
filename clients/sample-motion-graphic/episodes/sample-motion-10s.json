@@ -1,0 +1,81 @@
+{
+  "episodeId": "sample-motion-10s",
+  "clientId": "sample-motion-graphic",
+  "pillar": "MODE MOTION GRAPHIC",
+  "title": "Sample 1: Motion Graphic (1-Way Story)",
+  "fps": 30,
+  "conversationMode": false,
+  "beats": [
+    {
+      "id": "hook-stakes",
+      "label": "1. STAKES",
+      "sfx": "whoosh",
+      "highlights": ["80%", "VIRAL", "BUKAN"],
+      "sentences": [
+        {
+          "tts": "Tahukah kamu, delapan puluh persen video edukasi viral di Indonesia bukan karena kamera mahal?",
+          "display": "Tahukah kamu, 80% video edukasi VIRAL bukan karena kamera mahal?",
+          "pause": 0.12
+        }
+      ],
+      "scenes": [
+        {
+          "type": "question",
+          "tone": "primary",
+          "eyebrow": "1. MOTION GRAPHIC • 1 NARATOR",
+          "headline": "80% Video Edukasi Viral",
+          "highlight": "Bukan Kamera Mahal!",
+          "subline": "Cerita 1 arah + visual cepat setiap 3 detik"
+        }
+      ]
+    },
+    {
+      "id": "twist-data",
+      "label": "2. DATA TWIST",
+      "sfx": "cash_chime",
+      "highlights": ["GRAFIK", "3", "DETIK", "RETENSI"],
+      "sentences": [
+        {
+          "tts": "Kuncinya cuma satu, grafik bergerak cepat setiap tiga detik bikin retensi penonton melonjak drastis.",
+          "display": "GRAFIK cepat tiap 3 DETIK bikin RETENSI penonton melonjak drastis.",
+          "pause": 0.12
+        }
+      ],
+      "scenes": [
+        {
+          "type": "bar_chart",
+          "tone": "gold",
+          "eyebrow": "RETENSI PENONTON (3 DETIK)",
+          "headline": "Statis vs Motion Graphic",
+          "bars": [
+            { "label": "Video Biasa", "sublabel": "18%", "value": 24, "tone": "danger" },
+            { "label": "Motion 60-30-10", "sublabel": "89%", "value": 92, "tone": "primary" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "outro-cta",
+      "label": "3. RE-HOOK",
+      "sfx": "pop",
+      "highlights": ["MOTION", "OTOMATIS"],
+      "sentences": [
+        {
+          "tts": "Ini contoh mode Motion Graphic satu arah, siap jalan otomatis setiap hari!",
+          "display": "Contoh mode MOTION Graphic 1 arah, siap OTOMATIS tiap hari!",
+          "pause": 0.18
+        }
+      ],
+      "scenes": [
+        {
+          "type": "kinetic_reveal",
+          "tone": "accent",
+          "eyebrow": "SIAP PRODUKSI OTOMATIS",
+          "headline": "MODE MOTION GRAPHIC",
+          "highlight": "80% GRAFIK • 20% KARTUN",
+          "subline": "1 Narator Edukatif • Warna Brand 60-30-10"
+        }
+      ]
+    }
+  ]
+}

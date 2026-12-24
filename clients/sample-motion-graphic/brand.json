@@ -1,0 +1,26 @@
+{
+  "clientId": "sample-motion-graphic",
+  "name": "UMKM Menuju Digital",
+  "handle": "@umkm.menuju.digital",
+  "watermarkText": "UMKMMENUJUDIGITAL",
+  "videoFormatMode": "motion-graphic",
+  "stylePreset": "pixar-3d-story",
+  "colors": {
+    "bgDark": "#fbfefd",
+    "primary": "#fbfefd",
+    "primaryLight": "#fbfefd",
+    "gold": "#14b1ff",
+    "goldLight": "#14b1ff",
+    "accent": "#F5B82E",
+    "danger": "#EF4444",
+    "info": "#38BDF8"
+  },
+  "audio": {
+    "ttsProvider": "gemini",
+    "voice": "id-ID-ArdiNeural",
+    "defaultRate": "+6%",
+    "bgmBpm": 124,
+    "bgmVolume": 0.16
+  },
+  "defaultCta": "FOLLOW @UMKM.MENUJU.DIGITAL"
+}

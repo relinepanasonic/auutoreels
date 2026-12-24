@@ -4,16 +4,20 @@ export type StylePresetId =
   | 'sketchbook-fable'
   | 'pixar-3d-story'
   | 'kurzgesagt-vector'
+  | 'dialog-3d'
   | 'clean-white'
   | 'cartoon-comic'
   | 'paper-cutout'
   | 'kinetic-bold';
+
+export type VideoFormatMode = 'motion-graphic' | 'cartoon-conversation' | 'human-ai';
 
 export interface BrandKit {
   clientId: string;
   name: string;
   handle: string; // e.g. "@UMKMmenujuDigital"
   watermarkText: string; // e.g. "UMKMMENUJUDIGITAL"
+  videoFormatMode?: VideoFormatMode;
   stylePreset?: StylePresetId;
   styleNotes?: string;
   colors: {
@@ -96,9 +100,12 @@ export interface SceneSpec {
   ctaText?: string;
 }
 
+export type DialogSpeaker = 'human' | 'icon' | 'narrator';
+
 export interface SentenceSpec {
   tts: string;
   display: string;
+  speaker?: DialogSpeaker;
   rate?: string;
   pause?: number;
 }
@@ -119,6 +126,7 @@ export interface EpisodeSpec {
   pillar: 'ARSIP DIGITAL' | 'RADAR UMKM' | 'DI BALIK KARYA' | string;
   title: string;
   fps?: number;
+  conversationMode?: boolean;
   beats: BeatSpec[];
 }
 
@@ -127,11 +135,13 @@ export interface WordTiming {
   start: number;
   end: number;
   highlight: boolean;
+  speaker?: DialogSpeaker;
 }
 
 export interface CaptionChunk {
   start: number;
   end: number;
+  speaker?: DialogSpeaker;
   words: WordTiming[];
 }
 
@@ -150,6 +160,7 @@ export interface AudioManifest {
   durationSeconds: number;
   durationFrames: number;
   audioDir: string; // relative to public/, e.g. "clients/umkm-menuju-digital/ep02-bhinneka"
+  conversationMode?: boolean;
   beats: BeatTiming[];
   captionChunks: CaptionChunk[];
 }
