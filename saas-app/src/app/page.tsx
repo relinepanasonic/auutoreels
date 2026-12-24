@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { RefreshCw, Menu, X, PauseCircle, PlayCircle, CheckCircle2, Palette, Share2 } from "lucide-react";
+import { RefreshCw, Menu, X, PauseCircle, PlayCircle, CheckCircle2 } from "lucide-react";
 import {
   AutomationStatus,
   ClientRow,
@@ -48,7 +48,6 @@ export default function ReelsStudioApp() {
   const [clients, setClients] = useState<ClientRow[]>([]);
   const [selectedWorkspace, setSelectedWorkspace] = useState<string>("all");
   const [activePage, setActivePage] = useState<NavPage>("command");
-  const [brandSubTab, setBrandSubTab] = useState<"kit" | "channels">("kit");
   const [episodes, setEpisodes] = useState<EpisodeRow[]>([]);
   const [mode, setMode] = useState<"demo" | "live">("demo");
   const [loading, setLoading] = useState(true);
@@ -362,53 +361,30 @@ export default function ReelsStudioApp() {
             />
           )}
 
-          {/* STEP 1: MERGED BRAND KIT + PLATFORM ACCOUNTS */}
+          {/* STEP 0: UNIFIED FLOW — 1. PLATFORM ACCOUNTS -> 2. TARGET GOAL -> 3. CONTENT PACKAGE -> 4. VIDEO STYLE -> 5. BRAND KIT */}
           {activePage === "brand" && activeClient && (
-            <div className="space-y-5">
+            <div className="space-y-6">
               {selectedWorkspace === "all" && (
                 <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-2.5 text-xs text-sky-200">
-                  Configuring Step 1 for <strong>{activeClient.name}</strong>. Pick another workspace in the left sidebar to switch.
+                  Configuring Step 0 for <strong>{activeClient.name}</strong>. Pick another workspace in the left sidebar to switch.
                 </div>
               )}
 
-              <div className="inline-flex rounded-xl border border-slate-800 bg-[#0D1524] p-1">
-                <button
-                  onClick={() => setBrandSubTab("kit")}
-                  className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition ${
-                    brandSubTab === "kit"
-                      ? "bg-emerald-500 text-slate-950"
-                      : "text-slate-400 hover:text-white"
-                  }`}
-                >
-                  <Palette className="h-3.5 w-3.5" /> 1A. Brand Identity &amp; 5 Video Concepts
-                </button>
-                <button
-                  onClick={() => setBrandSubTab("channels")}
-                  className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition ${
-                    brandSubTab === "channels"
-                      ? "bg-emerald-500 text-slate-950"
-                      : "text-slate-400 hover:text-white"
-                  }`}
-                >
-                  <Share2 className="h-3.5 w-3.5" /> 1B. Platform Accounts &amp; DigitalApps Bridge
-                </button>
-              </div>
+              {/* 1. Platform Accounts FIRST (before Target, Package, Style & Brand Kit) */}
+              <SocialTab
+                key={`social-${activeClient.id}`}
+                client={activeClient}
+                onClientUpdated={() => loadData(selectedWorkspace)}
+                onToast={setToast}
+              />
 
-              {brandSubTab === "kit" ? (
-                <BrandKitTab
-                  key={activeClient.id}
-                  client={activeClient}
-                  onSaved={() => loadData(selectedWorkspace)}
-                  onToast={setToast}
-                />
-              ) : (
-                <SocialTab
-                  key={activeClient.id}
-                  client={activeClient}
-                  onClientUpdated={() => loadData(selectedWorkspace)}
-                  onToast={setToast}
-                />
-              )}
+              {/* 2. Target Goal -> 3. Monthly Content Package -> 4. Video Style -> 5. Brand Identity */}
+              <BrandKitTab
+                key={`brand-${activeClient.id}`}
+                client={activeClient}
+                onSaved={() => loadData(selectedWorkspace)}
+                onToast={setToast}
+              />
             </div>
           )}
 
