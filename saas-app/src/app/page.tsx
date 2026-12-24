@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { RefreshCw, Menu, X, PauseCircle, PlayCircle, CheckCircle2 } from "lucide-react";
+import { RefreshCw, Menu, X } from "lucide-react";
 import {
   AutomationStatus,
   ClientRow,
@@ -179,10 +179,8 @@ export default function ReelsStudioApp() {
     } else {
       const label =
         status === "active"
-          ? "🟢 Sample Approved & Automation ACTIVE (Daily Crons unlocked!)"
-          : status === "suspended"
-          ? "🔴 Workspace SUSPENDED (All automation & auto-publishing paused)"
-          : "🟡 Workspace set to SAMPLE MODE";
+          ? "🟢 Mode Auto AKTIF — Produksi 09:00 WIB & Publish 11:00 WIB jalan otomatis setiap hari!"
+          : "🟠 Mode Manual — Autopilot dimatikan; Anda kontrol produksi & publish manual.";
       setToast(data.warning ? `${label} — ${data.warning}` : label);
       await loadData(selectedWorkspace);
     }
@@ -295,37 +293,53 @@ export default function ReelsStudioApp() {
 
           <div className="flex flex-wrap items-center gap-2">
             {selectedWorkspace !== "all" && activeClient && (() => {
-              const st = getEffectiveAutomationStatus(activeClient);
-              if (st === "sample") {
-                return (
-                  <button
-                    onClick={() => handleChangeAutomationStatus(activeClient.id, "active")}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-2 text-xs font-bold text-amber-200 transition hover:bg-emerald-500 hover:text-slate-950"
-                  >
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    🟡 Sample Mode → Approve &amp; Automate
-                  </button>
-                );
-              }
-              if (st === "active") {
-                return (
-                  <button
-                    onClick={() => handleChangeAutomationStatus(activeClient.id, "suspended")}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2 text-xs font-bold text-emerald-300 transition hover:border-red-500/50 hover:bg-red-500/20 hover:text-red-200"
-                  >
-                    <PauseCircle className="h-3.5 w-3.5" />
-                    🟢 Automated (Click to Suspend)
-                  </button>
-                );
-              }
+              const isAuto = getEffectiveAutomationStatus(activeClient) === "active";
               return (
-                <button
-                  onClick={() => handleChangeAutomationStatus(activeClient.id, "active")}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-red-500/40 bg-red-500/15 px-3.5 py-2 text-xs font-bold text-red-200 transition hover:bg-emerald-500 hover:text-slate-950"
+                <div
+                  className="inline-flex items-center rounded-xl border border-slate-700/80 bg-[#0D1524] p-1"
+                  title={
+                    isAuto
+                      ? "Auto ON: Produksi 09:00 WIB & Publish 11:00 WIB setiap hari"
+                      : "Manual: Autopilot mati, produksi & publish dilakukan manual"
+                  }
                 >
-                  <PlayCircle className="h-3.5 w-3.5" />
-                  🔴 Suspended (Click to Resume)
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!isAuto) handleChangeAutomationStatus(activeClient.id, "active");
+                    }}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-extrabold transition ${
+                      isAuto
+                        ? "bg-emerald-500 text-slate-950 shadow-sm shadow-emerald-500/30"
+                        : "text-slate-400 hover:text-emerald-300"
+                    }`}
+                  >
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        isAuto ? "bg-slate-950" : "bg-emerald-400/60"
+                      }`}
+                    />
+                    Auto
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (isAuto) handleChangeAutomationStatus(activeClient.id, "suspended");
+                    }}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-extrabold transition ${
+                      !isAuto
+                        ? "bg-orange-500 text-slate-950 shadow-sm shadow-orange-500/30"
+                        : "text-slate-400 hover:text-orange-300"
+                    }`}
+                  >
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        !isAuto ? "bg-slate-950" : "bg-orange-400/60"
+                      }`}
+                    />
+                    Manual
+                  </button>
+                </div>
               );
             })()}
 
@@ -408,40 +422,45 @@ export default function ReelsStudioApp() {
             </div>
           )}
 
-          {/* STEP 2: EXECUTION (1. Cartoon Reels | 2. Reality UGC | 3. Feed & Carousel 4:5) */}
+          {/* STEP 2: EXECUTION — Unified Queue + Quick Creator Studios (No confusing 1/2/3 steps) */}
           {activePage === "execute" && (
             <div className="space-y-4">
-              <div className="inline-flex flex-wrap rounded-xl border border-slate-800 bg-[#0D1524] p-1">
-                <button
-                  onClick={() => setExecStudioMode("cartoon")}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-extrabold transition ${
-                    execStudioMode === "cartoon"
-                      ? "bg-emerald-500 text-slate-950"
-                      : "text-slate-400 hover:text-white"
-                  }`}
-                >
-                  🎨 1. Cartoon Reels
-                </button>
-                <button
-                  onClick={() => setExecStudioMode("reality")}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-extrabold transition ${
-                    execStudioMode === "reality"
-                      ? "bg-amber-400 text-slate-950"
-                      : "text-slate-400 hover:text-white"
-                  }`}
-                >
-                  🎬 2. Reality — Massive E-Commerce (8s)
-                </button>
-                <button
-                  onClick={() => setExecStudioMode("graphics")}
-                  className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-extrabold transition ${
-                    execStudioMode === "graphics"
-                      ? "bg-sky-400 text-slate-950"
-                      : "text-slate-400 hover:text-white"
-                  }`}
-                >
-                  🖼️ 3. Feed &amp; Carousel (4:5)
-                </button>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-800 bg-[#0D1524] p-1">
+                  <button
+                    onClick={() => setExecStudioMode("cartoon")}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-extrabold transition ${
+                      execStudioMode === "cartoon"
+                        ? "bg-emerald-500 text-slate-950"
+                        : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    📋 Antrean Konten ({episodes.length})
+                  </button>
+                  <button
+                    onClick={() => setExecStudioMode("graphics")}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-extrabold transition ${
+                      execStudioMode === "graphics"
+                        ? "bg-sky-400 text-slate-950"
+                        : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    🖼️ + Buat Feed / Carousel
+                  </button>
+                  <button
+                    onClick={() => setExecStudioMode("reality")}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-extrabold transition ${
+                      execStudioMode === "reality"
+                        ? "bg-amber-400 text-slate-950"
+                        : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    🎬 + Video Produk (Reality 8s)
+                  </button>
+                </div>
+                <span className="text-[11px] text-slate-400">
+                  Pilih <strong className="text-slate-200">Antrean Konten</strong> untuk cek semua status, atau klik tombol <strong className="text-slate-200">+ Buat</strong> untuk bikin manual.
+                </span>
               </div>
 
               {execStudioMode === "graphics" && activeClient ? (

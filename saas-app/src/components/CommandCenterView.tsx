@@ -189,16 +189,12 @@ export function CommandCenterView({
                         className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase ${
                           getEffectiveAutomationStatus(c) === "active"
                             ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-300"
-                            : getEffectiveAutomationStatus(c) === "suspended"
-                            ? "border-red-500/40 bg-red-500/15 text-red-300"
-                            : "border-amber-500/40 bg-amber-500/15 text-amber-300"
+                            : "border-orange-500/40 bg-orange-500/15 text-orange-300"
                         }`}
                       >
                         {getEffectiveAutomationStatus(c) === "active"
-                          ? "🟢 Automated"
-                          : getEffectiveAutomationStatus(c) === "suspended"
-                          ? "🔴 Suspended"
-                          : "🟡 Sample Mode"}
+                          ? "🟢 Auto"
+                          : "🟠 Manual"}
                       </span>
                     </div>
 
@@ -245,18 +241,16 @@ export function CommandCenterView({
                       {getEffectiveAutomationStatus(c) === "active" ? (
                         <button
                           onClick={() => onChangeAutomationStatus(c.id, "suspended")}
-                          className="rounded-lg border border-red-500/40 bg-red-500/10 px-2.5 py-1.5 text-[11px] font-bold text-red-300 hover:bg-red-500/20"
+                          className="rounded-lg border border-orange-500/40 bg-orange-500/15 px-2.5 py-1.5 text-[11px] font-bold text-orange-300 hover:bg-orange-500/25"
                         >
-                          Suspend
+                          Switch to Manual
                         </button>
                       ) : (
                         <button
                           onClick={() => onChangeAutomationStatus(c.id, "active")}
                           className="rounded-lg bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/25"
                         >
-                          {getEffectiveAutomationStatus(c) === "sample"
-                            ? "Approve Sample"
-                            : "Resume"}
+                          Switch to Auto
                         </button>
                       )}
                       <button

@@ -56,12 +56,7 @@ export function StudioSidebar({
 
   const activeClientObj = clients.find((c) => c.id === selectedWorkspace);
   const activeStatus = activeClientObj ? getEffectiveAutomationStatus(activeClientObj) : null;
-  const activeStatusDot =
-    activeStatus === "active"
-      ? "#34D399"
-      : activeStatus === "suspended"
-      ? "#F87171"
-      : "#FBBF24";
+  const activeStatusDot = activeStatus === "active" ? "#10B981" : "#F97316";
 
   const renderCount = episodes.filter((e) => e.status === "rendering").length;
   const readyCount = episodes.filter((e) => e.status === "ready").length;
@@ -211,10 +206,8 @@ export function StudioSidebar({
                   {selectedWorkspace === "all"
                     ? `${clients.length} client workspaces`
                     : activeStatus === "active"
-                    ? "🟢 Automated"
-                    : activeStatus === "suspended"
-                    ? "🔴 Suspended"
-                    : "🟡 Sample Mode"}
+                    ? "🟢 Auto"
+                    : "🟠 Manual"}
                 </span>
               </span>
             </span>
@@ -250,12 +243,7 @@ export function StudioSidebar({
                 {clients.map((c) => {
                   const active = selectedWorkspace === c.id;
                   const st = getEffectiveAutomationStatus(c);
-                  const statusDot =
-                    st === "active"
-                      ? "#34D399"
-                      : st === "suspended"
-                      ? "#F87171"
-                      : "#FBBF24";
+                  const statusDot = st === "active" ? "#10B981" : "#F97316";
                   return (
                     <button
                       key={c.id}
