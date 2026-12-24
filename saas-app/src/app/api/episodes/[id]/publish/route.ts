@@ -4,8 +4,9 @@ import {
   publishInstagramCarousel,
   publishInstagramFeed,
   publishInstagramReel,
+  publishInstagramStory,
 } from "@/lib/publishers";
-import type { GraphicProjectData } from "@/lib/studio-types";
+import type { GraphicProjectData, InfluencerPostData } from "@/lib/studio-types";
 
 export const maxDuration = 240;
 
@@ -31,12 +32,25 @@ export async function POST(
   if (error || !reel) {
     return NextResponse.json({ error: "Episode not found." }, { status: 404 });
   }
-  const graphic = (reel.episode_json as { graphic?: GraphicProjectData } | null)?.graphic;
-  const isGraphicPost = graphic?.mode === "ig-graphic" && Array.isArray(graphic.slideUrls) && graphic.slideUrls.length > 0;
+  const epJson = (reel.episode_json || {}) as {
+    graphic?: GraphicProjectData;
+    influencer?: InfluencerPostData;
+  };
+  const graphic = epJson.graphic;
+  const influencer = epJson.influencer;
+  const isGraphicPost =
+    graphic?.mode === "ig-graphic" &&
+    Array.isArray(graphic.slideUrls) &&
+    graphic.slideUrls.length > 0;
+  const isInfluencerPhotoPost =
+    influencer?.mode === "human-ai-influencer" &&
+    influencer.format !== "reel" &&
+    Array.isArray(influencer.imageUrls) &&
+    influencer.imageUrls.length > 0;
 
-  if (!reel.video_url && !isGraphicPost) {
+  if (!reel.video_url && !isGraphicPost && !isInfluencerPhotoPost) {
     return NextResponse.json(
-      { error: "Render the MP4 (or generate Feed/Carousel slides) first before publishing." },
+      { error: "Render the MP4 (or generate Feed/Carousel/Story images) first before publishing." },
       { status: 400 }
     );
   }
@@ -61,7 +75,30 @@ export async function POST(
   for (const acc of accounts) {
     if (acc.platform === "instagram") {
       try {
-        if (isGraphicPost && graphic) {
+        if (isInfluencerPhotoPost && influencer) {
+          const pub =
+            influencer.format === "story"
+              ? await publishInstagramStory({
+                  igUserId: acc.account_id,
+                  accessToken: acc.access_token,
+                  mediaUrl: influencer.imageUrls[0],
+                  isVideo: false,
+                })
+              : influencer.format === "carousel" && influencer.imageUrls.length >= 2
+              ? await publishInstagramCarousel({
+                  igUserId: acc.account_id,
+                  accessToken: acc.access_token,
+                  imageUrls: influencer.imageUrls,
+                  caption: reel.caption || influencer.caption || reel.title,
+                })
+              : await publishInstagramFeed({
+                  igUserId: acc.account_id,
+                  accessToken: acc.access_token,
+                  imageUrl: influencer.imageUrls[0],
+                  caption: reel.caption || influencer.caption || reel.title,
+                });
+          postIds.instagram = pub.postId;
+        } else if (isGraphicPost && graphic) {
           const pub =
             graphic.format === "carousel" && graphic.slideUrls.length >= 2
               ? await publishInstagramCarousel({

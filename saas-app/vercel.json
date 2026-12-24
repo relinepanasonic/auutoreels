@@ -11,6 +11,26 @@
     {
       "path": "/api/cron/social-sync",
       "schedule": "0 15 * * *"
+    },
+    {
+      "path": "/api/cron/influencer-pulse",
+      "schedule": "0 1 * * *"
+    },
+    {
+      "path": "/api/cron/influencer-pulse",
+      "schedule": "30 4 * * *"
+    },
+    {
+      "path": "/api/cron/influencer-pulse",
+      "schedule": "30 7 * * *"
+    },
+    {
+      "path": "/api/cron/influencer-pulse",
+      "schedule": "0 11 * * *"
+    },
+    {
+      "path": "/api/cron/influencer-pulse",
+      "schedule": "30 13 * * *"
     }
   ]
 }

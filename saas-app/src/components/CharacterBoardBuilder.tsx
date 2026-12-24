@@ -224,6 +224,7 @@ export function CharacterBoardBuilder({
                       <option value="main">Karakter Utama</option>
                       <option value="co-host">Lawan Bicara (Co-Host)</option>
                       <option value="customer">Pelanggan / Talent</option>
+                      <option value="location">🏠 Ruangan / Lokasi Konsisten</option>
                     </select>
                   </div>
                   {characters.length > 1 && (
@@ -239,12 +240,22 @@ export function CharacterBoardBuilder({
                 </div>
 
                 <textarea
-                  rows={2}
+                  rows={3}
                   value={ch.dnaPrompt}
                   onChange={(e) => updateChar(ch.id, { dnaPrompt: e.target.value })}
-                  placeholder="Character DNA (cth: Wanita Indonesia 26 th, rambut bob hitam sebahu, blazer krem, anting mutiara kecil, ekspresi ramah natural)"
+                  placeholder="Character / Room DNA (ciri wajah, rambut, tanda lahir, tato, outfit, atau detail kamar/smart home)"
                   className="mt-2.5 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white outline-none focus:border-purple-400"
                 />
+
+                {ch.role !== "location" && (
+                  <textarea
+                    rows={2}
+                    value={ch.negativePrompt || ""}
+                    onChange={(e) => updateChar(ch.id, { negativePrompt: e.target.value })}
+                    placeholder="Negative Prompt (opsional — aktif di setiap generate, cth: plastic skin, cartoon, distorted hands, watermark)"
+                    className="mt-2 w-full rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 text-[11px] text-rose-200/90 outline-none placeholder:text-slate-600 focus:border-rose-400"
+                  />
+                )}
 
                 {/* Wide 16:9 Character Board Preview (3-Panel Turnaround Sheet) */}
                 <div className="mt-3">

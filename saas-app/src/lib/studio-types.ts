@@ -44,8 +44,9 @@ export type StyleCategory = "motion-graphic" | "cartoon-conversation" | "human-a
 export interface CharacterBoardItem {
   id: string;
   name: string;
-  role: "main" | "co-host" | "customer";
+  role: "main" | "co-host" | "customer" | "location";
   dnaPrompt: string;
+  negativePrompt?: string;
   boardImageUrl?: string;
   seedPhotoUrl?: string;
 }
@@ -54,8 +55,20 @@ export interface ConsistentCharacterConfig {
   enabled: boolean;
   name: string;
   dnaPrompt: string;
+  negativePrompt?: string;
   referenceImageUrl?: string;
   characters?: CharacterBoardItem[];
+}
+
+export interface InfluencerPostData {
+  mode: "human-ai-influencer";
+  format: "story" | "feed" | "carousel" | "reel";
+  theme: string;
+  scenePrompt: string;
+  useHomeLocation: boolean;
+  slideCount: number;
+  imageUrls: string[];
+  caption: string;
 }
 
 export type StylePresetId =
@@ -575,6 +588,7 @@ export type ContentPackagePresetId =
   | "regular-ig"
   | "full-reels"
   | "full-carousel"
+  | "influencer-daily"
   | "custom";
 
 export interface GraphicSlideSpec {
@@ -605,6 +619,10 @@ export interface ContentPackageConfig {
   carouselsPerMonth: number;
   minSlidesPerCarousel: number;
   reelsPerMonth: number;
+  dailyPostsMin?: number;
+  dailyPostsMax?: number;
+  dailyStoriesMin?: number;
+  dailyStoriesMax?: number;
 }
 
 export const CONTENT_PACKAGE_PRESETS: Array<{
@@ -652,8 +670,19 @@ export const CONTENT_PACKAGE_PRESETS: Array<{
     reelsPerMonth: 0,
   },
   {
-    id: "custom",
+    id: "influencer-daily",
     number: 4,
+    name: "AI Influencer Daily",
+    badge: "Random 1–3 Post + 3–5 Story / hari",
+    summary: "Mix Feed, Carousel & Reels (1–3/hari) + 3–5 IG Story/hari di 5 jam lifestyle alami",
+    feedsPerMonth: 22,
+    carouselsPerMonth: 18,
+    minSlidesPerCarousel: 4,
+    reelsPerMonth: 20,
+  },
+  {
+    id: "custom",
+    number: 5,
     name: "Custom",
     badge: "Bebas Atur",
     summary: "Atur sendiri jumlah Feed, Carousel & Reels per bulan",
@@ -677,12 +706,26 @@ export function normalizeContentPackage(
 ): ContentPackageConfig {
   const preset: ContentPackagePresetId =
     raw?.preset &&
-    ["regular-ig", "full-reels", "full-carousel", "custom"].includes(raw.preset)
+    ["regular-ig", "full-reels", "full-carousel", "influencer-daily", "custom"].includes(raw.preset)
       ? (raw.preset as ContentPackagePresetId)
       : "regular-ig";
 
   const presetMeta =
     CONTENT_PACKAGE_PRESETS.find((p) => p.id === preset) || CONTENT_PACKAGE_PRESETS[0];
+
+  if (preset === "influencer-daily") {
+    return {
+      preset,
+      feedsPerMonth: presetMeta.feedsPerMonth,
+      carouselsPerMonth: presetMeta.carouselsPerMonth,
+      minSlidesPerCarousel: presetMeta.minSlidesPerCarousel,
+      reelsPerMonth: presetMeta.reelsPerMonth,
+      dailyPostsMin: raw?.dailyPostsMin ?? 1,
+      dailyPostsMax: raw?.dailyPostsMax ?? 3,
+      dailyStoriesMin: raw?.dailyStoriesMin ?? 3,
+      dailyStoriesMax: raw?.dailyStoriesMax ?? 5,
+    };
+  }
 
   if (preset !== "custom") {
     return {

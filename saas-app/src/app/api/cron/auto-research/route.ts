@@ -117,6 +117,10 @@ export async function GET(req: Request) {
 
     try {
       const pkg = normalizeContentPackage(c.brand_kit?.contentPackage);
+      if (pkg.preset === "influencer-daily") {
+        summary.push({ client: c.client_slug, status, action: "handled_by_influencer_pulse" });
+        continue;
+      }
       const todayFormat = pickDailyContentFormat(pkg, dayIdx);
 
       // Pull Step 1 Plan + Step 3 Analytics

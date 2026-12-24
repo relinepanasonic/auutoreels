@@ -4,8 +4,9 @@ import {
   publishInstagramCarousel,
   publishInstagramFeed,
   publishInstagramReel,
+  publishInstagramStory,
 } from "@/lib/publishers";
-import type { GraphicProjectData } from "@/lib/studio-types";
+import type { GraphicProjectData, InfluencerPostData } from "@/lib/studio-types";
 
 export const maxDuration = 240;
 
@@ -38,7 +39,7 @@ export async function GET(req: Request) {
 
   const { data: clients, error: clientErr } = await sb
     .from("clients")
-    .select("id, client_slug, name, auto_publish, automation_status")
+    .select("id, client_slug, name, auto_publish, automation_status, brand_kit")
     .eq("auto_publish", true);
 
   if (clientErr) {
@@ -50,6 +51,11 @@ export async function GET(req: Request) {
   for (const client of clients || []) {
     if (client.automation_status && client.automation_status !== "active") {
       continue; // Never auto-publish Sample or Suspended workspaces!
+    }
+    const pkgPreset = (client.brand_kit as { contentPackage?: { preset?: string } } | null)
+      ?.contentPackage?.preset;
+    if (pkgPreset === "influencer-daily") {
+      continue; // Handled on 5 organic lifestyle windows by /api/cron/influencer-pulse
     }
 
     // Guardrail: max 1 auto-published post per workspace per WIB day
@@ -78,12 +84,21 @@ export async function GET(req: Request) {
       .limit(10);
 
     const nextItem = (readyItems || []).find((item) => {
-      const graphic = (item.episode_json as { graphic?: GraphicProjectData } | null)?.graphic;
+      const epJson = (item.episode_json || {}) as {
+        graphic?: GraphicProjectData;
+        influencer?: InfluencerPostData;
+      };
+      const graphic = epJson.graphic;
+      const inf = epJson.influencer;
       const isGraphic =
         graphic?.mode === "ig-graphic" &&
         Array.isArray(graphic.slideUrls) &&
         graphic.slideUrls.length > 0;
-      return Boolean(item.video_url) || isGraphic;
+      const isInf =
+        inf?.mode === "human-ai-influencer" &&
+        Array.isArray(inf.imageUrls) &&
+        inf.imageUrls.length > 0;
+      return Boolean(item.video_url) || isGraphic || isInf;
     });
 
     if (!nextItem) {
@@ -109,11 +124,21 @@ export async function GET(req: Request) {
       continue;
     }
 
-    const graphic = (nextItem.episode_json as { graphic?: GraphicProjectData } | null)?.graphic;
+    const epJson = (nextItem.episode_json || {}) as {
+      graphic?: GraphicProjectData;
+      influencer?: InfluencerPostData;
+    };
+    const graphic = epJson.graphic;
+    const influencer = epJson.influencer;
     const isGraphicPost =
       graphic?.mode === "ig-graphic" &&
       Array.isArray(graphic.slideUrls) &&
       graphic.slideUrls.length > 0;
+    const isInfluencerPhotoPost =
+      influencer?.mode === "human-ai-influencer" &&
+      influencer.format !== "reel" &&
+      Array.isArray(influencer.imageUrls) &&
+      influencer.imageUrls.length > 0;
 
     const existingIds = (nextItem.platform_post_ids || {}) as Record<string, string>;
     const postIds: Record<string, string> = {};
@@ -122,7 +147,30 @@ export async function GET(req: Request) {
     for (const acc of accounts) {
       if (acc.platform === "instagram") {
         try {
-          if (isGraphicPost && graphic) {
+          if (isInfluencerPhotoPost && influencer) {
+            const pub =
+              influencer.format === "story"
+                ? await publishInstagramStory({
+                    igUserId: acc.account_id,
+                    accessToken: acc.access_token,
+                    mediaUrl: influencer.imageUrls[0],
+                    isVideo: false,
+                  })
+                : influencer.format === "carousel" && influencer.imageUrls.length >= 2
+                ? await publishInstagramCarousel({
+                    igUserId: acc.account_id,
+                    accessToken: acc.access_token,
+                    imageUrls: influencer.imageUrls,
+                    caption: nextItem.caption || influencer.caption || nextItem.title,
+                  })
+                : await publishInstagramFeed({
+                    igUserId: acc.account_id,
+                    accessToken: acc.access_token,
+                    imageUrl: influencer.imageUrls[0],
+                    caption: nextItem.caption || influencer.caption || nextItem.title,
+                  });
+            postIds.instagram = pub.postId;
+          } else if (isGraphicPost && graphic) {
             const pub =
               graphic.format === "carousel" && graphic.slideUrls.length >= 2
                 ? await publishInstagramCarousel({

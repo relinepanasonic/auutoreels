@@ -219,6 +219,67 @@ export async function publishInstagramCarousel(params: {
   return { postId: pubData.id as string };
 }
 
+/**
+ * Publishes an Instagram Story (9:16 PNG/JPG image or 9:16 MP4 video) via Meta Graph API v22.0.
+ */
+export async function publishInstagramStory(params: {
+  igUserId: string;
+  accessToken: string;
+  mediaUrl: string;
+  isVideo?: boolean;
+}) {
+  const payload: Record<string, unknown> = {
+    media_type: "STORIES",
+    access_token: params.accessToken,
+  };
+  if (params.isVideo) {
+    payload.video_url = params.mediaUrl;
+  } else {
+    payload.image_url = params.mediaUrl;
+  }
+
+  const createRes = await fetch(`${GRAPH_BASE}/${params.igUserId}/media`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const createData = await createRes.json();
+  if (!createRes.ok || !createData.id) {
+    throw new Error(`IG story container failed: ${JSON.stringify(createData)}`);
+  }
+
+  const creationId = String(createData.id);
+  if (params.isVideo) {
+    for (let i = 0; i < 30; i++) {
+      await new Promise((r) => setTimeout(r, 4000));
+      const stRes = await fetch(
+        `${GRAPH_BASE}/${creationId}?fields=status_code,status&access_token=${encodeURIComponent(params.accessToken)}`
+      );
+      const stData = (await stRes.json()) as Record<string, unknown>;
+      if (stData.status_code === "FINISHED" || stData.status_code === "PUBLISHED") break;
+      if (stData.status_code === "ERROR" || stData.status_code === "EXPIRED") {
+        throw new Error(`IG story video processing failed: ${JSON.stringify(stData)}`);
+      }
+    }
+  } else {
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+
+  const pubRes = await fetch(`${GRAPH_BASE}/${params.igUserId}/media_publish`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      creation_id: creationId,
+      access_token: params.accessToken,
+    }),
+  });
+  const pubData = await pubRes.json();
+  if (!pubRes.ok || !pubData.id) {
+    throw new Error(`IG story publish failed: ${JSON.stringify(pubData)}`);
+  }
+  return { postId: String(pubData.id) };
+}
+
 export async function fetchInstagramAccountProfile(params: {
   igUserId: string;
   accessToken: string;

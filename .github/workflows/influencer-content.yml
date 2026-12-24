@@ -1,0 +1,28 @@
+name: Generate Human AI Influencer Content (Story / Feed / Carousel / Reel)
+
+on:
+  repository_dispatch:
+    types: [influencer-content-generate]
+
+jobs:
+  produce-influencer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Generate Influencer Lifestyle Content via Fal.ai
+        env:
+          EPISODE_ROW_ID: ${{ github.event.client_payload.episode_row_id }}
+          AUTO_PUBLISH: ${{ github.event.client_payload.auto_publish }}
+          APP_URL: ${{ github.event.client_payload.app_url }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          FAL_KEY: ${{ secrets.FAL_KEY }}
+        run: python scripts/influencer_content_worker.py

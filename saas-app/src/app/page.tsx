@@ -15,6 +15,7 @@ import { ModularPlanningView } from "@/components/ModularPlanningView";
 import { ExecutionPipelineView } from "@/components/ExecutionPipelineView";
 import { MassiveEcommerceStudio } from "@/components/MassiveEcommerceStudio";
 import { FeedCarouselStudio } from "@/components/FeedCarouselStudio";
+import { InfluencerLifestyleStudio } from "@/components/InfluencerLifestyleStudio";
 import { AnalyticsTab } from "@/components/AnalyticsTab";
 import { BrandKitTab } from "@/components/BrandKitTab";
 import { SocialTab } from "@/components/SocialTab";
@@ -54,7 +55,7 @@ export default function ReelsStudioApp() {
   const [toast, setToast] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [planSubTab, setPlanSubTab] = useState<"auto" | "manual">("auto");
-  const [manualFormat, setManualFormat] = useState<"graphics" | "reality">("graphics");
+  const [manualFormat, setManualFormat] = useState<"influencer" | "graphics" | "reality">("influencer");
 
   // Modals
   const [editingEpisode, setEditingEpisode] = useState<EpisodeRow | null>(null);
@@ -418,7 +419,7 @@ export default function ReelsStudioApp() {
                         : "text-slate-400 hover:text-white"
                     }`}
                   >
-                    ✍️ Manual (Feed / Carousel / Product Reality)
+                    ✍️ Manual (Influencer / Feed / Carousel / Reality)
                   </button>
                 </div>
                 <span className="text-[11px] text-slate-400">
@@ -440,7 +441,18 @@ export default function ReelsStudioApp() {
                 />
               ) : (
                 <div className="space-y-4">
-                  <div className="inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-[#0D1524] p-1">
+                  <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-800 bg-[#0D1524] p-1">
+                    <button
+                      type="button"
+                      onClick={() => setManualFormat("influencer")}
+                      className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-extrabold transition ${
+                        manualFormat === "influencer"
+                          ? "bg-purple-500 text-slate-950"
+                          : "text-slate-400 hover:text-white"
+                      }`}
+                    >
+                      🌟 AI Influencer (Story / Feed / Carousel / Reel)
+                    </button>
                     <button
                       type="button"
                       onClick={() => setManualFormat("graphics")}
@@ -450,7 +462,7 @@ export default function ReelsStudioApp() {
                           : "text-slate-400 hover:text-white"
                       }`}
                     >
-                      🖼️ Feed &amp; Carousel (4:5)
+                      🖼️ Feed &amp; Carousel Grafis (4:5)
                     </button>
                     <button
                       type="button"
@@ -465,7 +477,18 @@ export default function ReelsStudioApp() {
                     </button>
                   </div>
 
-                  {manualFormat === "graphics" ? (
+                  {manualFormat === "influencer" ? (
+                    <InfluencerLifestyleStudio
+                      key={`inf-${activeClient.id}`}
+                      client={activeClient}
+                      episodes={episodes}
+                      publishingId={publishingId}
+                      onPublishNow={handlePublishNow}
+                      onDelete={handleDeleteEpisode}
+                      onReload={() => loadData(selectedWorkspace, true)}
+                      onToast={setToast}
+                    />
+                  ) : manualFormat === "graphics" ? (
                     <FeedCarouselStudio
                       key={`gfx-${activeClient.id}`}
                       client={activeClient}
