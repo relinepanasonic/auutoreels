@@ -1,21 +1,25 @@
 #!/usr/bin/env python3
 """
-Human AI Lifestyle Influencer Content Worker (e.g., Lilac Noir / @unboxingharian).
-Generates ultra-consistent photorealistic DSLR content using:
-  - Master Character Board + Hero Portrait Close-up
-  - Optional Consistent Room/Location Board (Smart Home & White Bedroom)
-  - Full Character Lock DNA + Strict Negative Prompt
-Supports:
-  - IG Story (9:16 candid luxury lifestyle photo)
-  - IG Feed (4:5 editorial DSLR photo)
-  - IG Carousel (3-5 cohesive lifestyle photos, 4:5)
-  - IG Reel (9:16 anchor frame -> 8s Veo 3.1 Lite video with natural audio)
+Human AI Lifestyle Influencer Content Worker (e.g., Lilac Noir / @unboxingharian)
+WITH BUILT-IN AI VISION QUALITY CONTROL (QC) GATE & AUTO-REGENERATE:
+  - Inspects EVERY generated shot BEFORE combining into a Carousel or sending to Veo 3.1 Lite!
+  - Checks Character Consistency (face, hair, heterochromia, signature birthmarks/tattoos),
+    Room Board Consistency (when at home), and Zero Glitches/Distorted Hands.
+  - Auto-regenerates ONLY the failing shot (max 2 retries) using Claude Vision's exact fixInstruction!
+  - Stores a complete QC Scorecard in episode_json.qcReport.
 """
 import json
 import os
+import sys
 import time
 import urllib.error
 import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from qc_gate import run_vision_qc  # noqa: E402
+
+
+MAX_QC_RETRIES = 2
 
 
 def http_req(url: str, method: str = "GET", headers: dict = None, body=None, timeout: int = 120):
@@ -107,13 +111,10 @@ def main():
         )
 
     try:
-        fmt = (inf.get("format") or "feed").lower()  # story | feed | carousel | reel
+        fmt = (inf.get("format") or "feed").lower()
         use_home = bool(inf.get("useHomeLocation", False))
         shots = inf.get("shotPrompts") or [inf.get("scenePrompt") or ep.get("title", "Luxury lifestyle portrait")]
-        if fmt == "carousel":
-            shots = shots[:5]
-        else:
-            shots = shots[:1]
+        shots = shots[:5] if fmt == "carousel" else shots[:1]
 
         cc = bk.get("consistentCharacter") or {}
         chars = cc.get("characters") or []
@@ -124,60 +125,136 @@ def main():
         neg_prompt = (main_char.get("negativePrompt") or cc.get("negativePrompt") or "").strip()
         loc_dna = (loc_char.get("dnaPrompt") or "").strip() if (use_home and loc_char) else ""
 
+        # Put Hero Close-Up Portrait FIRST for maximum facial/birthmark/heterochromia fidelity,
+        # followed by Master Character Board and optional Smart-Home Room Board.
         ref_images = []
         for u in (
-            main_char.get("boardImageUrl") or cc.get("referenceImageUrl"),
             main_char.get("seedPhotoUrl"),
+            main_char.get("boardImageUrl") or cc.get("referenceImageUrl"),
             (loc_char.get("boardImageUrl") if (use_home and loc_char) else None),
         ):
             if u and str(u).strip() and str(u).strip() not in ref_images:
                 ref_images.append(str(u).strip())
 
+        qc_ref_images = [
+            u
+            for u in (
+                main_char.get("seedPhotoUrl") or main_char.get("boardImageUrl") or cc.get("referenceImageUrl"),
+                (loc_char.get("boardImageUrl") if (use_home and loc_char) else None),
+            )
+            if u
+        ]
+
         aspect = "9:16" if fmt in ("story", "reel") else "4:5"
-        print(f"[Influencer] format={fmt} aspect={aspect} shots={len(shots)} refs={len(ref_images)} home={use_home}")
+        print(f"[Influencer+QC] format={fmt} aspect={aspect} shots={len(shots)} refs={len(ref_images)} home={use_home}")
 
         image_urls = []
+        qc_shots = []
+        total_retries = 0
+
         for idx, shot_scene in enumerate(shots, start=1):
-            full_prompt = (
-                f"STRICT CHARACTER CONSISTENCY FROM REFERENCE SHEET & PORTRAIT:\n{char_dna}\n\n"
-                + (f"STRICT HOME ENVIRONMENT CONSISTENCY FROM ROOM REFERENCE BOARD:\n{loc_dna}\n\n" if loc_dna else "")
-                + f"SCENE / OUTFIT OVERRIDE:\n{shot_scene}\n\n"
-                + (f"STRICTLY AVOID / NEGATIVE PROMPT: {neg_prompt}" if neg_prompt else "")
-            )
-            if ref_images:
-                res = fal_queue_run(
-                    "fal-ai/nano-banana/edit",
-                    {
-                        "prompt": full_prompt,
-                        "image_urls": ref_images,
-                        "aspect_ratio": aspect,
-                        "num_images": 1,
-                    },
-                    fal_key,
-                    max_wait_sec=180,
-                )
-            else:
-                res = fal_queue_run(
-                    "fal-ai/nano-banana",
-                    {"prompt": full_prompt, "aspect_ratio": aspect, "num_images": 1},
-                    fal_key,
-                    max_wait_sec=180,
+            fix_note = ""
+            best_url = None
+            best_qc = None
+            best_score = -1
+            shot_retries = 0
+
+            for attempt in range(MAX_QC_RETRIES + 1):
+                full_prompt = (
+                    f"STRICT CHARACTER CONSISTENCY FROM REFERENCE PORTRAIT & MASTER BOARD "
+                    f"(KEEP SIGNATURE BIRTHMARKS, HETEROCHROMIA EYES, HAIR COLOR & FACE IDENTICAL EVEN IN BRIGHT SUNLIGHT):\n{char_dna}\n\n"
+                    + (f"STRICT HOME ENVIRONMENT CONSISTENCY FROM ROOM REFERENCE BOARD:\n{loc_dna}\n\n" if loc_dna else "")
+                    + f"SCENE / OUTFIT OVERRIDE:\n{shot_scene}\n\n"
+                    + (f"CRITICAL QC CORRECTION FROM PREVIOUS ATTEMPT: {fix_note}\n\n" if fix_note else "")
+                    + (f"STRICTLY AVOID / NEGATIVE PROMPT: {neg_prompt}" if neg_prompt else "")
                 )
 
-            imgs = res.get("images") or []
-            fal_url = (imgs[0].get("url") if imgs else None) or (res.get("image") or {}).get("url")
-            if not fal_url:
-                raise RuntimeError(f"Shot {idx} returned no image URL: {json.dumps(res)[:300]}")
+                if ref_images:
+                    res = fal_queue_run(
+                        "fal-ai/nano-banana/edit",
+                        {"prompt": full_prompt, "image_urls": ref_images, "aspect_ratio": aspect, "num_images": 1},
+                        fal_key,
+                        max_wait_sec=180,
+                    )
+                else:
+                    res = fal_queue_run(
+                        "fal-ai/nano-banana",
+                        {"prompt": full_prompt, "aspect_ratio": aspect, "num_images": 1},
+                        fal_key,
+                        max_wait_sec=180,
+                    )
 
-            _, img_bytes = http_req(fal_url, timeout=60)
+                imgs = res.get("images") or []
+                fal_url = (imgs[0].get("url") if imgs else None) or (res.get("image") or {}).get("url")
+                if not fal_url:
+                    raise RuntimeError(f"Shot {idx} returned no image URL: {json.dumps(res)[:300]}")
+
+                # Run AI Vision QC Gate BEFORE accepting this shot!
+                qc = run_vision_qc(
+                    image_url=fal_url,
+                    reference_urls=qc_ref_images,
+                    check_type="character_consistency",
+                    character_dna=char_dna,
+                    negative_prompt=neg_prompt,
+                    room_dna=loc_dna,
+                    min_score=78,
+                )
+                score = int(qc.get("overallScore", 80))
+                if score > best_score:
+                    best_score = score
+                    best_url = fal_url
+                    best_qc = qc
+
+                if qc.get("passed"):
+                    print(f"[QC Gate] Shot {idx} PASSED on attempt {attempt + 1} ({score}/100)!")
+                    break
+
+                if attempt < MAX_QC_RETRIES:
+                    shot_retries += 1
+                    total_retries += 1
+                    fix_note = qc.get("fixInstruction") or "; ".join(qc.get("issues") or [])
+                    print(f"[QC Gate] Shot {idx} FAILED ({score}/100) -> Auto-regenerating retry {shot_retries}/{MAX_QC_RETRIES}: {fix_note}")
+
+            _, img_bytes = http_req(best_url, timeout=60)
             path = f"influencer/{client_slug}/{ep['episode_id']}/shot-{idx:02d}-{int(time.time())}.png"
             perm_url = supabase_upload(sb_url, sb_key, path, img_bytes, "image/png")
             image_urls.append(perm_url)
-            print(f"[Influencer] Uploaded shot {idx}/{len(shots)}: {perm_url}")
+
+            qc_shots.append(
+                {
+                    "shotIndex": idx,
+                    "score": best_score,
+                    "passed": bool(best_qc.get("passed")) if best_qc else True,
+                    "characterScore": best_qc.get("characterScore") if best_qc else best_score,
+                    "brandOrRoomScore": best_qc.get("brandOrRoomScore") if best_qc else best_score,
+                    "artifactScore": best_qc.get("artifactScore") if best_qc else best_score,
+                    "retriesUsed": shot_retries,
+                    "issues": (best_qc.get("issues") or []) if best_qc else [],
+                    "fixApplied": fix_note or None,
+                }
+            )
+            print(f"[Influencer+QC] Locked verified shot {idx}/{len(shots)}: {perm_url}")
+
+        avg_score = round(sum(s["score"] for s in qc_shots) / max(1, len(qc_shots)))
+        all_passed = all(s["passed"] for s in qc_shots)
+        qc_report = {
+            "passed": all_passed,
+            "overallScore": avg_score,
+            "totalRetries": total_retries,
+            "summary": (
+                f"QC Passed ({avg_score}/100)"
+                + (f" • Auto-Fixed {total_retries}× sebelum gabung" if total_retries > 0 else " • Lolos tahap pertama")
+                if all_passed
+                else f"QC Best-Effort ({avg_score}/100 setelah {total_retries}× retry)"
+            ),
+            "checkedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "shots": qc_shots,
+        }
 
         inf["imageUrls"] = image_urls
         inf["slideCount"] = len(image_urls)
         ep_json["influencer"] = inf
+        ep_json["qcReport"] = qc_report
 
         video_url = None
         if fmt == "reel" and image_urls:
@@ -185,7 +262,7 @@ def main():
                 f"Natural handheld luxury lifestyle vlog movement, {shots[0]}. "
                 f"Subtle natural smile, soft hair movement, authentic 24fps cinematic lighting, zero facial distortion."
             )
-            print("[Influencer] Animating 8s Reel via Veo 3.1 Lite...")
+            print("[Influencer+QC] Anchor passed QC -> Animating 8s Reel via Veo 3.1 Lite...")
             vres = fal_queue_run(
                 "fal-ai/veo3.1/lite/image-to-video",
                 {
@@ -205,7 +282,7 @@ def main():
             _, vid_bytes = http_req(fal_vid, timeout=180)
             vid_path = f"influencer/{client_slug}/{ep['episode_id']}/reel-8s-{int(time.time())}.mp4"
             video_url = supabase_upload(sb_url, sb_key, vid_path, vid_bytes, "video/mp4")
-            print(f"[Influencer] Uploaded 8s Reel MP4: {video_url}")
+            print(f"[Influencer+QC] Uploaded 8s Reel MP4: {video_url}")
 
         patch_ep(
             {
@@ -217,10 +294,10 @@ def main():
                 "error_message": None,
             }
         )
-        print(f"[Influencer] Episode {episode_row_id} READY!")
+        print(f"[Influencer+QC] Episode {episode_row_id} READY! ({qc_report['summary']})")
 
-        if auto_publish:
-            print(f"[Influencer] Auto-publishing {episode_row_id} via {app_url}/api/episodes/{episode_row_id}/publish...")
+        if auto_publish and all_passed:
+            print(f"[Influencer+QC] Auto-publishing {episode_row_id}...")
             try:
                 http_req(
                     f"{app_url}/api/episodes/{episode_row_id}/publish",
@@ -229,9 +306,8 @@ def main():
                     body={},
                     timeout=240,
                 )
-                print("[Influencer] Auto-published successfully!")
             except Exception as pub_err:
-                print(f"[Influencer] Auto-publish note (item stays ready): {pub_err}")
+                print(f"[Influencer+QC] Auto-publish note (item stays ready): {pub_err}")
 
     except Exception as exc:
         print(f"[Influencer ERROR] {exc}")

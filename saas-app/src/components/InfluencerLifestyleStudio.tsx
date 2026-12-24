@@ -1,8 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { Sparkles, Send, Trash2, Loader2, Home, Lock, Film, Image as ImageIcon, Layers, Smartphone } from "lucide-react";
-import { ClientRow, EpisodeRow, InfluencerPostData, formatDateID } from "@/lib/studio-types";
+import { Sparkles, Send, Trash2, Loader2, Home, Lock, Film, Image as ImageIcon, Layers, Smartphone, ShieldCheck } from "lucide-react";
+import { ClientRow, EpisodeRow, InfluencerPostData, QcReportData, formatDateID } from "@/lib/studio-types";
 
 const LIFESTYLE_PRESETS = [
   {
@@ -287,7 +287,12 @@ export function InfluencerLifestyleStudio({
           </h3>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {infPosts.map((ep) => {
-              const inf = (ep.episode_json as { influencer?: InfluencerPostData })?.influencer;
+              const epJson = (ep.episode_json || {}) as {
+                influencer?: InfluencerPostData;
+                qcReport?: QcReportData;
+              };
+              const inf = epJson.influencer;
+              const qc = epJson.qcReport;
               const imgs = inf?.imageUrls || [];
               return (
                 <div
@@ -317,6 +322,21 @@ export function InfluencerLifestyleStudio({
                     <div className="mt-0.5 text-[11px] text-slate-400">
                       {formatDateID(ep.created_at)}
                     </div>
+
+                    {qc && (
+                      <div
+                        className={`mt-2 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[10px] font-bold ${
+                          qc.passed
+                            ? qc.totalRetries > 0
+                              ? "border-sky-500/35 bg-sky-500/10 text-sky-200"
+                              : "border-emerald-500/35 bg-emerald-500/10 text-emerald-200"
+                            : "border-amber-500/40 bg-amber-500/10 text-amber-200"
+                        }`}
+                      >
+                        <ShieldCheck className="h-3.5 w-3.5" />
+                        {qc.summary}
+                      </div>
+                    )}
 
                     {ep.video_url ? (
                       <video

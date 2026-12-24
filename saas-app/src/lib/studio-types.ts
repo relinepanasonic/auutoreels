@@ -60,6 +60,27 @@ export interface ConsistentCharacterConfig {
   characters?: CharacterBoardItem[];
 }
 
+export interface QcShotResult {
+  shotIndex: number;
+  score: number;
+  passed: boolean;
+  characterScore?: number;
+  brandOrRoomScore?: number;
+  artifactScore?: number;
+  retriesUsed: number;
+  issues: string[];
+  fixApplied?: string;
+}
+
+export interface QcReportData {
+  passed: boolean;
+  overallScore: number; // 0-100
+  totalRetries: number;
+  summary: string;
+  checkedAt: string;
+  shots?: QcShotResult[];
+}
+
 export interface InfluencerPostData {
   mode: "human-ai-influencer";
   format: "story" | "feed" | "carousel" | "reel";

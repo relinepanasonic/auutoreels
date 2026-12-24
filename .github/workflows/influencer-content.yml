@@ -22,6 +22,7 @@ jobs:
           EPISODE_ROW_ID: ${{ github.event.client_payload.episode_row_id }}
           AUTO_PUBLISH: ${{ github.event.client_payload.auto_publish }}
           APP_URL: ${{ github.event.client_payload.app_url }}
+          RENDER_WEBHOOK_SECRET: ${{ secrets.RENDER_WEBHOOK_SECRET }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           FAL_KEY: ${{ secrets.FAL_KEY }}

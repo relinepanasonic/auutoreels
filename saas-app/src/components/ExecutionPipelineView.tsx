@@ -13,8 +13,16 @@ import {
   Clock,
   AlertTriangle,
   X,
+  ShieldCheck,
 } from "lucide-react";
-import { ClientRow, EpisodeRow, formatDateID } from "@/lib/studio-types";
+import {
+  ClientRow,
+  EpisodeRow,
+  GraphicProjectData,
+  InfluencerPostData,
+  QcReportData,
+  formatDateID,
+} from "@/lib/studio-types";
 
 export function ExecutionPipelineView({
   episodes,
@@ -100,11 +108,22 @@ export function ExecutionPipelineView({
 
   const renderCard = (ep: EpisodeRow) => {
     const meta = countScenes(ep);
+    const epJson = (ep.episode_json || {}) as {
+      qcReport?: QcReportData;
+      graphic?: GraphicProjectData;
+      influencer?: InfluencerPostData;
+    };
+    const qc = epJson.qcReport;
+    const isPhotoReady =
+      (epJson.graphic?.mode === "ig-graphic" && (epJson.graphic.slideUrls?.length || 0) > 0) ||
+      (epJson.influencer?.mode === "human-ai-influencer" &&
+        (epJson.influencer.imageUrls?.length || 0) > 0);
+    const canPublish = ep.status === "ready" && (Boolean(ep.video_url) || isPhotoReady);
     const stepLevel =
       ep.status === "published"
-        ? 4
+        ? 5
         : ep.status === "ready"
-        ? 3
+        ? 4
         : ep.status === "rendering"
         ? 2
         : 1;
@@ -187,15 +206,48 @@ export function ExecutionPipelineView({
             );
           })()}
 
-          {/* Micro 4-step pipeline indicator */}
-          <div className="grid grid-cols-4 gap-1 pt-1">
-            {["Script", "Render", "MP4", "Live"].map((lbl, idx) => (
+          {/* Live AI Quality Control (QC) Scorecard Badge */}
+          {qc && (
+            <div
+              className={`flex flex-wrap items-center justify-between gap-1.5 rounded-lg border px-2.5 py-1.5 text-[10px] font-bold ${
+                qc.passed
+                  ? qc.totalRetries > 0
+                    ? "border-sky-500/35 bg-sky-500/10 text-sky-200"
+                    : "border-emerald-500/35 bg-emerald-500/10 text-emerald-200"
+                  : "border-amber-500/40 bg-amber-500/10 text-amber-200"
+              }`}
+              title={
+                qc.shots
+                  ?.map(
+                    (s) =>
+                      `Shot ${s.shotIndex}: ${s.score}/100 (retries: ${s.retriesUsed})${
+                        s.issues?.length ? ` — ${s.issues.join(", ")}` : ""
+                      }`
+                  )
+                  .join("\n") || qc.summary
+              }
+            >
+              <span className="inline-flex items-center gap-1">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                {qc.summary}
+              </span>
+              {qc.totalRetries > 0 && (
+                <span className="rounded bg-slate-900/70 px-1.5 py-0.5 text-[9px] text-sky-300">
+                  Auto-Fix {qc.totalRetries}×
+                </span>
+              )}
+            </div>
+          )}
+
+          {/* Micro 5-step unified pipeline indicator (with built-in QC gate!) */}
+          <div className="grid grid-cols-5 gap-1 pt-1">
+            {["Script", "Render", "QC", "Ready", "Live"].map((lbl, idx) => (
               <div key={lbl} className="space-y-1">
                 <div
                   className={`h-1.5 rounded-full ${
                     idx < stepLevel
                       ? "bg-emerald-400"
-                      : ep.status === "rendering" && idx === 1
+                      : ep.status === "rendering" && (idx === 1 || idx === 2)
                       ? "bg-amber-400 animate-pulse"
                       : "bg-slate-800"
                   }`}
@@ -238,7 +290,7 @@ export function ExecutionPipelineView({
             </button>
           )}
 
-          {ep.video_url && ep.status === "ready" && (
+          {canPublish && (
             <button
               onClick={() => onPublishNow(ep.id)}
               disabled={publishingId === ep.id}

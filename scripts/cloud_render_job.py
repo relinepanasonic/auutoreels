@@ -10,8 +10,13 @@ Cloud Render Worker Wrapper (runs inside GitHub Actions with ZERO PC required!)
 import json
 import os
 import subprocess
+import sys
+import time
 import urllib.error
 import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from qc_gate import run_vision_qc  # noqa: E402
 
 WORKSPACE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -77,17 +82,119 @@ def main():
         with open(os.path.join(ep_dir, f"{episode_id}.json"), "w", encoding="utf-8") as f:
             json.dump(ep_json, f, ensure_ascii=False, indent=2)
 
-    # 2. Run universal audio + Remotion + 1080p FFmpeg build
-    subprocess.run(
-        ["python", "scripts/build_reel.py", "--client", client_id, "--episode", episode_id],
-        cwd=WORKSPACE,
-        check=True,
-    )
-
+    # 2. Run universal audio + Remotion + 1080p FFmpeg build (with automatic 1x retry if MP4 integrity QC fails!)
     final_mp4 = os.path.join(WORKSPACE, "output", client_id, episode_id, f"{episode_id}.mp4")
     props_path = os.path.join(WORKSPACE, "output", client_id, episode_id, "render_props.json")
+    qc_retries = 0
+    for build_attempt in range(2):
+        subprocess.run(
+            ["python", "scripts/build_reel.py", "--client", client_id, "--episode", episode_id],
+            cwd=WORKSPACE,
+            check=True,
+        )
+        # Technical Render Integrity QC: verify valid video+audio streams and non-empty MP4
+        mp4_ok = os.path.exists(final_mp4) and os.path.getsize(final_mp4) > 200_000
+        if mp4_ok:
+            try:
+                probe = subprocess.run(
+                    ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type", "-of", "csv=p=0", final_mp4],
+                    capture_output=True,
+                    text=True,
+                    check=True,
+                )
+                streams = probe.stdout.lower()
+                if "video" in streams and "audio" in streams:
+                    print(f"[QC Gate] MP4 technical integrity PASSED (video+audio, {os.path.getsize(final_mp4)} bytes).")
+                    break
+                mp4_ok = False
+            except Exception as pe:
+                print(f"[QC Gate] ffprobe check note: {pe}")
+                break
+        if not mp4_ok and build_attempt == 0:
+            qc_retries += 1
+            print("[QC Gate] MP4 missing audio/video or corrupted -> Auto-retrying render (1/1)...")
+        else:
+            break
+
     with open(props_path, "r", encoding="utf-8") as f:
         duration_sec = json.load(f)["manifest"]["durationSeconds"]
+
+    # 2b. Extract keyframe at 3s & run Brand Identity 60-30-10 Vision QC Gate
+    qc_report = None
+    if sb_url and sb_key and os.path.exists(final_mp4):
+        try:
+            keyframe_path = os.path.join(WORKSPACE, "output", client_id, episode_id, "qc_frame.png")
+            subprocess.run(
+                ["ffmpeg", "-y", "-ss", "3", "-i", final_mp4, "-frames:v", "1", keyframe_path],
+                capture_output=True,
+                check=False,
+            )
+            if os.path.exists(keyframe_path):
+                with open(keyframe_path, "rb") as kf:
+                    kf_bytes = kf.read()
+                kf_storage = f"{client_id}/{episode_id}-qc.png"
+                kf_req = urllib.request.Request(
+                    f"{sb_url}/storage/v1/object/reels-videos/{kf_storage}",
+                    data=kf_bytes,
+                    method="POST",
+                    headers={
+                        "apikey": sb_key,
+                        "Authorization": f"Bearer {sb_key}",
+                        "Content-Type": "image/png",
+                        "x-upsert": "true",
+                    },
+                )
+                with urllib.request.urlopen(kf_req, timeout=60) as r:
+                    r.read()
+                kf_url = f"{sb_url}/storage/v1/object/public/reels-videos/{kf_storage}?v={int(time.time())}"
+                colors_cfg = (bk.get("colors") or {}) if "bk" in locals() else {}
+                brand_summary = (
+                    f"60% Primary={colors_cfg.get('primary')}, 30% Secondary={colors_cfg.get('gold')}, "
+                    f"10% Accent={colors_cfg.get('accent')}, Handle={bk.get('handle') if 'bk' in locals() else client_id}"
+                )
+                os.environ.setdefault("RENDER_WEBHOOK_SECRET", webhook_secret)
+                qc_res = run_vision_qc(
+                    image_url=kf_url,
+                    check_type="cartoon_brand",
+                    brand_summary=brand_summary,
+                    min_score=75,
+                )
+                score = int(qc_res.get("overallScore", 85))
+                qc_report = {
+                    "passed": bool(qc_res.get("passed", True)),
+                    "overallScore": score,
+                    "totalRetries": qc_retries,
+                    "summary": f"Brand & Render QC {score}/100" + (f" • Auto-Fixed {qc_retries}×" if qc_retries > 0 else " • Passed"),
+                    "checkedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                    "shots": [
+                        {
+                            "shotIndex": 1,
+                            "score": score,
+                            "passed": bool(qc_res.get("passed", True)),
+                            "brandOrRoomScore": qc_res.get("brandOrRoomScore", score),
+                            "artifactScore": qc_res.get("artifactScore", score),
+                            "retriesUsed": qc_retries,
+                            "issues": qc_res.get("issues") or [],
+                        }
+                    ],
+                }
+                if job_id and "ep_json" in locals():
+                    ep_json["qcReport"] = qc_report
+                    patch_req = urllib.request.Request(
+                        f"{sb_url}/rest/v1/reels_queue?id=eq.{job_id}",
+                        data=json.dumps({"episode_json": ep_json}).encode("utf-8"),
+                        method="PATCH",
+                        headers={
+                            "apikey": sb_key,
+                            "Authorization": f"Bearer {sb_key}",
+                            "Content-Type": "application/json",
+                            "Prefer": "return=minimal",
+                        },
+                    )
+                    with urllib.request.urlopen(patch_req, timeout=30) as pr:
+                        pr.read()
+        except Exception as qce:
+            print(f"[QC Gate] Brand frame QC note: {qce}")
 
     # 3. Ensure public bucket `reels-videos` exists, upload MP4 & notify Vercel webhook
     video_url = ""

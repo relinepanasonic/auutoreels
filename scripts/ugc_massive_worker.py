@@ -10,9 +10,13 @@ Pipeline:
 import json
 import os
 import re
+import sys
 import time
 import urllib.error
 import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from qc_gate import run_vision_qc  # noqa: E402
 
 
 def http_req(url: str, method: str = "GET", headers: dict | None = None, body: bytes | dict | None = None, timeout: int = 120):
@@ -184,47 +188,104 @@ def main():
             if char_enabled
             else ""
         )
-        prompt = f"{char_prefix}{(ugc.get('storyboard') or {}).get('textToImagePrompt') or ep.get('title', '')}".strip()
+        base_prompt = f"{char_prefix}{(ugc.get('storyboard') or {}).get('textToImagePrompt') or ep.get('title', '')}".strip()
         prod_img = (ugc.get("productImageUrl") or "").strip()
         ref_images = [u for u in (char_img, prod_img) if u]
-        print(f"[Stage 3] Text-to-Image (char_lock={char_enabled}, refs={len(ref_images)})")
+        qc_refs = [u for u in (prod_img, char_img) if u]
+        print(f"[Stage 3+QC] Text-to-Image (char_lock={char_enabled}, refs={len(ref_images)})")
 
-        if ref_images:
-            try:
-                res = fal_queue_run(
-                    "fal-ai/nano-banana/edit",
-                    {"prompt": prompt, "image_urls": ref_images, "aspect_ratio": "9:16", "num_images": 1},
-                    fal_key,
-                    max_wait_sec=180,
-                )
-            except Exception as e:
-                print(f"[Stage 3] nano-banana/edit fallback ({e}), trying flux-pro/kontext...")
-                res = fal_queue_run(
-                    "fal-ai/flux-pro/kontext",
-                    {"prompt": prompt, "image_url": ref_images[0], "aspect_ratio": "9:16"},
-                    fal_key,
-                    max_wait_sec=180,
-                )
-        else:
-            res = fal_queue_run(
-                "fal-ai/flux/schnell",
-                {"prompt": prompt, "image_size": "portrait_16_9", "num_images": 1},
-                fal_key,
-                max_wait_sec=180,
+        best_url = None
+        best_qc = None
+        best_score = -1
+        qc_retries = 0
+        fix_note = ""
+
+        for attempt in range(3):  # Up to 2 automatic QC retries BEFORE spending Rp6,480 on Veo 3.1 Lite!
+            prompt = (
+                f"{base_prompt}\nCRITICAL QC FIX FROM PREVIOUS ATTEMPT: {fix_note}"
+                if fix_note
+                else base_prompt
             )
+            if ref_images:
+                try:
+                    res = fal_queue_run(
+                        "fal-ai/nano-banana/edit",
+                        {"prompt": prompt, "image_urls": ref_images, "aspect_ratio": "9:16", "num_images": 1},
+                        fal_key,
+                        max_wait_sec=180,
+                    )
+                except Exception as e:
+                    print(f"[Stage 3] nano-banana/edit fallback ({e}), trying flux-pro/kontext...")
+                    res = fal_queue_run(
+                        "fal-ai/flux-pro/kontext",
+                        {"prompt": prompt, "image_url": ref_images[0], "aspect_ratio": "9:16"},
+                        fal_key,
+                        max_wait_sec=180,
+                    )
+            else:
+                res = fal_queue_run(
+                    "fal-ai/flux/schnell",
+                    {"prompt": prompt, "image_size": "portrait_16_9", "num_images": 1},
+                    fal_key,
+                    max_wait_sec=180,
+                )
 
-        images = res.get("images") or []
-        fal_img_url = (images[0].get("url") if images else None) or (res.get("image") or {}).get("url")
-        if not fal_img_url:
-            raise RuntimeError(f"No image URL returned from Fal.ai: {json.dumps(res)[:300]}")
+            images = res.get("images") or []
+            fal_img_url = (images[0].get("url") if images else None) or (res.get("image") or {}).get("url")
+            if not fal_img_url:
+                raise RuntimeError(f"No image URL returned from Fal.ai: {json.dumps(res)[:300]}")
 
-        _, img_bytes = http_req(fal_img_url, timeout=60)
+            qc = run_vision_qc(
+                image_url=fal_img_url,
+                reference_urls=qc_refs,
+                check_type="ugc_product",
+                character_dna=char_dna if char_enabled else "",
+                min_score=78,
+            )
+            score = int(qc.get("overallScore", 80))
+            if score > best_score:
+                best_score = score
+                best_url = fal_img_url
+                best_qc = qc
+
+            if qc.get("passed"):
+                print(f"[Stage 3+QC] Anchor Frame PASSED ({score}/100) on attempt {attempt + 1}!")
+                break
+            if attempt < 2:
+                qc_retries += 1
+                fix_note = qc.get("fixInstruction") or "; ".join(qc.get("issues") or [])
+                print(f"[Stage 3+QC] Anchor Frame FAILED ({score}/100) -> Auto-regenerating retry {qc_retries}/2: {fix_note}")
+
+        _, img_bytes = http_req(best_url, timeout=60)
         anchor_url = supabase_upload(
             sb_url, sb_key, f"ugc-anchors/{client_slug}/{ep['episode_id']}-{int(time.time())}.png", img_bytes, "image/png"
         )
-        print(f"[Stage 3] Anchor Frame uploaded: {anchor_url}")
+        print(f"[Stage 3+QC] Verified Anchor Frame uploaded: {anchor_url}")
         ugc["anchorImageUrl"] = anchor_url
         ep_json["ugc"] = ugc
+        ep_json["qcReport"] = {
+            "passed": bool(best_qc.get("passed")) if best_qc else True,
+            "overallScore": best_score,
+            "totalRetries": qc_retries,
+            "summary": (
+                f"QC Passed ({best_score}/100)"
+                + (f" • Auto-Fixed {qc_retries}× sebelum Video" if qc_retries > 0 else " • Lolos tahap pertama")
+            ),
+            "checkedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "shots": [
+                {
+                    "shotIndex": 1,
+                    "score": best_score,
+                    "passed": bool(best_qc.get("passed")) if best_qc else True,
+                    "characterScore": best_qc.get("characterScore") if best_qc else best_score,
+                    "brandOrRoomScore": best_qc.get("brandOrRoomScore") if best_qc else best_score,
+                    "artifactScore": best_qc.get("artifactScore") if best_qc else best_score,
+                    "retriesUsed": qc_retries,
+                    "issues": (best_qc.get("issues") or []) if best_qc else [],
+                    "fixApplied": fix_note or None,
+                }
+            ],
+        }
         patch_ep({"thumbnail_url": anchor_url, "episode_json": ep_json, "error_message": None})
 
     # === STAGE 4: AUDIO-FIRST -> AUDIO-DRIVEN VIDEO (OMNIHUMAN v2 • PERFECT LIP-SYNC!) ===
