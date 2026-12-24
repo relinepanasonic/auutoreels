@@ -309,7 +309,7 @@ export const STYLE_PRESETS: StylePresetMeta[] = [
     previewCard: "rgba(24,30,48,0.92)",
     previewText: "#FFFFFF",
     previewEmoji: "🗣️",
-    sampleVideo: "/samples/concept4_pixar_3d.mp4",
+    sampleVideo: "/samples/concept6_dialog_3d.mp4",
     captionStyle: "pill-gold",
   },
   // === REALITY (MASSIVE E-COMMERCE VIDEO — 10s REAL HUMAN UGC) ===

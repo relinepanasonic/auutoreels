@@ -253,7 +253,6 @@ def main():
         except urllib.error.HTTPError as e:
             err_body = e.read().decode("utf-8", errors="ignore")
             raise RuntimeError(f"Supabase upload failed ({e.code}): {err_body}") from e
-        import time
         cache_bust = int(time.time())
         video_url = f"{sb_url}/storage/v1/object/public/reels-videos/{storage_path}?v={cache_bust}"
         print(f"[CloudWorker] Uploaded: {video_url}")

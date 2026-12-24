@@ -73,6 +73,11 @@ export function BrandKitTab({
 
   function handleSelectCategory(cat: StyleCategory) {
     setStyleCategory(cat);
+    if (cat === "motion-graphic" || cat === "cartoon-conversation") {
+      setPreviewSource("mode");
+    } else {
+      setPreviewSource("style");
+    }
     const allowed = STYLE_PRESETS.filter((p) =>
       Array.isArray(p.supportedModes) ? p.supportedModes.includes(cat) : p.category === cat
     );
@@ -119,6 +124,7 @@ export function BrandKitTab({
   );
   const [saving, setSaving] = useState(false);
   const [muted, setMuted] = useState(true);
+  const [previewSource, setPreviewSource] = useState<"style" | "mode">("style");
   const [openCards, setOpenCards] = useState({
     goal: false,
     pkg: false,
@@ -728,7 +734,10 @@ export function BrandKitTab({
                   <button
                     key={preset.id}
                     type="button"
-                    onClick={() => setStylePreset(preset.id)}
+                    onClick={() => {
+                      setStylePreset(preset.id);
+                      setPreviewSource("style");
+                    }}
                     className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition ${
                       selected
                         ? styleCategory === "human-ai"
@@ -812,15 +821,21 @@ export function BrandKitTab({
 
           {/* Right: Live 9:16 Phone Sample right beside the chosen buttons */}
           <div className="flex flex-col items-center rounded-2xl border border-slate-800 bg-slate-950/70 p-4">
-            <div className="mb-3 flex w-full items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs font-extrabold text-slate-300">
-                <Smartphone className="h-3.5 w-3.5 text-emerald-400" />
-                {activePreset.name}
+            <div className="mb-2.5 flex w-full items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-1.5 text-xs font-extrabold text-slate-300">
+                <Smartphone className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                <span className="truncate">
+                  {previewSource === "mode" && styleCategory !== "human-ai"
+                    ? styleCategory === "cartoon-conversation"
+                      ? "Sample: 2-Person Dialog"
+                      : "Sample: Motion Graphic"
+                    : activePreset.name}
+                </span>
               </div>
               <button
                 type="button"
                 onClick={() => setMuted(!muted)}
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-slate-200 hover:bg-slate-800"
+                className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-slate-200 hover:bg-slate-800"
               >
                 {muted ? (
                   <VolumeX className="h-3.5 w-3.5 text-slate-400" />
@@ -831,18 +846,59 @@ export function BrandKitTab({
               </button>
             </div>
 
-            <div className="relative aspect-[9/16] w-60 overflow-hidden rounded-[26px] border-4 border-slate-700 bg-black shadow-2xl">
-              <video
-                key={activePreset.sampleVideo}
-                src={activePreset.sampleVideo}
-                autoPlay
-                loop
-                muted={muted}
-                playsInline
-                controls
-                className="h-full w-full object-cover"
-              />
-            </div>
+            {styleCategory !== "human-ai" && (
+              <div className="mb-3 grid w-full grid-cols-2 gap-1 rounded-lg border border-slate-800 bg-slate-900/80 p-1 text-[10px] font-extrabold">
+                <button
+                  type="button"
+                  onClick={() => setPreviewSource("style")}
+                  className={`rounded-md py-1 transition ${
+                    previewSource === "style"
+                      ? "bg-slate-800 text-white"
+                      : "text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  Gaya: {activePreset.name}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewSource("mode")}
+                  className={`rounded-md py-1 transition ${
+                    previewSource === "mode"
+                      ? styleCategory === "cartoon-conversation"
+                        ? "bg-sky-500/20 text-sky-300"
+                        : "bg-emerald-500/20 text-emerald-300"
+                      : "text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  {styleCategory === "cartoon-conversation"
+                    ? "💬 Demo 2 Karakter"
+                    : "🎨 Demo 1 Narator"}
+                </button>
+              </div>
+            )}
+
+            {(() => {
+              const videoSrc =
+                previewSource === "mode" && styleCategory === "motion-graphic"
+                  ? "/samples/sample_motion_graphic.mp4"
+                  : previewSource === "mode" && styleCategory === "cartoon-conversation"
+                  ? "/samples/concept6_dialog_3d.mp4"
+                  : activePreset.sampleVideo;
+              return (
+                <div className="relative aspect-[9/16] w-60 overflow-hidden rounded-[26px] border-4 border-slate-700 bg-black shadow-2xl">
+                  <video
+                    key={videoSrc}
+                    src={videoSrc}
+                    autoPlay
+                    loop
+                    muted={muted}
+                    playsInline
+                    controls
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              );
+            })()}
           </div>
         </div>
         </div>
