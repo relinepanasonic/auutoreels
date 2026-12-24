@@ -41,11 +41,21 @@ export function formatDateTimeID(input?: string | Date | null): string {
 
 export type StyleCategory = "motion-graphic" | "cartoon-conversation" | "human-ai";
 
+export interface CharacterBoardItem {
+  id: string;
+  name: string;
+  role: "main" | "co-host" | "customer";
+  dnaPrompt: string;
+  boardImageUrl?: string;
+  seedPhotoUrl?: string;
+}
+
 export interface ConsistentCharacterConfig {
   enabled: boolean;
   name: string;
   dnaPrompt: string;
   referenceImageUrl?: string;
+  characters?: CharacterBoardItem[];
 }
 
 export type StylePresetId =

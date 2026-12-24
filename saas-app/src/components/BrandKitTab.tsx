@@ -17,11 +17,11 @@ import {
   MessageCircle,
   Cpu,
   ChevronDown,
-  Upload,
-  Lock,
 } from "lucide-react";
+import { CharacterBoardBuilder } from "@/components/CharacterBoardBuilder";
 import {
   BrandKitJson,
+  CharacterBoardItem,
   ClientRow,
   CONTENT_PACKAGE_PRESETS,
   ConsistentCharacterConfig,
@@ -70,38 +70,31 @@ export function BrandKitTab({
     }
   }
 
-  // Consistent Character Lock (Google Flow-style Reference Image + Character DNA)
+  // Consistent Character Board (Multi-Character 3-Panel Turnaround Sheets)
   const [charEnabled, setCharEnabled] = useState<boolean>(
     Boolean(bk.consistentCharacter?.enabled)
   );
-  const [charName, setCharName] = useState<string>(bk.consistentCharacter?.name || "");
-  const [charDna, setCharDna] = useState<string>(bk.consistentCharacter?.dnaPrompt || "");
-  const [charRefUrl, setCharRefUrl] = useState<string>(
-    bk.consistentCharacter?.referenceImageUrl || ""
-  );
-  const [uploadingChar, setUploadingChar] = useState(false);
-
-  async function handleUploadCharPhoto(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setUploadingChar(true);
-    try {
-      const fd = new FormData();
-      fd.append("file", file);
-      fd.append("clientSlug", client.client_slug);
-      const res = await fetch("/api/ugc/upload", { method: "POST", body: fd });
-      const data = await res.json();
-      if (!res.ok) {
-        onToast(`Upload foto karakter gagal: ${data.error}`);
-      } else {
-        setCharRefUrl(data.url);
-        setCharEnabled(true);
-        onToast("Foto Karakter Konsisten berhasil di-upload! Klik Simpan di bawah untuk mengunci.");
-      }
-    } finally {
-      setUploadingChar(false);
+  const initialCharacters: CharacterBoardItem[] = (() => {
+    const existing = bk.consistentCharacter?.characters;
+    if (Array.isArray(existing) && existing.length > 0) return existing;
+    if (
+      bk.consistentCharacter?.name ||
+      bk.consistentCharacter?.dnaPrompt ||
+      bk.consistentCharacter?.referenceImageUrl
+    ) {
+      return [
+        {
+          id: "char-main",
+          name: bk.consistentCharacter.name || "Karakter Utama",
+          role: "main",
+          dnaPrompt: bk.consistentCharacter.dnaPrompt || "",
+          boardImageUrl: bk.consistentCharacter.referenceImageUrl,
+        },
+      ];
     }
-  }
+    return [];
+  })();
+  const [characters, setCharacters] = useState<CharacterBoardItem[]>(initialCharacters);
   const [styleNotes, setStyleNotes] = useState(bk.styleNotes || "");
   const [primary, setPrimary] = useState(bk.colors?.primary || "#10B981");
   const [gold, setGold] = useState(bk.colors?.gold || "#F5B82E");
@@ -210,9 +203,10 @@ export function BrandKitTab({
         contentPackage: liveContentPackage,
         consistentCharacter: {
           enabled: charEnabled,
-          name: charName.trim(),
-          dnaPrompt: charDna.trim(),
-          referenceImageUrl: charRefUrl.trim() || undefined,
+          name: characters[0]?.name?.trim() || "",
+          dnaPrompt: characters[0]?.dnaPrompt?.trim() || "",
+          referenceImageUrl: characters[0]?.boardImageUrl?.trim() || undefined,
+          characters,
         } satisfies ConsistentCharacterConfig,
         colors: {
           bgDark: primary,
@@ -760,68 +754,18 @@ export function BrandKitTab({
               </div>
             )}
 
-            {/* Consistent Character Lock (Google Flow-style Reference Photo + Character DNA) */}
-            <div className="mt-3 rounded-xl border border-purple-500/30 bg-purple-500/5 p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2 text-xs font-extrabold text-purple-200">
-                  <Lock className="h-3.5 w-3.5 text-purple-400" />
-                  Karakter Konsisten (Seperti Google Flow)
-                </div>
-                <label className="inline-flex cursor-pointer items-center gap-2 text-[11px] font-bold text-slate-300">
-                  <input
-                    type="checkbox"
-                    checked={charEnabled}
-                    onChange={(e) => setCharEnabled(e.target.checked)}
-                    className="h-3.5 w-3.5 accent-purple-500"
-                  />
-                  {charEnabled ? "🔒 Terkunci (ON)" : "OFF"}
-                </label>
-              </div>
-              <p className="mt-1 text-[11px] text-slate-400">
-                Upload 1 foto wajah/maskot utama + tulis ciri fisiknya agar setiap video Human AI / Kartun memakai orang yang <strong>100% sama</strong> (via Multi-Reference Nano Banana + Veo 3.1 Lite).
-              </p>
-
-              <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[100px_1fr]">
-                <div className="flex flex-col items-center gap-1.5">
-                  {charRefUrl ? (
-                    <img
-                      src={charRefUrl}
-                      alt="Consistent Character"
-                      className="h-24 w-24 rounded-xl border border-purple-400/50 object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-24 w-24 items-center justify-center rounded-xl border border-dashed border-slate-700 bg-slate-900/80 text-2xl text-slate-600">
-                      👤
-                    </div>
-                  )}
-                  <label className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-purple-500/40 bg-purple-500/15 px-2.5 py-1 text-[10px] font-bold text-purple-200 hover:bg-purple-500/25">
-                    <Upload className="h-3 w-3" />
-                    {uploadingChar ? "Upload..." : charRefUrl ? "Ganti Foto" : "Upload Foto"}
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleUploadCharPhoto}
-                      className="hidden"
-                    />
-                  </label>
-                </div>
-                <div className="space-y-2">
-                  <input
-                    value={charName}
-                    onChange={(e) => setCharName(e.target.value)}
-                    placeholder="Nama Karakter / Influencer (cth: Mbak Rina / Prof UMKM)"
-                    className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-white outline-none focus:border-purple-400"
-                  />
-                  <textarea
-                    rows={2}
-                    value={charDna}
-                    onChange={(e) => setCharDna(e.target.value)}
-                    placeholder="Character DNA tetap (cth: Wanita Indonesia 26 th, rambut bob hitam, blazer krem, anting mutiara, senyum ramah)"
-                    className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white outline-none focus:border-purple-400"
-                  />
-                </div>
-              </div>
-            </div>
+            {/* Character Board Builder (Upload + 1-Click 3-Panel Turnaround Sheet AI + Multi-Character Cast) */}
+            <CharacterBoardBuilder
+              clientId={client.id}
+              clientSlug={client.client_slug}
+              styleCategory={styleCategory}
+              enabled={charEnabled}
+              characters={characters}
+              onChangeEnabled={setCharEnabled}
+              onChangeCharacters={setCharacters}
+              onReloadClient={onSaved}
+              onToast={onToast}
+            />
           </div>
 
           {/* Right: Live 9:16 Phone Sample right beside the chosen buttons */}

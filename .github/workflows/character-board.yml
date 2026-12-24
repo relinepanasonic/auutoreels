@@ -1,0 +1,31 @@
+name: Generate Character Board (3-Panel Turnaround Sheet)
+
+on:
+  repository_dispatch:
+    types: [character-board-generate]
+
+jobs:
+  generate-board:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Generate 3-Panel Character Board via Fal.ai
+        env:
+          CLIENT_ID: ${{ github.event.client_payload.client_id }}
+          CHAR_ID: ${{ github.event.client_payload.char_id }}
+          CHAR_NAME: ${{ github.event.client_payload.char_name }}
+          CHAR_DNA: ${{ github.event.client_payload.char_dna }}
+          STYLE_CATEGORY: ${{ github.event.client_payload.style_category }}
+          SEED_PHOTO_URL: ${{ github.event.client_payload.seed_photo_url }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          FAL_KEY: ${{ secrets.FAL_KEY }}
+        run: python scripts/character_board_worker.py

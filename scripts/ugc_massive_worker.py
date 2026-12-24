@@ -170,9 +170,17 @@ def main():
         client_bk = (ep.get("clients") or {}).get("brand_kit") or {}
         char_lock = client_bk.get("consistentCharacter") or {}
         char_enabled = bool(char_lock.get("enabled"))
-        char_img = (char_lock.get("referenceImageUrl") or "").strip() if char_enabled else ""
+        char_list = char_lock.get("characters") or []
+        primary_char = char_list[0] if char_list else {}
+        char_img = (
+            (primary_char.get("boardImageUrl") or char_lock.get("referenceImageUrl") or "").strip()
+            if char_enabled
+            else ""
+        )
+        char_name = primary_char.get("name") or char_lock.get("name") or "Main Talent"
+        char_dna = primary_char.get("dnaPrompt") or char_lock.get("dnaPrompt") or ""
         char_prefix = (
-            f"CRITICAL CHARACTER CONSISTENCY: Keep the EXACT same person/character face, hair, and styling from the character reference photo ({char_lock.get('name') or 'Main Talent'}: {char_lock.get('dnaPrompt') or ''}). "
+            f"CRITICAL CHARACTER CONSISTENCY: Keep the EXACT same person/character face, hair, proportions, and outfit from the 3-panel Character Board reference ({char_name}: {char_dna}). "
             if char_enabled
             else ""
         )

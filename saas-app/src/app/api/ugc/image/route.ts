@@ -91,14 +91,27 @@ export async function POST(req: Request) {
       maxRegens: 1,
     };
 
-    const clientBk = (ep.clients as { brand_kit?: { consistentCharacter?: { enabled?: boolean; name?: string; dnaPrompt?: string; referenceImageUrl?: string } } } | null)?.brand_kit;
+    const clientBk = (ep.clients as {
+      brand_kit?: {
+        consistentCharacter?: {
+          enabled?: boolean;
+          name?: string;
+          dnaPrompt?: string;
+          referenceImageUrl?: string;
+          characters?: Array<{ name?: string; dnaPrompt?: string; boardImageUrl?: string }>;
+        };
+      };
+    } | null)?.brand_kit;
     const charLock = clientBk?.consistentCharacter?.enabled ? clientBk.consistentCharacter : null;
+    const primaryChar = charLock?.characters?.[0];
+    const charName = primaryChar?.name || charLock?.name || "Main Talent";
+    const charDna = primaryChar?.dnaPrompt || charLock?.dnaPrompt || "";
     const charPrefix = charLock
-      ? `CRITICAL CHARACTER CONSISTENCY: Keep the EXACT same person/character face, hair, and styling from the character reference photo (${charLock.name || "Main Talent"}: ${charLock.dnaPrompt || ""}). `
+      ? `CRITICAL CHARACTER CONSISTENCY: Keep the EXACT same person/character face, hair, proportions, and outfit from the 3-panel Character Board reference (${charName}: ${charDna}). `
       : "";
     const finalPrompt = `${charPrefix}${(prompt || ugc.storyboard?.textToImagePrompt || ep.title).trim()}`;
     const prodImg = (productImageUrl || ugc.productImageUrl || "").trim();
-    const charImg = (charLock?.referenceImageUrl || "").trim();
+    const charImg = (primaryChar?.boardImageUrl || charLock?.referenceImageUrl || "").trim();
     const refImages = [charImg, prodImg].filter(Boolean);
 
     // If FAL_KEY is not in Vercel env, dispatch seamlessly to GitHub Actions (which has FAL_KEY secret)
