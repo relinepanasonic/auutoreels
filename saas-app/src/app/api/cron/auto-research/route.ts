@@ -2,17 +2,79 @@ import { NextResponse } from "next/server";
 import { getSupabaseAdmin, isSupabaseConfigured } from "@/lib/supabase";
 import { generateEpisodeWithClaude } from "@/lib/script-generator";
 import { dispatchCloudRender } from "@/lib/github-dispatch";
-import { recordClientAiUsage } from "@/lib/claude";
+import { createClaudeText, parseClaudeJson, recordClientAiUsage } from "@/lib/claude";
+import { renderGraphicSlidePng } from "@/lib/graphic-renderer";
+import {
+  ContentPackageConfig,
+  GraphicProjectData,
+  GraphicSlideSpec,
+  normalizeContentPackage,
+} from "@/lib/studio-types";
 
 export const maxDuration = 120;
+
+type DailyFormat = "reel" | "feed" | "carousel";
+
+interface GraphicPlanOutput {
+  title: string;
+  hookText: string;
+  caption: string;
+  slides: GraphicSlideSpec[];
+}
+
+/**
+ * Deterministic daily format selector matching Step 0 Content Package:
+ * - Full Reels (25 Reels): always "reel"
+ * - Full Carousel (30 Carousel): always "carousel"
+ * - Regular IG (10 Feed | 5 Carousel | 15 Reels = 30/mo):
+ *     Odd days = Reel (15), even days % 6 == 0 = Carousel (5), other even days = Feed (10)
+ * - Custom: evenly distributed across the configured monthly mix
+ */
+function pickDailyContentFormat(pkg: ContentPackageConfig, dayOfMonth: number): DailyFormat {
+  const reels = Math.max(0, pkg.reelsPerMonth || 0);
+  const feeds = Math.max(0, pkg.feedsPerMonth || 0);
+  const carousels = Math.max(0, pkg.carouselsPerMonth || 0);
+
+  if (pkg.preset === "full-reels" || (feeds === 0 && carousels === 0)) {
+    return "reel";
+  }
+  if (pkg.preset === "full-carousel" || (reels === 0 && feeds === 0)) {
+    return "carousel";
+  }
+  if (pkg.preset === "regular-ig") {
+    if (dayOfMonth % 2 === 1) return "reel";
+    if (dayOfMonth % 6 === 0) return "carousel";
+    return "feed";
+  }
+
+  const total = reels + feeds + carousels;
+  if (total === 0) return "reel";
+
+  // Balanced slot assignment for Custom package
+  const slots: DailyFormat[] = [];
+  const counts: Record<DailyFormat, number> = { reel: reels, feed: feeds, carousel: carousels };
+  const remaining = { ...counts };
+  const order: DailyFormat[] = ["reel", "feed", "carousel"];
+  while (slots.length < total) {
+    for (const fmt of order) {
+      if (remaining[fmt] > 0) {
+        slots.push(fmt);
+        remaining[fmt] -= 1;
+      }
+    }
+  }
+  return slots[(Math.max(1, dayOfMonth) - 1) % slots.length] || "reel";
+}
 
 /**
  * Daily AI Producer Cron (02:00 UTC / 09:00 WIB):
  * For every workspace with automation_status = 'active' (skips 'sample' & 'suspended'):
- *   1. Checks queue depth (< 3 upcoming episodes)
- *   2. Pulls Step 0 Goal + Step 1 Auto-Plan/First Plan + Step 3 Top Analytics
- *   3. Calls Claude to generate a 5-beat Dopamine-Loop EpisodeSpec
- *   4. Saves to reels_queue & dispatches GitHub Actions Cloud Render immediately!
+ *   1. Checks queue depth (< 3 upcoming ready/rendering episodes)
+ *   2. Reads Step 0 Content Package (Regular IG / Full Reels / Full Carousel / Custom)
+ *   3. Pulls Step 0 Goal + Step 1 Auto-Plan/First Plan + Step 3 Top Analytics
+ *   4. Produces today's format:
+ *      - Reel -> Claude 5-beat Dopamine-Loop script + GitHub Actions Cloud Render (Gemini 3.8 Flash TTS)
+ *      - Feed / Carousel -> Claude Indonesian copy + 1080x1350 60-30-10 PNGs saved directly as `ready`!
  */
 export async function GET(req: Request) {
   const cronSecret = process.env.CRON_SECRET;
@@ -29,6 +91,10 @@ export async function GET(req: Request) {
   const appUrl =
     process.env.NEXT_PUBLIC_APP_URL || "https://automation-cartoon-reels.vercel.app";
   const summary: Array<Record<string, unknown>> = [];
+
+  // Use WIB date for consistent daily rotation in Indonesia
+  const nowWib = new Date(Date.now() + 7 * 60 * 60 * 1000);
+  const dayIdx = nowWib.getUTCDate();
 
   for (const c of clients || []) {
     const status = c.automation_status || (c.auto_publish ? "active" : "sample");
@@ -50,6 +116,9 @@ export async function GET(req: Request) {
     }
 
     try {
+      const pkg = normalizeContentPackage(c.brand_kit?.contentPackage);
+      const todayFormat = pickDailyContentFormat(pkg, dayIdx);
+
       // Pull Step 1 Plan + Step 3 Analytics
       const { data: planRow } = await sb
         .from("content_plans")
@@ -74,22 +143,168 @@ export async function GET(req: Request) {
               .join("\n")
           : undefined;
 
-      // Pick next Hook/Body/CTA from Auto-Plan (preferred) or First Plan
-      const ap = planRow?.auto_plan as { hooks?: Array<{ text: string }>; bodies?: Array<{ title: string; format: string; outline: string }>; ctas?: Array<{ whatToDo: string }> } | undefined;
-      const fp = planRow?.first_plan as { hooks?: Array<{ text: string }>; bodies?: Array<{ title: string; format: string; outline: string }>; ctas?: Array<{ whatToDo: string }> } | undefined;
+      const ap = planRow?.auto_plan as
+        | {
+            hooks?: Array<{ text: string }>;
+            bodies?: Array<{ title: string; format: string; outline: string }>;
+            ctas?: Array<{ whatToDo: string }>;
+          }
+        | undefined;
+      const fp = planRow?.first_plan as
+        | {
+            hooks?: Array<{ text: string }>;
+            bodies?: Array<{ title: string; format: string; outline: string }>;
+            ctas?: Array<{ whatToDo: string }>;
+          }
+        | undefined;
       const sourceBlock = ap?.hooks && ap.hooks.length > 0 ? ap : fp;
 
-      const dayIdx = new Date().getDate();
       const hook = sourceBlock?.hooks?.[dayIdx % Math.max(1, sourceBlock.hooks.length)];
       const body = sourceBlock?.bodies?.[dayIdx % Math.max(1, sourceBlock.bodies.length)];
       const cta = sourceBlock?.ctas?.[0];
 
-      const pillars: string[] = Array.isArray(c.pillars) && c.pillars.length > 0 ? c.pillars : ["ARSIP DIGITAL"];
+      const pillars: string[] =
+        Array.isArray(c.pillars) && c.pillars.length > 0 ? c.pillars : ["ARSIP DIGITAL"];
       const pillar = pillars[dayIdx % pillars.length];
-      const topic = hook && body
-        ? `[DAILY AUTOLOOP] HOOK: "${hook.text}" | BODY (${body.format}): ${body.title} — ${body.outline} | CTA: ${cta?.whatToDo || "Follow & Save"}`
-        : `[DAILY AUTOLOOP] Topik viral terbaru untuk ${c.niche} (${pillar})`;
+      const topic =
+        hook && body
+          ? `[DAILY AUTOLOOP] HOOK: "${hook.text}" | BODY (${body.format}): ${body.title} — ${body.outline} | CTA: ${cta?.whatToDo || "Follow & Save"}`
+          : `[DAILY AUTOLOOP] Topik viral terbaru untuk ${c.niche} (${pillar})`;
 
+      // ── BRANCH A: Automatic 4:5 Feed or Multi-Slide Carousel (Rp0 render!) ──
+      if (todayFormat === "feed" || todayFormat === "carousel") {
+        const slideCount =
+          todayFormat === "feed" ? 1 : Math.max(5, pkg.minSlidesPerCarousel || 5);
+
+        const systemPrompt = `You are an elite Indonesian Instagram Carousel & Feed Growth Strategist.
+Return ONLY valid JSON (never put unescaped double quotes inside JSON strings; use single quotes '...' inside text).
+Formatting rules:
+- Write natural, punchy, high-save Bahasa Indonesia.
+- Always use comma thousands (100,000), Rupiah 'Rp' (Rp500,000), and DD/MM/YYYY dates.
+- Headlines max 9 words, body text max 25 words per slide.`;
+
+        const userPrompt =
+          todayFormat === "feed"
+            ? `Create 1 high-impact Instagram Single Feed (1080x1350) post for ${c.name} (${c.handle}), niche: ${c.niche}, pillar: ${pillar}.
+Topic direction: ${topic}
+Return EXACT JSON:
+{
+  "title": "Short post title (max 60 chars)",
+  "hookText": "Main cover headline",
+  "caption": "Engaging Indonesian IG caption with Save/Share CTA + 6-8 hashtags",
+  "slides": [
+    { "slideNumber": 1, "role": "cover", "eyebrow": "${pillar}", "headline": "...", "body": "..." }
+  ]
+}`
+            : `Create a high-save ${slideCount}-slide Instagram Carousel (1080x1350) for ${c.name} (${c.handle}), niche: ${c.niche}, pillar: ${pillar}.
+Topic direction: ${topic}
+- Slide 1 (role: "cover"): Scroll-stopping Curiosity Hook headline + teaser.
+- Slides 2..${slideCount - 1} (mix of "content", "stat", "checklist"): concrete Indonesian insights, numbers, or crisp bullets.
+- Slide ${slideCount} (role: "cta"): Summary + CTA (${c.brand_kit?.defaultCta || `FOLLOW ${c.handle}`}).
+Return EXACT JSON with "title", "hookText", "caption", and "slides" array of EXACTLY ${slideCount} slides.`;
+
+        const { text, model, usage } = await createClaudeText({
+          system: systemPrompt,
+          userPrompt,
+          maxTokens: 2800,
+          preferFast: true,
+        });
+        const plan = parseClaudeJson<GraphicPlanOutput>(text);
+        await recordClientAiUsage(c.id, "daily_autoloop", model, usage);
+
+        const normalizedSlides: GraphicSlideSpec[] = (plan.slides || [])
+          .slice(0, slideCount)
+          .map((s, idx) => ({
+            slideNumber: idx + 1,
+            role:
+              idx === 0
+                ? "cover"
+                : todayFormat === "carousel" && idx === slideCount - 1
+                ? "cta"
+                : s.role || "content",
+            eyebrow: s.eyebrow || pillar,
+            headline: s.headline || plan.title,
+            body: s.body || "",
+            bullets: Array.isArray(s.bullets) ? s.bullets.slice(0, 4) : undefined,
+            statValue: s.statValue,
+            statLabel: s.statLabel,
+            footerCta: s.footerCta,
+          }));
+
+        if (normalizedSlides.length === 0) {
+          throw new Error("Claude returned no slides for daily graphic post.");
+        }
+
+        await sb.storage.createBucket("reels-videos", { public: true }).catch(() => {});
+        const episodeCode = `auto-${todayFormat}-${Date.now().toString().slice(-6)}`;
+        const slideUrls: string[] = [];
+
+        for (const slide of normalizedSlides) {
+          const pngBuffer = await renderGraphicSlidePng({
+            slide,
+            totalSlides: normalizedSlides.length,
+            brandKit: c.brand_kit,
+            brandName: c.name,
+            handle: c.handle,
+            pillar,
+          });
+          const storagePath = `ig-graphics/${c.client_slug}/${episodeCode}/slide-${String(
+            slide.slideNumber
+          ).padStart(2, "0")}.png`;
+          const { error: upErr } = await sb.storage
+            .from("reels-videos")
+            .upload(storagePath, pngBuffer, { contentType: "image/png", upsert: true });
+          if (upErr) throw new Error(`Slide upload failed: ${upErr.message}`);
+          const { data: pub } = sb.storage.from("reels-videos").getPublicUrl(storagePath);
+          slideUrls.push(`${pub.publicUrl}?v=${Date.now()}`);
+        }
+
+        const graphicPayload: GraphicProjectData = {
+          mode: "ig-graphic",
+          format: todayFormat,
+          slideCount: normalizedSlides.length,
+          topic: plan.title,
+          slides: normalizedSlides,
+          slideUrls,
+          caption: plan.caption || plan.title,
+        };
+
+        const { data: savedGraphic, error: gErr } = await sb
+          .from("reels_queue")
+          .insert({
+            client_id: c.id,
+            episode_id: episodeCode,
+            pillar:
+              todayFormat === "carousel"
+                ? `CAROUSEL (${normalizedSlides.length} SLIDE)`
+                : "IG FEED",
+            title: plan.title,
+            hook_text: plan.hookText || normalizedSlides[0].headline,
+            caption: plan.caption || plan.title,
+            thumbnail_url: slideUrls[0],
+            episode_json: { graphic: graphicPayload },
+            status: "ready",
+          })
+          .select()
+          .single();
+
+        if (gErr || !savedGraphic) {
+          throw new Error(gErr?.message || "Graphic queue insert failed");
+        }
+
+        summary.push({
+          client: c.client_slug,
+          status,
+          format: todayFormat,
+          slides: normalizedSlides.length,
+          action: "graphic_ready",
+          episode_id: savedGraphic.episode_id,
+          title: savedGraphic.title,
+        });
+        continue;
+      }
+
+      // ── BRANCH B: Automatic 9:16 Cartoon Reel (Claude + GitHub Actions Cloud Render) ──
       const epSlug = `auto-${Date.now().toString().slice(-6)}`;
       const bk = (c.brand_kit || {}) as {
         stylePreset?: string;
@@ -145,6 +360,7 @@ export async function GET(req: Request) {
       summary.push({
         client: c.client_slug,
         status,
+        format: "reel",
         action: "drafted_and_rendering",
         episode_id: saved.episode_id,
         title: saved.title,
