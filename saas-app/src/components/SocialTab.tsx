@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Share2, Trash2, Plus, CheckCircle2, ShieldCheck, Link2, Save, RefreshCw, ChevronDown } from "lucide-react";
+import { Share2, Trash2, Plus, CheckCircle2, ShieldCheck, RefreshCw, ChevronDown } from "lucide-react";
 import { ClientRow } from "@/lib/studio-types";
 
 interface SocialAccount {
@@ -43,15 +43,6 @@ export function SocialTab({
   const isMetaPlatform = platform === "instagram" || platform === "facebook";
   const usesSharedMetaSuite = isMetaPlatform && hasMasterMetaToken;
 
-  // DigitalApps (ProfessorOnline) Bridge settings stored inside brand_kit
-  const [bridgeEnabled, setBridgeEnabled] = useState(
-    Boolean(client.brand_kit?.digitalAppsEnabled)
-  );
-  const [bridgeUrl, setBridgeUrl] = useState(
-    client.brand_kit?.digitalAppsWebhookUrl || ""
-  );
-  const [savingBridge, setSavingBridge] = useState(false);
-
   async function loadAccounts() {
     const res = await fetch(`/api/social-accounts?clientId=${encodeURIComponent(client.id)}`);
     const data = await res.json();
@@ -83,8 +74,6 @@ export function SocialTab({
   useEffect(() => {
     loadAccounts();
     loadMetaPortfolio();
-    setBridgeEnabled(Boolean(client.brand_kit?.digitalAppsEnabled));
-    setBridgeUrl(client.brand_kit?.digitalAppsWebhookUrl || "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [client.id]);
 
@@ -140,29 +129,6 @@ export function SocialTab({
     }
   }
 
-  async function handleSaveBridge(e: React.FormEvent) {
-    e.preventDefault();
-    setSavingBridge(true);
-    try {
-      const nextKit = {
-        ...(client.brand_kit || {}),
-        digitalAppsEnabled: bridgeEnabled,
-        digitalAppsWebhookUrl: bridgeUrl.trim(),
-      };
-      const res = await fetch(`/api/clients/${client.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ brand_kit: nextKit }),
-      });
-      if (res.ok) {
-        onToast("Saved DigitalApps (ProfessorOnline) Bridge configuration!");
-        onClientUpdated();
-      }
-    } finally {
-      setSavingBridge(false);
-    }
-  }
-
   return (
     <section className="rounded-2xl border border-slate-800 bg-[#0D1524] overflow-hidden">
       {/* Collapsible Card Header */}
@@ -212,16 +178,15 @@ export function SocialTab({
 
       {expanded && (
         <div className="space-y-6 border-t border-slate-800 p-6">
-          {/* Top Banner: Direct vs DigitalApps Bridge */}
+          {/* Top Banner: Direct Publishing */}
           <div className="rounded-2xl border border-sky-500/30 bg-gradient-to-r from-sky-950/40 via-[#0D1524] to-emerald-950/20 p-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <div className="text-xs font-extrabold uppercase tracking-wider text-sky-300">
-                  Dual-Mode Publishing Architecture
+                  Direct Auto-Publishing
                 </div>
                 <p className="mt-1 text-xs text-slate-300">
-                  Connect <strong className="text-white">IG / YouTube / TikTok directly</strong> for standalone SaaS clients, OR enable the{" "}
-                  <strong className="text-emerald-300">DigitalApps (ProfessorOnline) Bridge</strong> below to push rendered MP4s straight into your existing publisher.
+                  Hubungkan akun <strong className="text-white">Instagram (Prof Meta Business Suite)</strong>, YouTube, atau TikTok langsung di sini untuk auto-publish harian.
                 </p>
               </div>
               <button
@@ -239,8 +204,8 @@ export function SocialTab({
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Left: Connected Channels + DigitalApps Bridge */}
-        <div className="space-y-6 lg:col-span-7">
+        {/* Left: Connected Channels */}
+        <div className="space-y-6 lg:col-span-6">
           <div className="rounded-2xl border border-slate-800 bg-[#0D1524] p-6">
             <h3 className="text-base font-bold text-white">
               Direct Channels for {client.name} ({accounts.length})
@@ -281,57 +246,10 @@ export function SocialTab({
               )}
             </div>
           </div>
-
-          {/* DigitalApps (ProfessorOnline) Bridge */}
-          <form onSubmit={handleSaveBridge} className="rounded-2xl border border-slate-800 bg-[#0D1524] p-6">
-            <div className="flex items-center gap-2 text-base font-bold text-white">
-              <Link2 className="h-4 w-4 text-amber-400" />
-              DigitalApps (ProfessorOnline) Publisher Bridge
-            </div>
-            <p className="mt-1 text-xs text-slate-400">
-              Automatically forward rendered 1080×1920 MP4s + captions to your existing <code>digitalapps</code> / <code>publisher-web</code> endpoint so you don&apos;t need duplicate social OAuth tokens.
-            </p>
-
-            <div className="mt-4 space-y-3">
-              <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-3">
-                <input
-                  type="checkbox"
-                  checked={bridgeEnabled}
-                  onChange={(e) => setBridgeEnabled(e.target.checked)}
-                  className="h-4 w-4 accent-emerald-500"
-                />
-                <span className="text-xs font-bold text-white">
-                  Enable auto-sync to DigitalApps when Cloud Render completes
-                </span>
-              </label>
-
-              <div>
-                <label className="text-xs font-semibold text-slate-400">
-                  DigitalApps Ingest Webhook URL
-                </label>
-                <input
-                  type="url"
-                  value={bridgeUrl}
-                  onChange={(e) => setBridgeUrl(e.target.value)}
-                  placeholder="https://your-digitalapps.vercel.app/api/reels/ingest"
-                  className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-sm text-white outline-none focus:border-amber-400"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={savingBridge}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2 text-xs font-black text-slate-950 hover:bg-amber-300 disabled:opacity-50"
-              >
-                <Save className="h-3.5 w-3.5" />
-                {savingBridge ? "Saving..." : "Save DigitalApps Bridge"}
-              </button>
-            </div>
-          </form>
         </div>
 
         {/* Right: Direct Channel Connector */}
-        <div className="rounded-2xl border border-slate-800 bg-[#0D1524] p-6 lg:col-span-5">
+        <div className="rounded-2xl border border-slate-800 bg-[#0D1524] p-6 lg:col-span-6">
           <div className="flex items-center gap-2 text-base font-bold text-white">
             <Share2 className="h-4 w-4 text-emerald-400" />
             Connect Direct Channel
