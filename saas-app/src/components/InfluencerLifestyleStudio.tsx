@@ -6,46 +6,46 @@ import { ClientRow, ContentCostBreakdown, EpisodeRow, InfluencerPostData, QcRepo
 
 const LIFESTYLE_PRESETS = [
   {
-    id: "home-morning",
-    emoji: "🏠",
-    label: "Smart Home & White Bedroom",
-    useHome: true,
-    theme: "Morning wake-up, iced matcha & skincare routine inside her white luxury smart-home bedroom & marble vanity",
+    id: "private-jet",
+    emoji: "✈️",
+    label: "Private Jet & First-Class",
+    useHome: false,
+    theme: "Boarding a private jet (Bombardier Global 7500 airstairs) on a sunlit tarmac & First-Class suite abroad with designer luggage — 0.1% billionaire-muse energy",
   },
   {
-    id: "gadget-unboxing",
-    emoji: "📱",
-    label: "Newest Gadget Unboxing",
-    useHome: true,
-    theme: "Unboxing the latest flagship smartphone & luxury tech electronics at her white travertine smart-home studio desk",
+    id: "superyacht",
+    emoji: "🛥️",
+    label: "60m Superyacht Sunset",
+    useHome: false,
+    theme: "Golden hour sunset aboard a 60-meter private superyacht off turquoise cliffs wearing flowing resort silk couture & diamond jewelry",
   },
   {
     id: "gala-catwalk",
     emoji: "✨",
-    label: "Fashion Catwalk & Gala",
+    label: "Paris Front Row & Gala",
     useHome: false,
-    theme: "Front-row luxury fashion runway catwalk & black-tie red carpet gala evening in couture gown",
+    theme: "Paparazzi 35mm Contax T2 flash arrival stepping out of a black Maybach SUV to a Paris Fashion Week front-row gala in sculpted couture gown",
   },
   {
-    id: "fine-dining",
-    emoji: "🥂",
-    label: "High-End Resto & Cafe",
-    useHome: false,
-    theme: "Chic afternoon coffee at a high-end luxury cafe & Michelin candlelit fine-dining dinner",
+    id: "home-morning",
+    emoji: "🏠",
+    label: "White Smart-Home Penthouse",
+    useHome: true,
+    theme: "Waking up inside her architectural pure-white smart-home penthouse bedroom, travertine beauty vanity & backlit glass designer bag closet",
   },
   {
-    id: "yacht-firstclass",
-    emoji: "🛥️",
-    label: "Yacht & First-Class Flight",
-    useHome: false,
-    theme: "Golden hour sunset aboard a private luxury yacht & international first-class flight suite abroad",
+    id: "gadget-unboxing",
+    emoji: "📱",
+    label: "Unreleased Flagship Tech",
+    useHome: true,
+    theme: "First-in-Indonesia unboxing of an unreleased flagship titanium smartphone & luxury tech gadget at her white smart-home travertine desk",
   },
   {
     id: "padel-hyrox",
     emoji: "🎾",
-    label: "Padel, Gym & Hyrox",
+    label: "Private Padel Club & Hyrox",
     useHome: false,
-    theme: "Upscale sunlit padel tennis match, private luxury gym & Hyrox endurance training in chic activewear",
+    theme: "Ultra-exclusive sunlit glass padel club & private penthouse Hyrox training wearing designer white tennis couture & diamond studs",
   },
 ];
 
@@ -67,11 +67,11 @@ export function InfluencerLifestyleStudio({
   onToast: (msg: string) => void;
 }) {
   const [format, setFormat] = useState<"story" | "feed" | "carousel" | "reel">("feed");
-  const [reelStyle, setReelStyle] = useState<"luxury-cinematic" | "talking-ugc">("luxury-cinematic");
-  const [videoEngine, setVideoEngine] = useState<"kling-2.6-pro" | "veo31-lite">("kling-2.6-pro");
+  const [reelStyle, setReelStyle] = useState<"hollywood-editorial" | "talking-ugc">("hollywood-editorial");
+  const [videoEngine] = useState<"veo31-lite">("veo31-lite");
   const [selectedPreset, setSelectedPreset] = useState(LIFESTYLE_PRESETS[0]);
   const [customIdea, setCustomIdea] = useState("");
-  const [useHomeLocation, setUseHomeLocation] = useState(true);
+  const [useHomeLocation, setUseHomeLocation] = useState(false);
   const [slideCount, setSlideCount] = useState(4);
   const [generating, setGenerating] = useState(false);
 
@@ -149,7 +149,7 @@ export function InfluencerLifestyleStudio({
           </div>
         </div>
         <span className="rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 py-1 text-[11px] font-bold text-emerald-300">
-          Auto Cadence: Random 1–3 Post + 3–5 Story / hari
+          Auto: 1–3 Feed/Carousel + 3–5 Story/hari • 1 Reel/minggu
         </span>
       </div>
 
@@ -167,7 +167,7 @@ export function InfluencerLifestyleStudio({
               { id: "story" as const, label: "IG Story (9:16)", sub: "~Rp850 • Foto + QC", icon: Smartphone },
               { id: "feed" as const, label: "IG Feed (4:5)", sub: "~Rp850 • Foto + QC", icon: ImageIcon },
               { id: "carousel" as const, label: "Carousel (4:5)", sub: "~Rp3,100 • 4 Foto + QC", icon: Layers },
-              { id: "reel" as const, label: "Reel Mini-Vlog (10s)", sub: "~Rp13,500 • Kling 2.6 + VO", icon: Film },
+              { id: "reel" as const, label: "Hollywood Reel (8s Veo)", sub: "~Rp7,500 • Text + Music", icon: Film },
             ].map((opt) => {
               const active = format === opt.id;
               return (
@@ -248,19 +248,19 @@ export function InfluencerLifestyleStudio({
         </div>
 
         {format === "reel" && (
-          <div className="space-y-2 rounded-xl border border-purple-500/25 bg-purple-500/5 px-3.5 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-purple-500/25 bg-purple-500/5 px-3.5 py-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs font-bold text-slate-300">Gaya Reel:</span>
+              <span className="text-xs font-bold text-slate-300">Gaya Reel (Veo 3.1 Lite):</span>
               <button
                 type="button"
-                onClick={() => setReelStyle("luxury-cinematic")}
+                onClick={() => setReelStyle("hollywood-editorial")}
                 className={`rounded-lg px-3 py-1 text-xs font-extrabold transition ${
-                  reelStyle === "luxury-cinematic"
+                  reelStyle === "hollywood-editorial"
                     ? "bg-purple-500 text-slate-950"
                     : "bg-slate-800 text-slate-300 hover:bg-slate-700"
                 }`}
               >
-                ✨ Mini-Vlog Aktivitas + Voiceover Jakarta (Warm-Up)
+                🎬 Hollywood Text + Luxury Music (Tanpa Narasi)
               </button>
               <button
                 type="button"
@@ -271,36 +271,12 @@ export function InfluencerLifestyleStudio({
                     : "bg-slate-800 text-slate-300 hover:bg-slate-700"
                 }`}
               >
-                🗣️ Talking / Unboxing (Sponsor)
+                🗣️ Talking / Sponsor
               </button>
             </div>
-            {reelStyle === "luxury-cinematic" && (
-              <div className="flex flex-wrap items-center gap-2 border-t border-purple-500/15 pt-2">
-                <span className="text-xs font-bold text-slate-400">Video Engine:</span>
-                <button
-                  type="button"
-                  onClick={() => setVideoEngine("kling-2.6-pro")}
-                  className={`rounded-lg px-3 py-1 text-[11px] font-extrabold transition ${
-                    videoEngine === "kling-2.6-pro"
-                      ? "bg-emerald-500 text-slate-950"
-                      : "bg-slate-800 text-slate-300 hover:bg-slate-700"
-                  }`}
-                >
-                  🎥 Kling 2.6 Pro (2×5s • Fisik Paling Manusiawi)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setVideoEngine("veo31-lite")}
-                  className={`rounded-lg px-3 py-1 text-[11px] font-bold transition ${
-                    videoEngine === "veo31-lite"
-                      ? "bg-sky-400 text-slate-950"
-                      : "bg-slate-800 text-slate-300 hover:bg-slate-700"
-                  }`}
-                >
-                  ⚡ Veo 3.1 Lite (8s • Hemat)
-                </button>
-              </div>
-            )}
+            <span className="text-[10px] font-bold text-emerald-300">
+              Kuota Auto: 1 Reel / minggu
+            </span>
           </div>
         )}
 

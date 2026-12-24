@@ -1,25 +1,28 @@
 #!/usr/bin/env python3
 """
 Human AI Lifestyle Influencer Content Worker (e.g., Lilac Noir / @unboxingharian)
-WITH BUILT-IN AI VISION QUALITY CONTROL (QC) GATE & AUTO-REGENERATE:
+WITH BUILT-IN AI VISION QUALITY CONTROL (QC) GATE & HOLLYWOOD EDITORIAL FINISH:
   - Inspects EVERY generated shot BEFORE combining into a Carousel or animating into Video!
   - Supports:
-      * IG Story (9:16) & IG Feed (4:5) & IG Carousel (3-5 photos, 4:5)
-      * IG Reel (10s 2-Clip Daily Activity Mini-Vlog):
-          - Kling 2.6 Pro (2 x 5s silent physical realism) + Google Gemini 3.8 Flash TTS
-            Native South-Jakarta Female Voiceover + FFmpeg crisp 1080x1920 stitch!
-          - Or Veo 3.1 Lite fallback (8s)
+      * IG Story (9:16), IG Feed (4:5), IG Carousel (3-5 photos, 4:5)
+      * IG Reel (8s Google Veo 3.1 Lite • Hollywood Quality):
+          - Strictly NO robotic AI voiceover!
+          - Pure 35mm cinema motion + Left-Side Birthmark Lock
+          - Hollywood color grade + soft cinema vignette + Vogue/Dior-style animated on-screen text beats
+          - Custom warm luxury sunset-lounge music bed (copyright-free, zero harsh frequencies)
   - Stores complete QC Scorecard + exact per-content Rupiah Cost Breakdown!
 """
 import json
+import math
 import os
-import re
+import struct
 import subprocess
 import sys
 import tempfile
 import time
 import urllib.error
 import urllib.request
+import wave
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from qc_gate import run_vision_qc  # noqa: E402
@@ -27,9 +30,7 @@ from qc_gate import run_vision_qc  # noqa: E402
 
 MAX_QC_RETRIES = 2
 COST_NANO_BANANA_IDR = 632      # ~$0.039/image @ Rp16,200
-COST_KLING26_5S_IDR = 5670      # $0.35 per 5s silent Kling 2.6 Pro clip @ Rp16,200
 COST_VEO31_LITE_8S_IDR = 6480   # $0.05/s x 8s = $0.40 @ Rp16,200
-COST_GEMINI_TTS_IDR = 150       # Google Gemini 3.8 Flash TTS (~Rp150)
 
 
 def http_req(url: str, method: str = "GET", headers: dict = None, body=None, timeout: int = 120):
@@ -89,103 +90,184 @@ def supabase_upload(sb_url: str, sb_key: str, storage_path: str, content_bytes: 
     return f"{sb_url}/storage/v1/object/public/reels-videos/{storage_path}?v={int(time.time())}"
 
 
-def generate_jakarta_voiceover(vo_text: str, fal_key: str, out_mp3_path: str) -> bool:
-    spoken = re.sub(r"\s+", " ", (vo_text or "").replace("—", ", ").replace("•", ", ")).strip()
-    if not spoken:
-        return False
-    style_instructions = (
-        "Berbicara sebagai lifestyle influencer wanita muda Jakarta Selatan (usia awal 20-an). "
-        "Suara lembut, hangat, santai, elegan, natural seperti lagi curhat santai di IG Reels 'Day in my life'. "
-        "Logat Bahasa Indonesia Jakarta 100% asli (bukan aksen bule, bukan Melayu, bukan nada iklan/berita)."
-    )
-    print(f"[Voiceover] Generating Native Jakarta VO via Google Gemini 3.8 Flash TTS: {spoken[:90]}...")
-    res = fal_queue_run(
-        "google/gemini-3.8-flash-tts",
-        {
-            "prompt": spoken,
-            "voice": "Aoede",
-            "style_instructions": style_instructions,
-        },
-        fal_key,
-        max_wait_sec=120,
-    )
-    fal_audio_url = (res.get("audio") or {}).get("url") or res.get("audio_url")
-    if not fal_audio_url:
-        print(f"[Voiceover] Warning: no audio URL returned: {json.dumps(res)[:200]}")
-        return False
-    _, audio_bytes = http_req(str(fal_audio_url), timeout=60)
-    with open(out_mp3_path, "wb") as f:
-        f.write(audio_bytes)
-    print(f"[Voiceover] Saved Jakarta VO ({len(audio_bytes)} bytes)")
-    return True
+def generate_luxury_lounge_bgm(out_wav: str, duration_sec: float = 8.4, sr: int = 44100):
+    """
+    Synthesizes a lush, warm, copyright-free luxury sunset deep-lounge music bed
+    (Fmaj7 -> Em7 -> Dm9 -> Cmaj9 warm Rhodes electric piano pad + silky sub-bass + soft 104 BPM pulse).
+    Strictly low-harmonic warmth (zero harsh high-pitch frequencies!).
+    """
+    chords = [
+        (87.31, [174.61, 220.00, 261.63, 329.63]),  # Fmaj7
+        (82.41, [164.81, 196.00, 246.94, 293.66]),  # Em7
+        (73.42, [146.83, 220.00, 261.63, 329.63]),  # Dm9
+        (65.41, [130.81, 196.00, 246.94, 293.66]),  # Cmaj9
+    ]
+    n_samples = int(duration_sec * sr)
+    bar_sec = duration_sec / len(chords)
+    beat_sec = 60.0 / 104.0  # Smooth 104 BPM luxury lounge groove
+
+    buf = bytearray()
+    for i in range(n_samples):
+        t = i / sr
+        c_idx = min(len(chords) - 1, int(t / bar_sec))
+        bar_t = t - c_idx * bar_sec
+        bass_f, notes = chords[c_idx]
+
+        # Smooth chord envelope (gentle Rhodes swell)
+        c_env = min(1.0, bar_t / 0.14) * math.exp(-bar_t * 0.42)
+        if bar_t > bar_sec - 0.15:
+            c_env *= max(0.0, (bar_sec - bar_t) / 0.15)
+
+        # Warm electric-piano chord (fundamental + soft 2nd harmonic only — zero piercing highs)
+        pad = 0.0
+        for idx, f in enumerate(notes):
+            detune = 1.0 + (idx - 1.5) * 0.0012
+            pad += 0.22 * math.sin(2.0 * math.pi * f * detune * t)
+            pad += 0.05 * math.sin(2.0 * math.pi * (f * 2.0) * t) * math.exp(-bar_t * 1.4)
+
+        # Silky sub-bass + soft sidechain breathing on each beat
+        beat_t = t % beat_sec
+        sidechain = 0.55 + 0.45 * min(1.0, beat_t / 0.18)
+        sub = 0.26 * math.sin(2.0 * math.pi * bass_f * t) * sidechain
+
+        # Subtle warm muted kick thump (52 Hz pitch drop) for modern Chanel-runway lounge pulse
+        kick = 0.0
+        if beat_t < 0.11:
+            k_freq = 48.0 + 42.0 * math.exp(-beat_t * 36.0)
+            kick = 0.28 * math.sin(2.0 * math.pi * k_freq * beat_t) * math.exp(-beat_t * 24.0)
+
+        # Gentle master fade-in (0.4s) and fade-out (0.8s)
+        fade = 1.0
+        if t < 0.4:
+            fade = t / 0.4
+        elif t > duration_sec - 0.8:
+            fade = max(0.0, (duration_sec - t) / 0.8)
+
+        val = (pad * c_env * sidechain + sub + kick) * fade * 0.52
+        val = max(-0.95, min(0.95, val))
+        s16 = int(val * 32767)
+        buf.extend(struct.pack("<hh", s16, s16))
+
+    with wave.open(out_wav, "wb") as wf:
+        wf.setnchannels(2)
+        wf.setsampwidth(2)
+        wf.setframerate(sr)
+        wf.writeframes(bytes(buf))
 
 
-def stitch_minivlog_ffmpeg(clip_paths: list, vo_path: str, out_mp4: str):
+def _esc_drawtext(txt: str) -> str:
+    return (
+        (txt or "")
+        .replace("\\", "\\\\")
+        .replace(":", "\\:")
+        .replace("'", "\u2019")
+        .replace("%", "\\%")
+        .replace("[", "\\[")
+        .replace("]", "\\]")
+    )
+
+
+def _find_font_file() -> str:
+    candidates = [
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+        "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+        "/usr/share/fonts/truetype/freefont/FreeSansBold.ttf",
+    ]
+    for p in candidates:
+        if os.path.exists(p):
+            return p
+    return ""
+
+
+def hollywood_finish_reel(raw_mp4: str, on_screen_texts: list, out_mp4: str):
     """
-    Normalizes all clips to 1080x1920 30fps H.264, concatenates smoothly,
-    and layers the native Jakarta voiceover cleanly (with subtle warm acoustic room ambience if needed).
+    Hollywood-grade FFmpeg editorial post-production:
+      1. 1080x1920 30fps cinema upscale + subtle Vogue warm contrast & vignette + fade-in
+      2. Clean luxury editorial on-screen typography beats (Hook -> Aspiration -> Engagement CTA)
+      3. Lush warm luxury sunset-lounge music bed mixed cleanly (ZERO robotic AI narration!)
     """
-    norm_paths = []
     tmpdir = os.path.dirname(out_mp4)
-    for idx, cp in enumerate(clip_paths):
-        np = os.path.join(tmpdir, f"norm_{idx}.mp4")
-        subprocess.run(
-            [
-                "ffmpeg", "-y", "-i", cp,
-                "-vf", "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30,format=yuv420p",
-                "-c:v", "libx264", "-preset", "medium", "-crf", "18",
-                "-an",
-                np,
-            ],
-            check=True,
-            capture_output=True,
+    bgm_wav = os.path.join(tmpdir, "luxury_lounge_bgm.wav")
+    generate_luxury_lounge_bgm(bgm_wav, duration_sec=8.4)
+
+    font_path = _find_font_file()
+    font_opt = f":fontfile='{font_path}'" if font_path else ""
+
+    vf_parts = [
+        "scale=1080:1920:force_original_aspect_ratio=increase",
+        "crop=1080:1920",
+        "fps=30",
+        "eq=contrast=1.06:brightness=0.01:saturation=1.08",
+        "vignette=PI/6",
+        "fade=t=in:st=0:d=0.35",
+    ]
+
+    # Subtle bottom dark gradient readability band (luxury editorial lower third)
+    vf_parts.append("drawbox=x=0:y=1420:w=1080:h=500:color=black@0.28:t=fill")
+
+    for beat in (on_screen_texts or [])[:3]:
+        st = float(beat.get("start", 0.2))
+        en = float(beat.get("end", 2.6))
+        tag = _esc_drawtext(str(beat.get("topTag") or "").upper())
+        line = _esc_drawtext(str(beat.get("line") or ""))
+        if not line:
+            continue
+        # Smooth alpha fade-in (0.25s) & fade-out (0.25s)
+        alpha = (
+            f"if(lt(t,{st:.2f}),0,"
+            f"if(lt(t,{st + 0.25:.2f}),(t-{st:.2f})/0.25,"
+            f"if(lt(t,{en - 0.25:.2f}),1,"
+            f"if(lt(t,{en:.2f}),({en:.2f}-t)/0.25,0))))"
         )
-        norm_paths.append(np)
+        if tag:
+            vf_parts.append(
+                f"drawtext=text='{tag}'{font_opt}:fontsize=26:fontcolor=0xE9D5FF:"
+                f"alpha='{alpha}':x=(w-text_w)/2:y=1515:shadowcolor=black@0.65:shadowx=0:shadowy=2"
+            )
+        # Wrap long lines cleanly into max 2 lines (~26 chars per line)
+        words = line.split()
+        lines_out = []
+        cur = ""
+        for w in words:
+            if len(cur) + len(w) + 1 <= 26:
+                cur = f"{cur} {w}".strip()
+            else:
+                if cur:
+                    lines_out.append(cur)
+                cur = w
+        if cur:
+            lines_out.append(cur)
+        lines_out = lines_out[:2]
 
-    concat_list = os.path.join(tmpdir, "concat.txt")
-    with open(concat_list, "w", encoding="utf-8") as f:
-        for np in norm_paths:
-            f.write(f"file '{np}'\n")
+        base_y = 1565 if len(lines_out) == 1 else 1555
+        for li, ltxt in enumerate(lines_out):
+            vf_parts.append(
+                f"drawtext=text='{ltxt}'{font_opt}:fontsize=52:fontcolor=white:"
+                f"alpha='{alpha}':x=(w-text_w)/2:y={base_y + li * 66}:"
+                f"shadowcolor=black@0.75:shadowx=0:shadowy=4"
+            )
 
-    stitched_silent = os.path.join(tmpdir, "stitched_silent.mp4")
+    vf_parts.append("format=yuv420p")
+    vf_str = ",".join(vf_parts)
+
     subprocess.run(
-        ["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", concat_list, "-c", "copy", stitched_silent],
+        [
+            "ffmpeg", "-y",
+            "-i", raw_mp4,
+            "-i", bgm_wav,
+            "-vf", vf_str,
+            "-filter_complex", "[1:a]lowpass=f=7500,loudnorm=I=-15:TP=-1.5:LRA=11[bgm]",
+            "-map", "0:v:0",
+            "-map", "[bgm]",
+            "-c:v", "libx264", "-preset", "medium", "-crf", "17",
+            "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
+            "-shortest",
+            "-movflags", "+faststart",
+            out_mp4,
+        ],
         check=True,
         capture_output=True,
     )
-
-    if vo_path and os.path.exists(vo_path):
-        # Delay voiceover 0.35s so the opening frame breathes naturally, pad silence to match full video length
-        subprocess.run(
-            [
-                "ffmpeg", "-y",
-                "-i", stitched_silent,
-                "-i", vo_path,
-                "-filter_complex", "[1:a]adelay=350|350,loudnorm=I=-16:TP=-1.5:LRA=11,apad[aud]",
-                "-map", "0:v:0",
-                "-map", "[aud]",
-                "-c:v", "copy",
-                "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
-                "-shortest",
-                "-movflags", "+faststart",
-                out_mp4,
-            ],
-            check=True,
-            capture_output=True,
-        )
-    else:
-        subprocess.run(
-            [
-                "ffmpeg", "-y",
-                "-i", stitched_silent,
-                "-f", "lavfi", "-i", "anullsrc=channel_layout=stereo:sample_rate=48000",
-                "-c:v", "copy", "-c:a", "aac", "-b:a", "128k",
-                "-shortest", "-movflags", "+faststart",
-                out_mp4,
-            ],
-            check=True,
-            capture_output=True,
-        )
 
 
 def main():
@@ -221,16 +303,9 @@ def main():
 
     try:
         fmt = (inf.get("format") or "feed").lower()
-        reel_style = (inf.get("reelStyle") or "luxury-cinematic").lower()
-        video_engine = (inf.get("videoEngine") or "kling-2.6-pro").lower()
         use_home = bool(inf.get("useHomeLocation", False))
         shots = inf.get("shotPrompts") or [inf.get("scenePrompt") or ep.get("title", "Luxury lifestyle portrait")]
-        if fmt == "carousel":
-            shots = shots[:5]
-        elif fmt == "reel" and reel_style != "talking-ugc":
-            shots = shots[:2]  # 2-Clip Daily Activity Mini-Vlog!
-        else:
-            shots = shots[:1]
+        shots = shots[:5] if fmt == "carousel" else shots[:1]
 
         cc = bk.get("consistentCharacter") or {}
         chars = cc.get("characters") or []
@@ -260,13 +335,13 @@ def main():
         ]
 
         aspect = "9:16" if fmt in ("story", "reel") else "4:5"
-        print(f"[Influencer+QC] format={fmt} engine={video_engine} aspect={aspect} shots={len(shots)} refs={len(ref_images)} home={use_home}")
+        print(f"[Influencer+QC] format={fmt} aspect={aspect} shots={len(shots)} refs={len(ref_images)} home={use_home}")
 
         image_urls = []
         qc_shots = []
         total_retries = 0
         total_qc_idr = 0
-        initial_claude_idr = int((ep_json.get("costBreakdown") or {}).get("claudeIdr") or 220)
+        initial_claude_idr = int((ep_json.get("costBreakdown") or {}).get("claudeIdr") or 240)
 
         for idx, shot_scene in enumerate(shots, start=1):
             fix_note = ""
@@ -278,9 +353,9 @@ def main():
             for attempt in range(MAX_QC_RETRIES + 1):
                 full_prompt = (
                     f"STRICT CHARACTER CONSISTENCY FROM REFERENCE PORTRAIT & MASTER BOARD "
-                    f"(KEEP SIGNATURE LEFT-SIDE BIRTHMARK, JAWLINE GAP, HETEROCHROMIA EYES, LAVENDER WAVY HAIR & FACE 100% IDENTICAL AND PROUDLY VISIBLE):\n{char_dna}\n\n"
+                    f"(KEEP SIGNATURE LEFT-SIDE BIRTHMARK STRICTLY ON HER LEFT CHEEK/EYE ONLY — NEVER ON HER RIGHT CHEEK, JAWLINE GAP, HETEROCHROMIA EYES, LAVENDER WAVY HAIR & FACE 100% IDENTICAL):\n{char_dna}\n\n"
                     + (f"STRICT HOME ENVIRONMENT CONSISTENCY FROM ROOM REFERENCE BOARD:\n{loc_dna}\n\n" if loc_dna else "")
-                    + f"REAL-WORLD SUPERMODEL EDITORIAL PHOTOGRAPHY (WINNIE HARLOW INSTAGRAM BENCHMARK — AUTHENTIC LIVED-IN LUXURY, REAL CAMERA FLASH/SUNLIGHT, SUBTLE 35MM FILM GRAIN, REAL SKIN TEXTURE & PORES, ZERO STERILE AI STOCK LOOK):\n{shot_scene}\n\n"
+                    + f"0.1% ULTRA-LUXURY SUPERMODEL EDITORIAL PHOTOGRAPHY (WINNIE HARLOW INSTAGRAM BENCHMARK — ENVIOUS BEYOND-AVERAGE WEALTH & COUTURE AESTHETIC, REAL CAMERA FLASH/GOLDEN SUNLIGHT, SUBTLE 35MM FILM GRAIN, REAL SKIN PORES):\n{shot_scene}\n\n"
                     + (f"CRITICAL QC CORRECTION FROM PREVIOUS ATTEMPT: {fix_note}\n\n" if fix_note else "")
                     + (f"STRICTLY AVOID / NEGATIVE PROMPT: {neg_prompt}" if neg_prompt else "")
                 )
@@ -394,119 +469,78 @@ def main():
         final_dur_sec = None
 
         if fmt == "reel" and image_urls:
-            clip_motions = inf.get("clipMotions") or []
-            vo_script = (inf.get("voiceoverScript") or "").strip()
-
-            if video_engine == "kling-2.6-pro" and reel_style != "talking-ugc":
-                # === KLING 2.6 PRO 2-CLIP MINI-VLOG (2 x 5s = 10s REAL HUMAN DAILY ACTIVITY) + JAKARTA VOICEOVER ===
-                with tempfile.TemporaryDirectory() as tmpdir:
-                    local_clips = []
-                    for cidx, img_u in enumerate(image_urls):
-                        c_motion = (
-                            clip_motions[cidx]
-                            if cidx < len(clip_motions) and clip_motions[cidx]
-                            else "Natural candid handheld luxury lifestyle movement, graceful human walking or casual daily activity, subtle hair movement, genuine relaxed expression, cinematic 35mm film lighting, zero lip-sync talking."
-                        )
-                        print(f"[Kling 2.6 Pro] Generating Clip {cidx + 1}/{len(image_urls)} (5s silent physical realism)...")
-                        kres = fal_queue_run(
-                            "fal-ai/kling-video/v2.6/pro/image-to-video",
-                            {
-                                "prompt": c_motion,
-                                "image_url": img_u,
-                                "duration": "5",
-                                "aspect_ratio": "9:16",
-                                "generate_audio": False,
-                                "negative_prompt": "blur, distort, robotic motion, stiff mannequin, morphing face, extra fingers, lip-sync talking",
-                            },
-                            fal_key,
-                            max_wait_sec=420,
-                        )
-                        fal_clip = (kres.get("video") or {}).get("url") or kres.get("video_url")
-                        if not fal_clip:
-                            raise RuntimeError(f"Kling 2.6 Pro clip {cidx + 1} returned no video URL: {json.dumps(kres)[:300]}")
-                        _, clip_bytes = http_req(str(fal_clip), timeout=180)
-                        cpath = os.path.join(tmpdir, f"clip_{cidx}.mp4")
-                        with open(cpath, "wb") as f:
-                            f.write(clip_bytes)
-                        local_clips.append(cpath)
-                        video_cost_idr += COST_KLING26_5S_IDR
-                        print(f"[Kling 2.6 Pro] Clip {cidx + 1} ready ({len(clip_bytes)} bytes)")
-
-                    # Generate Native South-Jakarta Female Voiceover (Gemini 3.8 Flash TTS)
-                    vo_path = os.path.join(tmpdir, "jakarta_vo.mp3")
-                    has_vo = False
-                    if vo_script:
-                        try:
-                            has_vo = generate_jakarta_voiceover(vo_script, fal_key, vo_path)
-                            if has_vo:
-                                video_cost_idr += COST_GEMINI_TTS_IDR
-                        except Exception as vo_err:
-                            print(f"[Voiceover] Warning (continuing without VO): {vo_err}")
-
-                    out_mp4 = os.path.join(tmpdir, "final_minivlog.mp4")
-                    stitch_minivlog_ffmpeg(local_clips, vo_path if has_vo else "", out_mp4)
-                    with open(out_mp4, "rb") as f:
-                        final_vid_bytes = f.read()
-                    vid_path = f"influencer/{client_slug}/{ep['episode_id']}/minivlog-kling-{int(time.time())}.mp4"
-                    video_url = supabase_upload(sb_url, sb_key, vid_path, final_vid_bytes, "video/mp4")
-                    final_dur_sec = 5 * len(local_clips)
-                    print(f"[Kling 2.6 Pro] Uploaded {final_dur_sec}s Mini-Vlog MP4: {video_url}")
-            else:
-                # === VEO 3.1 LITE (8s) FALLBACK OR TALKING UGC ===
-                motion_prompt = (
-                    inf.get("videoMotionPrompt")
-                    or "Candid 35mm luxury fashion film with authentic A-list supermodel editorial energy, graceful natural movement, subtle warm smile, ambient atmosphere sound only, no speech."
+            # === GOOGLE VEO 3.1 LITE (8s, Rp6,480) + HOLLYWOOD EDITORIAL TEXT + LUXURY LOUNGE MUSIC ===
+            motion_prompt = (
+                "Hollywood 35mm luxury lifestyle editorial cinema shot in smooth slow motion. "
+                "Camera glides gracefully revealing her effortless movement and extravagant ultra-luxury surroundings — "
+                "soft breeze moving her long lavender wavy hair, poised confident posture, subtle genuine smile, golden filmic light flares. "
+                "CRITICAL: Preserve her exact facial features and birthmark strictly on her LEFT cheek only — never mirror or shift it to her right cheek. "
+                "Silent film motion only, zero talking, zero speech."
+            )
+            print("[Veo 3.1 Lite + Hollywood] Animating 8s Luxury Reel...")
+            try:
+                vres = fal_queue_run(
+                    "fal-ai/veo3.1/lite/image-to-video",
+                    {
+                        "prompt": motion_prompt,
+                        "image_url": image_urls[0],
+                        "aspect_ratio": "9:16",
+                        "duration": "8s",
+                        "resolution": "720p",
+                        "generate_audio": False,
+                    },
+                    fal_key,
+                    max_wait_sec=360,
                 )
-                print(f"[Veo 3.1 Lite] Animating 8s Reel...")
-                try:
+            except Exception as veo_err:
+                if "content_policy_violation" in str(veo_err) or "422" in str(veo_err):
                     vres = fal_queue_run(
                         "fal-ai/veo3.1/lite/image-to-video",
                         {
-                            "prompt": motion_prompt,
+                            "prompt": "Gentle slow-motion luxury editorial film, smooth camera glide, soft natural light, breeze moving hair, keep exact face unchanged, no speech.",
                             "image_url": image_urls[0],
                             "aspect_ratio": "9:16",
                             "duration": "8s",
                             "resolution": "720p",
-                            "generate_audio": True,
+                            "generate_audio": False,
                         },
                         fal_key,
                         max_wait_sec=360,
                     )
-                except Exception as veo_err:
-                    if "content_policy_violation" in str(veo_err) or "422" in str(veo_err):
-                        vres = fal_queue_run(
-                            "fal-ai/veo3.1/lite/image-to-video",
-                            {
-                                "prompt": "Gentle slow-motion cinematic portrait, smooth camera glide, soft natural light, calm breeze moving hair slightly, subtle warm smile, peaceful ambient sound.",
-                                "image_url": image_urls[0],
-                                "aspect_ratio": "9:16",
-                                "duration": "8s",
-                                "resolution": "720p",
-                                "generate_audio": True,
-                            },
-                            fal_key,
-                            max_wait_sec=360,
-                        )
-                    else:
-                        raise
-                fal_vid = (vres.get("video") or {}).get("url") or vres.get("video_url")
-                if not fal_vid:
-                    raise RuntimeError(f"Veo 3.1 Lite returned no video URL: {json.dumps(vres)[:300]}")
-                _, vid_bytes = http_req(fal_vid, timeout=180)
-                vid_path = f"influencer/{client_slug}/{ep['episode_id']}/reel-8s-{int(time.time())}.mp4"
-                video_url = supabase_upload(sb_url, sb_key, vid_path, vid_bytes, "video/mp4")
-                video_cost_idr = COST_VEO31_LITE_8S_IDR
-                final_dur_sec = 8
+                else:
+                    raise
+
+            fal_vid = (vres.get("video") or {}).get("url") or vres.get("video_url")
+            if not fal_vid:
+                raise RuntimeError(f"Veo 3.1 Lite returned no video URL: {json.dumps(vres)[:300]}")
+
+            with tempfile.TemporaryDirectory() as tmpdir:
+                raw_mp4 = os.path.join(tmpdir, "raw_veo.mp4")
+                final_mp4 = os.path.join(tmpdir, "hollywood_reel.mp4")
+                _, raw_bytes = http_req(str(fal_vid), timeout=180)
+                with open(raw_mp4, "wb") as f:
+                    f.write(raw_bytes)
+
+                on_screen = inf.get("onScreenTexts") or [
+                    {"start": 0.2, "end": 2.6, "topTag": "POV • 0.1% LIFE", "line": ep.get("hook_text") or ep.get("title") or "Soft life, different altitude."},
+                    {"start": 2.7, "end": 5.5, "topTag": "LILAC NOIR", "line": "Hidup yang dulu cuma ada di vision board."},
+                    {"start": 5.6, "end": 7.9, "topTag": "@UNBOXINGHARIAN", "line": "Save buat manifestasi tahun ini."},
+                ]
+                print("[Hollywood Finish] Applying cinema color grade, animated Vogue text beats & luxury lounge music...")
+                hollywood_finish_reel(raw_mp4, on_screen, final_mp4)
+                with open(final_mp4, "rb") as f:
+                    fin_bytes = f.read()
+
+            vid_path = f"influencer/{client_slug}/{ep['episode_id']}/hollywood-veo-8s-{int(time.time())}.mp4"
+            video_url = supabase_upload(sb_url, sb_key, vid_path, fin_bytes, "video/mp4")
+            video_cost_idr = COST_VEO31_LITE_8S_IDR
+            final_dur_sec = 8
+            print(f"[Hollywood Finish] Uploaded 8s Luxury Reel MP4: {video_url}")
 
         total_cost_idr = pre_video_total + video_cost_idr
         parts = list(pre_parts)
         if video_cost_idr > 0:
-            vid_lbl = (
-                f"Kling 2.6 Pro ({len(image_urls)}×5s) + VO"
-                if video_engine == "kling-2.6-pro" and reel_style != "talking-ugc"
-                else "Veo 8s"
-            )
-            parts.append(f"{vid_lbl} Rp{video_cost_idr:,}")
+            parts.append(f"Veo 8s + Hollywood Edit Rp{video_cost_idr:,}")
 
         ep_json["costBreakdown"] = {
             "claudeIdr": initial_claude_idr,

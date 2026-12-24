@@ -11,42 +11,82 @@ const LIFESTYLE_WINDOWS: Array<{
 }> = [
   {
     slot: 0, // ~08:00 WIB
-    label: "Morning Smart Home & White Bedroom",
+    label: "Penthouse Smart-Home Morning",
     themes: [
-      { theme: "Morning wake-up & skincare routine in her white smart-home bedroom with warm morning sunlight", useHome: true },
-      { theme: "Morning iced matcha & checking her sleek smart-home wall panel in white luxury living room", useHome: true },
+      {
+        theme:
+          "Waking up inside her architectural white smart-home penthouse bedroom with warm golden morning light, ivory silk set, iced matcha & smart curtains opening automatically",
+        useHome: true,
+      },
+      {
+        theme:
+          "Getting ready at her travertine marble vanity & backlit glass designer handbag walk-in closet in her white smart-home penthouse",
+        useHome: true,
+      },
     ],
   },
   {
     slot: 1, // ~11:30 WIB
-    label: "Sports & Active Luxury (Padel / Gym / Hyrox)",
+    label: "Private Padel Club & Elite Hyrox",
     themes: [
-      { theme: "Chic athletic padel tennis session at an upscale sunlit Jakarta padel club wearing luxury white tennis set", useHome: false },
-      { theme: "Hyrox & luxury private gym training session with sleek smartwatch & minimalist activewear", useHome: false },
+      {
+        theme:
+          "Ultra-exclusive sunlit glass padel club session wearing designer white tennis couture, diamond studs & luxury sports tote — enviable old-money athletic aura",
+        useHome: false,
+      },
+      {
+        theme:
+          "Private penthouse gym & Hyrox elite training session with latest titanium smartwatch and minimalist designer activewear",
+        useHome: false,
+      },
     ],
   },
   {
     slot: 2, // ~14:30 WIB
-    label: "Newest Gadget Unboxing & First-Class Travel",
+    label: "Private Jet Tarmac & Unreleased Flagship Tech",
     themes: [
-      { theme: "Unboxing the latest flagship smartphone & luxury tech gadget at her travertine smart-home vanity desk", useHome: true },
-      { theme: "First-class international flight cabin suite with champagne, designer carry-on & latest noise-canceling headphones", useHome: false },
+      {
+        theme:
+          "Boarding a private jet (Bombardier Global 7500 airstairs) on a sunlit tarmac with a luxury structured leather travel bag and first-class international departure energy",
+        useHome: false,
+      },
+      {
+        theme:
+          "First-in-Indonesia unboxing of an unreleased flagship titanium smartphone & luxury tech gadget at her white smart-home travertine desk",
+        useHome: true,
+      },
     ],
   },
   {
     slot: 3, // ~18:00 WIB
-    label: "Sunset Yacht & High-End Cafe",
+    label: "60m Superyacht Sunset & Couture Cafe",
     themes: [
-      { theme: "Golden hour sunset aboard a private luxury yacht wearing effortless resort chic dress & sunglasses", useHome: false },
-      { theme: "Afternoon coffee & patisserie at an ultra-high-end European-style luxury cafe with designer handbag", useHome: false },
+      {
+        theme:
+          "Golden hour sunset aboard a 60-meter private superyacht off turquoise cliffs wearing flowing resort silk couture & diamond jewelry — billionaire-muse soft life",
+        useHome: false,
+      },
+      {
+        theme:
+          "Private terrace afternoon espresso & patisserie at an ultra-exclusive Parisian/Milanese luxury hotel cafe with rare designer mini bag",
+        useHome: false,
+      },
     ],
   },
   {
     slot: 4, // ~20:30 WIB
-    label: "Fashion Catwalk, Gala & Fine Dining",
+    label: "Paris Front Row Gala & Michelin Skyline Dinner",
     themes: [
-      { theme: "Arriving at a black-tie luxury fashion gala / front-row runway catwalk wearing couture evening gown", useHome: false },
-      { theme: "Candlelit fine-dining Michelin-style high-end restaurant dinner & night wind-down in white smart bedroom", useHome: false },
+      {
+        theme:
+          "Paparazzi 35mm Contax T2 flash arrival stepping out of a black Maybach SUV to a Paris/Milan Fashion Week front-row gala in sculpted haute couture gown",
+        useHome: false,
+      },
+      {
+        theme:
+          "Candlelit Michelin 3-star skyline rooftop fine dining & VIP black-tie afterparty with candid supermodel laugh and diamond high jewelry",
+        useHome: false,
+      },
     ],
   },
 ];
@@ -65,10 +105,10 @@ function dailyHash(seedStr: string): number {
  * Runs ONLY for workspaces with:
  *   - automation_status === 'active' (Auto ON!)
  *   - contentPackage.preset === 'influencer-daily'
- * Automatically produces & publishes:
- *   - Random 1–3 Main Posts/day (mix of Feed, Carousel, Reels)
+ * Cadence:
+ *   - Random 1–3 Main Posts/day (Feed & Carousel photos)
  *   - Random 3–5 IG Stories/day
- * Spread organically across the 5 daily lifestyle windows!
+ *   - STRICTLY MAX 1 Video Reel PER WEEK (Hollywood Veo 3.1 Lite • Text + Luxury Music) for testing!
  */
 export async function GET(req: Request) {
   const cronSecret = process.env.CRON_SECRET;
@@ -90,8 +130,8 @@ export async function GET(req: Request) {
     "0"
   )}-${String(nowWib.getUTCDate()).padStart(2, "0")}`;
   const wibHour = nowWib.getUTCHours();
+  const sevenDaysAgoIso = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
-  // Map current WIB hour to window slot 0..4
   const slotIdx =
     wibHour < 10 ? 0 : wibHour < 13 ? 1 : wibHour < 16 ? 2 : wibHour < 19 ? 3 : 4;
   const windowCfg = LIFESTYLE_WINDOWS[slotIdx];
@@ -103,7 +143,7 @@ export async function GET(req: Request) {
     const status = c.automation_status || (c.auto_publish ? "active" : "sample");
     const pkg = normalizeContentPackage(c.brand_kit?.contentPackage);
     if (status !== "active" || pkg.preset !== "influencer-daily") {
-      continue; // Only active AI Influencer Daily workspaces
+      continue;
     }
 
     const seed = dailyHash(`${c.id}-${wibDateKey}`);
@@ -113,17 +153,17 @@ export async function GET(req: Request) {
     const maxStories = pkg.dailyStoriesMax ?? 5;
 
     const targetPostsToday = minPosts + (seed % Math.max(1, maxPosts - minPosts + 1)); // 1..3
-    const targetStoriesToday = minStories + ((seed >> 3) % Math.max(1, maxStories - minStories + 1)); // 3..5
+    const targetStoriesToday =
+      minStories + ((seed >> 3) % Math.max(1, maxStories - minStories + 1)); // 3..5
 
-    // Pick which of the 5 slots fire a Story / Main Post today
     const storySlots = [0, 1, 2, 3, 4].slice(0, targetStoriesToday);
-    const postSlotPool = [0, 2, 4, 1, 3]; // Morning, Afternoon, Evening first
+    const postSlotPool = [0, 2, 4, 1, 3];
     const postSlots = postSlotPool.slice(0, targetPostsToday);
 
     const chosenThemeObj = windowCfg.themes[(seed + slotIdx) % windowCfg.themes.length];
     const fired: string[] = [];
 
-    // 1. Fire IG Story if this window is in today's 3-5 Story slots
+    // 1. Fire IG Story (3–5/day)
     if (storySlots.includes(slotIdx)) {
       const res = await fetch(`${appUrl}/api/influencer/generate`, {
         method: "POST",
@@ -139,16 +179,32 @@ export async function GET(req: Request) {
       fired.push(res.ok ? "story_dispatched" : `story_err_${res.status}`);
     }
 
-    // 2. Fire Main Post (rotating Feed / Carousel / Reel) if this window is in today's 1-3 Main Post slots
+    // 2. Fire Main Post (1–3/day: Feed & Carousel, PLUS max 1 Hollywood Veo Reel per week!)
     if (postSlots.includes(slotIdx)) {
-      const formatCycle: Array<"feed" | "carousel" | "reel"> = ["feed", "carousel", "reel"];
-      const chosenFormat = formatCycle[(seed + slotIdx) % formatCycle.length];
+      let chosenFormat: "feed" | "carousel" | "reel" =
+        (seed + slotIdx) % 2 === 0 ? "feed" : "carousel";
+
+      // Check weekly Reel quota (strictly 1 Reel / 7 days, triggered on prime evening slot 3 or 4)
+      if (slotIdx >= 3) {
+        const { count: recentReels } = await sb
+          .from("reels_queue")
+          .select("id", { count: "exact", head: true })
+          .eq("client_id", c.id)
+          .ilike("pillar", "%REEL%")
+          .gte("created_at", sevenDaysAgoIso);
+        if ((recentReels ?? 0) === 0) {
+          chosenFormat = "reel";
+        }
+      }
+
       const res = await fetch(`${appUrl}/api/influencer/generate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           clientId: c.id,
           format: chosenFormat,
+          reelStyle: "hollywood-editorial",
+          videoEngine: "veo31-lite",
           theme: chosenThemeObj.theme,
           useHomeLocation: chosenThemeObj.useHome,
           slideCount: chosenFormat === "carousel" ? 4 : 1,
@@ -162,7 +218,7 @@ export async function GET(req: Request) {
       client: c.client_slug,
       wibDate: wibDateKey,
       window: windowCfg.label,
-      todayQuota: { mainPosts: targetPostsToday, stories: targetStoriesToday },
+      todayQuota: { mainPosts: targetPostsToday, stories: targetStoriesToday, reelsPerWeekMax: 1 },
       fired,
     });
   }

@@ -10,8 +10,7 @@ interface InfluencerPlanOutput {
   caption: string;
   useHomeLocation: boolean;
   shotPrompts: string[];
-  clipMotions?: string[];
-  voiceoverScript?: string;
+  onScreenTexts?: Array<{ start: number; end: number; topTag?: string; line: string }>;
   videoMotionPrompt?: string;
 }
 
@@ -31,8 +30,8 @@ export async function POST(req: Request) {
     const {
       clientId,
       format = "feed",
-      reelStyle = "luxury-cinematic",
-      videoEngine = "kling-2.6-pro",
+      reelStyle = "hollywood-editorial",
+      videoEngine = "veo31-lite",
       theme,
       customIdea,
       useHomeLocation,
@@ -41,8 +40,8 @@ export async function POST(req: Request) {
     } = body as {
       clientId?: string;
       format?: "story" | "feed" | "carousel" | "reel";
-      reelStyle?: "luxury-cinematic" | "talking-ugc";
-      videoEngine?: "kling-2.6-pro" | "veo31-lite";
+      reelStyle?: "hollywood-editorial" | "talking-ugc";
+      videoEngine?: "veo31-lite" | "kling-2.6-pro";
       theme?: string;
       customIdea?: string;
       useHomeLocation?: boolean;
@@ -78,69 +77,62 @@ export async function POST(req: Request) {
     const chosenFormat: "story" | "feed" | "carousel" | "reel" =
       format === "story" || format === "carousel" || format === "reel" ? format : "feed";
     const totalShots =
-      chosenFormat === "carousel"
-        ? Math.max(3, Math.min(5, Number(slideCount) || 4))
-        : chosenFormat === "reel" && reelStyle !== "talking-ugc"
-        ? 2 // 2-Clip Mini-Vlog (2x5s Kling 2.6 Pro = 10s real daily activity vlog!)
-        : 1;
+      chosenFormat === "carousel" ? Math.max(3, Math.min(5, Number(slideCount) || 4)) : 1;
 
     const chosenTheme =
-      (theme || "").trim() || "Luxury Daily Personal Life (Smart Home, Padel, Gala, First-Class, Tech)";
+      (theme || "").trim() ||
+      "0.1% Billionaire-Tier Luxury Lifestyle (Private Jet, 60m Superyacht, Paris Front Row, White Smart-Home Penthouse, Unreleased Tech)";
 
-    const systemPrompt = `You are the Editorial Creative Director for an iconic A-list Indonesian-Korean-Japanese supermodel & luxury beauty/tech influencer (${client.name} / ${client.handle}) modeled after the unapologetic real-life high-fashion Instagram aesthetic of Winnie Harlow (@winnieharlow).
+    const systemPrompt = `You are the Editorial Creative Director for an iconic 0.1% ultra-luxury A-list supermodel & tech/beauty tastemaker (${client.name} / ${client.handle}) inspired by Winnie Harlow (@winnieharlow) + Vogue/Dior aspirational cinema.
 Return ONLY valid JSON (never put unescaped double quotes inside JSON strings; use single quotes '...' inside text).
 
-CRITICAL VISUAL BENCHMARK (WINNIE HARLOW SUPERMODEL REAL-LIFESTYLE AESTHETIC):
-- NEVER write sterile, stiff stock-photo studio portraits. Every frame must feel like an authentic, lived-in A-list celebrity / supermodel Instagram post!
-- Use real-world editorial photography styles depending on the scene:
-  * Evening / Gala / Resto / Catwalk: Direct on-camera 35mm Contax T2 flash photography with rich dark luxury hotel/marble shadows, subtle film grain, paparazzi red-carpet energy, gleaming couture fabrics & jewelry sparkle.
-  * Daytime / Yacht / Padel / Cafe / Travel: Sun-drenched Leica Q3 / 50mm f/1.4 natural golden sunlight, candid in-motion paparazzi strut or effortless lounge pose, authentic background depth (blurred crowd, resort terrace, city skyline, aircraft cabin).
-  * Home / Vanity / Unboxing: Candid luxury iPhone Pro mirror selfie or warm architectural daylight inside her white smart-home house, natural lived-in luxury props.
-- For Carousels (3-5 shots), choreograph a REAL CELEBRITY PHOTO DUMP with varied framing (NEVER repeat the same angle!):
-  * Shot 1: Iconic power hero shot (confident supermodel stance or dynamic stride, dramatic luxury setting).
-  * Shot 2: Intimate candid close-up or glam detail (showing heterochromia eyes, signature birthmark with unapologetic pride, jewelry/makeup/gadget).
-  * Shot 3: Candid in-motion / behind-the-scenes lifestyle action (stepping out of luxury car, backstage glam chair, yacht rail, courtside, or table toast).
-  * Shot 4+: Atmospheric candid laugh, over-the-shoulder glance, or mirror moment.
-- Write the Instagram caption and any voiceover in soulful, effortless, authentic South-Jakarta luxury girl Bahasa Indonesia naturally mixed with light English (conversational, warm, understated confidence — NEVER cheesy AI clichés like "luxury vibes", "obsessed", "stunning", or stiff robotic translations).`;
+ASPIRATION & ENVY RULE ("WOW, I WANT TO BE HER"):
+- Her lifestyle MUST feel unmistakably BEYOND average people — top 0.1% old-money / billionaire-muse tier:
+  * Private jet tarmac (Bombardier Global 7500 airstairs) & international First-Class Suites
+  * 60-meter superyacht anchored off turquoise cliffs / Monaco / Bali sunset
+  * Paris / Milan Fashion Week front-row runway, black-tie museum galas, Maybach paparazzi night arrivals
+  * Private luxury glass padel club / elite Hyrox & private trainer / penthouse infinity pool
+  * Architectural pure-white smart-home penthouse & unboxing unreleased flagship titanium/luxury gadgets before the public
+  * Michelin 3-star skyline rooftop candlelit dining & private couture salon fittings
+- NEVER write ordinary average-person scenes or sterile AI stock studio poses!
+- Use authentic real-world luxury camera styles: Contax T2 35mm direct flash for nights/galas/SUV arrivals, Leica Q3 golden hour for yachts/jets/padel, candid architectural daylight for her white smart-home penthouse.
+- HIGH-ENGAGEMENT DOPAMINE RULES for Reels & Captions:
+  * Hook (0-2.5s): Instant status envy / curiosity gap ("POV: jam 07:00 masih di Jakarta, jam 14:00 udah mendarat...").
+  * Payoff (2.5-5.5s): Effortless ultra-luxury reveal — never brag loudly, make extraordinary wealth look casual & magnetic.
+  * Engagement Trigger (5.5-8s): High-save / high-comment soft-life prompt or relatable envy question that makes women Save, Share to bestie, or Comment.
+- Write all Indonesian text/captions in effortless, magnetic South-Jakarta A-list Bahasa Indonesia mixed lightly with chic English (short, poised, zero AI clichés like 'obsessed' or 'luxury vibes').`;
 
     const userPrompt = `Create 1 ${chosenFormat.toUpperCase()} concept for ${client.name} (${client.handle}).
 Lifestyle Theme: ${chosenTheme}
-Extra Direction: ${customIdea?.trim() || "Show authentic high-end daily personal life — glamorous yet grounded, like a real A-list fashion & lifestyle creator sharing her day."}
-Force Home Location (White Smart-Home Bedroom / Vanity / Living Room): ${useHomeLocation ? "YES (must take place inside her white luxury smart-home house/bedroom/vanity)" : "Only if the theme naturally takes place at home"}
+Extra Direction: ${customIdea?.trim() || "Make her life look effortlessly beyond average — iconic, enviable, cinematic 0.1% luxury."}
+Force Home Location (White Smart-Home Penthouse Bedroom / Vanity / Living Room): ${useHomeLocation ? "YES (must take place inside her architectural white smart-home penthouse)" : "Only if the theme naturally takes place at home"}
 Number of visual shots required: ${totalShots}
 ${
-  chosenFormat === "reel" && reelStyle !== "talking-ugc"
-    ? `REEL STRUCTURE: 10-second 2-Clip Daily Activity Mini-Vlog (Clip 1 = 5s wide/medium dynamic real-life activity, NOT a static close-up; Clip 2 = 5s different candid lifestyle angle/action) paired with a natural casual Jakarta Indonesian voiceover narrating her daily activity!`
+  chosenFormat === "reel"
+    ? `REEL FORMAT: 8-second Hollywood-quality silent luxury cinema film (NO voiceover, NO talking!) with 3 razor-sharp Vogue-style on-screen text beats (Hook -> Ultra-Luxury Payoff -> Save/Comment Trigger) over a luxury music bed!`
     : ""
 }
 
 Return EXACT JSON:
 {
-  "title": "Short chic post title (max 55 chars)",
-  "hookText": "Short 1-line hook or vibe summary",
-  "caption": "${chosenFormat === "story" ? "Short chic 1-line IG Story caption" : "Understated chic Indonesian luxury influencer IG caption + 5-7 relevant hashtags"}",
-  "useHomeLocation": ${useHomeLocation ? "true" : "false (true ONLY if scene is inside her white smart-home bedroom/vanity/living room)"},
+  "title": "Short iconic title (max 55 chars)",
+  "hookText": "Short 1-line envy/curiosity hook",
+  "caption": "${chosenFormat === "story" ? "Short chic 1-line IG Story caption" : "Effortless A-list Indonesian IG caption with subtle engagement question + 5-7 hashtags"}",
+  "useHomeLocation": ${useHomeLocation ? "true" : "false (true ONLY if scene is inside her white smart-home penthouse)"},
   "shotPrompts": [
     ${Array.from({ length: totalShots })
       .map(
         (_, i) =>
-          `"Shot ${i + 1}: ${
-            chosenFormat === "reel" && totalShots === 2
-              ? i === 0
-                ? "WIDE or MEDIUM-WIDE dynamic daily activity starting frame (e.g. walking stride, stepping out of SUV, strolling past sunlit curtains, entering padel court — real physical motion, NOT a static face close-up), luxury outfit, real environment depth, Leica/35mm film grain"
-                : "DIFFERENT candid lifestyle angle (e.g. fixing earring in mirror, sipping iced matcha/latte at marble table, candid over-the-shoulder laugh in motion), natural lived-in luxury"
-              : "Specific candid supermodel pose, couture/luxury outfit details, real-world environment with authentic background depth, exact camera & lighting style (Contax T2 35mm direct flash / Leica Q3 golden hour / candid mirror shot), subtle film grain"
-          }, keeping her lavender wavy hair, heterochromia eyes, and signature left-side birthmark proudly and prominently visible"`
+          `"Shot ${i + 1}: Specific 0.1% ultra-luxury supermodel scene (wide/medium environmental storytelling so the extravagant setting shines, not just a plain face close-up!), haute couture or designer outfit, real camera style (Contax T2 35mm flash / Leica Q3 golden hour), subtle film grain, keeping her lavender wavy hair, heterochromia eyes, and signature LEFT-SIDE birthmark proudly visible"`
       )
       .join(",\n    ")}
   ]${
     chosenFormat === "reel"
-      ? reelStyle === "talking-ugc"
-        ? `,\n  "videoMotionPrompt": "8-second smooth handheld vlog motion + short natural Jakarta Indonesian commentary"`
-        : `,\n  "clipMotions": [
-    "Clip 1 (5s Kling 2.6 Pro physical action): Exact natural human body movement from Shot 1 — e.g. walking forward naturally, hand brushing hair back, stepping gracefully out of car or pulling sheer curtain open, natural handheld iPhone/35mm vlog camera follow, zero lip-sync talking",
-    "Clip 2 (5s Kling 2.6 Pro physical action): Exact natural human activity from Shot 2 — e.g. taking a sip of iced matcha/latte, adjusting diamond earring, glancing casually at camera with an authentic relaxed laugh, smooth handheld lifestyle camera movement, zero lip-sync talking"
-  ],\n  "voiceoverScript": "Natural 8-9 second conversational South-Jakarta Indonesian daily vlog voiceover (18-24 words max, casual first-person 'aku', warm & soulful — e.g. telling what she is up to today without sounding like an ad or robot!)"`
+      ? `,\n  "onScreenTexts": [
+    { "start": 0.2, "end": 2.6, "topTag": "POV • 0.1% LIFE", "line": "Short punchy envy/curiosity hook in Indonesian (max 7 words)" },
+    { "start": 2.7, "end": 5.5, "topTag": "THE MOMENT", "line": "Short aspirational payoff line (max 7 words)" },
+    { "start": 5.6, "end": 7.9, "topTag": "@UNBOXINGHARIAN", "line": "Short Save/Share/Comment engagement line (max 7 words)" }
+  ],\n  "videoMotionPrompt": "8-second Hollywood 35mm cinema motion: smooth sweeping camera movement showcasing BOTH her effortless graceful motion AND the extravagant ultra-luxury setting (private jet/superyacht/gala/penthouse). Keep her exact facial birthmark strictly on her LEFT cheek only — never mirror or flip. Zero talking, zero speech."`
       : ""
   }
 }`;
@@ -167,9 +159,7 @@ Return EXACT JSON:
         : chosenFormat === "carousel"
         ? `CAROUSEL (${shotPrompts.length} FOTO)`
         : chosenFormat === "reel"
-        ? videoEngine === "kling-2.6-pro"
-          ? "MINI-VLOG REEL (10S KLING)"
-          : "MINI-VLOG REEL (8S VEO)"
+        ? "HOLLYWOOD REEL (8S VEO)"
         : "IG FEED (4:5)";
 
     const { data: savedRow, error: insErr } = await sb
@@ -190,8 +180,7 @@ Return EXACT JSON:
             theme: chosenTheme,
             scenePrompt: shotPrompts[0],
             shotPrompts,
-            clipMotions: Array.isArray(plan.clipMotions) ? plan.clipMotions.slice(0, 2) : [],
-            voiceoverScript: plan.voiceoverScript || "",
+            onScreenTexts: Array.isArray(plan.onScreenTexts) ? plan.onScreenTexts.slice(0, 3) : [],
             videoMotionPrompt: plan.videoMotionPrompt || "",
             useHomeLocation: finalUseHome,
             slideCount: shotPrompts.length,
