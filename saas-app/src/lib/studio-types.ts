@@ -108,6 +108,7 @@ export type StylePresetId =
   | "sketchbook-fable"
   | "pixar-3d-story"
   | "kurzgesagt-vector"
+  | "dialog-3d"
   | "massive-ecommerce-talking"
   | "massive-ecommerce-aesthetic"
   | "massive-ecommerce-problem";
@@ -119,6 +120,7 @@ export function isRealityPreset(id?: string | null): boolean {
 export interface StylePresetMeta {
   id: StylePresetId;
   category: StyleCategory;
+  supportedModes?: StyleCategory[];
   conceptNumber: number;
   name: string;
   tag: string;
@@ -186,7 +188,8 @@ export interface UgcProjectData {
 export const STYLE_PRESETS: StylePresetMeta[] = [
   {
     id: "dark-studio",
-    category: "cartoon-conversation",
+    category: "motion-graphic",
+    supportedModes: ["motion-graphic", "cartoon-conversation"],
     conceptNumber: 1,
     name: "Komik Kantor",
     tag: "2.5D DIORAMA",
@@ -207,6 +210,7 @@ export const STYLE_PRESETS: StylePresetMeta[] = [
   {
     id: "stickman-lore",
     category: "cartoon-conversation",
+    supportedModes: ["motion-graphic", "cartoon-conversation"],
     conceptNumber: 2,
     name: "Stikman",
     tag: "ANIME LORE",
@@ -227,6 +231,7 @@ export const STYLE_PRESETS: StylePresetMeta[] = [
   {
     id: "sketchbook-fable",
     category: "motion-graphic",
+    supportedModes: ["motion-graphic", "cartoon-conversation"],
     conceptNumber: 3,
     name: "Dongeng",
     tag: "CAT AIR & TINTA",
@@ -247,6 +252,7 @@ export const STYLE_PRESETS: StylePresetMeta[] = [
   {
     id: "pixar-3d-story",
     category: "motion-graphic",
+    supportedModes: ["motion-graphic", "cartoon-conversation"],
     conceptNumber: 4,
     name: "Prof 3D",
     tag: "3D SINEMATIK",
@@ -267,6 +273,7 @@ export const STYLE_PRESETS: StylePresetMeta[] = [
   {
     id: "kurzgesagt-vector",
     category: "motion-graphic",
+    supportedModes: ["motion-graphic", "cartoon-conversation"],
     conceptNumber: 5,
     name: "Infografis",
     tag: "VEKTOR MODERN",
@@ -283,6 +290,27 @@ export const STYLE_PRESETS: StylePresetMeta[] = [
     previewEmoji: "🧑‍💼",
     sampleVideo: "/samples/concept5_vector_human.mp4",
     captionStyle: "vector-bold",
+  },
+  {
+    id: "dialog-3d",
+    category: "cartoon-conversation",
+    supportedModes: ["motion-graphic", "cartoon-conversation"],
+    conceptNumber: 6,
+    name: "Dialog 3D",
+    tag: "HUMAN + ICON",
+    markets: "🌍 Global & 🇮🇩 ID",
+    characterSpec: "1 karakter 3D low-poly hangat berkacamata ngobrol bareng 1 ikon mungil di meja malam",
+    worldSpec: "Kamar malam hangat dengan lampu bokeh & gelembung teks dialog",
+    captionSpec: "Pil dialog minimalis gelap melayang di atas karakter",
+    engineMode: "Procedural Remotion + Blender",
+    references: "@canwebuildthis",
+    bestFor: "Obrolan 2 karakter (1 manusia + 1 ikon/suara hati) yang relatable & tinggi Share",
+    previewBg: "#111622",
+    previewCard: "rgba(24,30,48,0.92)",
+    previewText: "#FFFFFF",
+    previewEmoji: "🗣️",
+    sampleVideo: "/samples/concept4_pixar_3d.mp4",
+    captionStyle: "pill-gold",
   },
   // === REALITY (MASSIVE E-COMMERCE VIDEO — 10s REAL HUMAN UGC) ===
   {
@@ -782,6 +810,7 @@ export interface BrandKitJson {
   name?: string;
   handle?: string;
   watermarkText?: string;
+  videoFormatMode?: StyleCategory;
   stylePreset?: StylePresetId;
   styleNotes?: string;
   growthGoal?: GrowthGoalConfig;

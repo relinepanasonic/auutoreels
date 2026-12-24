@@ -311,6 +311,7 @@ Return EXACT JSON with "title", "hookText", "caption", and "slides" array of EXA
       // ── BRANCH B: Automatic 9:16 Cartoon Reel (Claude + GitHub Actions Cloud Render) ──
       const epSlug = `auto-${Date.now().toString().slice(-6)}`;
       const bk = (c.brand_kit || {}) as {
+        videoFormatMode?: string;
         stylePreset?: string;
         styleNotes?: string;
         growthGoal?: Record<string, unknown>;
@@ -324,6 +325,7 @@ Return EXACT JSON with "title", "hookText", "caption", and "slides" array of EXA
         pillar,
         topic,
         episodeId: epSlug,
+        videoFormatMode: bk.videoFormatMode,
         stylePreset: bk.stylePreset,
         styleNotes: bk.styleNotes,
         growthGoal: bk.growthGoal,

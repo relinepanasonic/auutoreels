@@ -57,16 +57,27 @@ export function BrandKitTab({
   const [pillarsText, setPillarsText] = useState((client.pillars || []).join(", "));
   const initialPresetObj =
     STYLE_PRESETS.find((p) => p.id === bk.stylePreset) || STYLE_PRESETS[0];
+  const initialMode: StyleCategory =
+    bk.videoFormatMode === "motion-graphic" ||
+    bk.videoFormatMode === "cartoon-conversation" ||
+    bk.videoFormatMode === "human-ai"
+      ? bk.videoFormatMode
+      : initialPresetObj.category;
   const [stylePreset, setStylePreset] = useState<StylePresetId>(initialPresetObj.id);
-  const [styleCategory, setStyleCategory] = useState<StyleCategory>(initialPresetObj.category);
-  const filteredPresets = STYLE_PRESETS.filter((p) => p.category === styleCategory);
+  const [styleCategory, setStyleCategory] = useState<StyleCategory>(initialMode);
+  const filteredPresets = STYLE_PRESETS.filter((p) =>
+    Array.isArray(p.supportedModes)
+      ? p.supportedModes.includes(styleCategory)
+      : p.category === styleCategory
+  );
 
   function handleSelectCategory(cat: StyleCategory) {
     setStyleCategory(cat);
-    const first = STYLE_PRESETS.find((p) => p.category === cat);
-    const cur = STYLE_PRESETS.find((p) => p.id === stylePreset);
-    if (first && cur?.category !== cat) {
-      setStylePreset(first.id);
+    const allowed = STYLE_PRESETS.filter((p) =>
+      Array.isArray(p.supportedModes) ? p.supportedModes.includes(cat) : p.category === cat
+    );
+    if (!allowed.some((p) => p.id === stylePreset) && allowed[0]) {
+      setStylePreset(allowed[0].id);
     }
   }
 
@@ -197,6 +208,7 @@ export function BrandKitTab({
         name,
         handle,
         watermarkText: handle.replace(/^@/, "").toUpperCase(),
+        videoFormatMode: styleCategory,
         stylePreset,
         styleNotes: styleNotes.trim(),
         growthGoal: liveGoal,
@@ -594,7 +606,12 @@ export function BrandKitTab({
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <span className="rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 py-1 text-[11px] font-bold text-emerald-300">
-              {activePreset.previewEmoji} {activePreset.name}
+              {styleCategory === "motion-graphic"
+                ? "Motion Graphic"
+                : styleCategory === "cartoon-conversation"
+                ? "Cartoon Dialog"
+                : "Human AI"}{" "}
+              • {activePreset.previewEmoji} {activePreset.name}
             </span>
             <ChevronDown
               className={`h-5 w-5 text-slate-400 transition-transform ${
@@ -607,7 +624,7 @@ export function BrandKitTab({
         {openCards.style && (
         <div className="border-t border-slate-800 p-6">
 
-        {/* 3 Sub-Cards: 1. Motion Graphic | 2. Cartoon Conversation | 3. Human AI */}
+        {/* 3 Sub-Cards: 1. Motion Graphic (1-way) | 2. Cartoon Conversation (2-person) | 3. Human AI */}
         <div className="mb-5 grid grid-cols-1 gap-3 md:grid-cols-3">
           <button
             type="button"
@@ -624,10 +641,10 @@ export function BrandKitTab({
                 <span className="text-sm font-black text-white">1. Motion Graphic</span>
               </div>
               <span className="mt-1 inline-block rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                20% Cartoon • 80% Motion Graphic
+                1-Way Story • 20% Cartoon / 80% Motion
               </span>
               <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
-                Visual infografis, data, edukasi &amp; brand storytelling (banyak variasi konten • Render Rp0).
+                Narasi 1 arah (edukasi, cerita &amp; data seperti @GarisPustaka • Render Rp0).
               </p>
             </div>
             {styleCategory === "motion-graphic" && (
@@ -650,10 +667,10 @@ export function BrandKitTab({
                 <span className="text-sm font-black text-white">2. Cartoon Conversation</span>
               </div>
               <span className="mt-1 inline-block rounded-md bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-300">
-                80% Cartoon Dialog • 20% Motion
+                2-Person Dialog • 1 Human + 1 Icon
               </span>
               <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
-                Karakter kartun ngobrol &amp; berinteraksi dengan sedikit motion graphic (komik, drama, sketsa).
+                Percakapan 2 karakter (1 manusia + 1 ikon, 2 suara berbeda seperti @canwebuildthis • Render Rp0).
               </p>
             </div>
             {styleCategory === "cartoon-conversation" && (
@@ -679,7 +696,7 @@ export function BrandKitTab({
                 Full Human AI • Influencer &amp; UGC
               </span>
               <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
-                Alur 4 Tahap: <strong className="text-slate-200">Script → Storyboard → Text-to-Image → Image-to-Video 8s</strong> (Max 1× Regen).
+                AI Influencer &amp; Video Produk Real 8s (Character Board Konsisten aktif di sini).
               </p>
             </div>
             {styleCategory === "human-ai" && (
@@ -688,84 +705,109 @@ export function BrandKitTab({
           </button>
         </div>
 
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_300px]">
-          {/* Left: Clean Simplified Concept Buttons for selected Sub-Card */}
-          <div className="space-y-2.5">
-            {filteredPresets.map((preset) => {
-              const selected = stylePreset === preset.id;
-              return (
-                <button
-                  key={preset.id}
-                  type="button"
-                  onClick={() => setStylePreset(preset.id)}
-                  className={`flex w-full items-center justify-between gap-4 rounded-xl border px-4 py-3.5 text-left transition ${
-                    selected
-                      ? styleCategory === "human-ai"
-                        ? "border-amber-400 bg-amber-500/12 ring-1 ring-amber-400/50"
-                        : styleCategory === "cartoon-conversation"
-                        ? "border-sky-400 bg-sky-500/12 ring-1 ring-sky-400/50"
-                        : "border-emerald-400 bg-emerald-500/12 ring-1 ring-emerald-400/50"
-                      : "border-slate-800 bg-slate-900/60 hover:border-slate-700 hover:bg-slate-900"
-                  }`}
-                >
-                  <div className="flex items-center gap-3.5">
-                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-800/90 text-2xl">
-                      {preset.previewEmoji}
-                    </span>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-sm font-extrabold text-white">{preset.name}</span>
-                        <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-amber-300">
-                          {preset.tag}
-                        </span>
-                      </div>
-                      <p className="mt-0.5 text-xs text-slate-400">{preset.bestFor}</p>
-                    </div>
-                  </div>
-                  {selected && (
-                    <CheckCircle2
-                      className={`h-5 w-5 shrink-0 ${
-                        styleCategory === "human-ai"
-                          ? "text-amber-400"
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_290px]">
+          {/* Left: Compact Scalable Tile Grid (Ready for many viral concepts!) */}
+          <div className="space-y-3">
+            <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <span>
+                Pilih Gaya Visual ({filteredPresets.length} Konsep)
+              </span>
+              <span className="normal-case font-semibold text-slate-500">
+                {styleCategory === "motion-graphic"
+                  ? "Format: 1 Narator (Edukasi / Cerita)"
+                  : styleCategory === "cartoon-conversation"
+                  ? "Format: Dialog 2 Suara (1 Human + 1 Icon)"
+                  : "Format: Full Human AI"}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {filteredPresets.map((preset) => {
+                const selected = stylePreset === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => setStylePreset(preset.id)}
+                    className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition ${
+                      selected
+                        ? styleCategory === "human-ai"
+                          ? "border-amber-400 bg-amber-500/15 ring-1 ring-amber-400/50"
                           : styleCategory === "cartoon-conversation"
-                          ? "text-sky-400"
-                          : "text-emerald-400"
-                      }`}
-                    />
-                  )}
-                </button>
-              );
-            })}
+                          ? "border-sky-400 bg-sky-500/15 ring-1 ring-sky-400/50"
+                          : "border-emerald-400 bg-emerald-500/15 ring-1 ring-emerald-400/50"
+                        : "border-slate-800 bg-slate-900/60 hover:border-slate-700 hover:bg-slate-900"
+                    }`}
+                  >
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-800/90 text-lg">
+                        {preset.previewEmoji}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="truncate text-xs font-extrabold text-white">
+                          {preset.name}
+                        </div>
+                        <div className="truncate text-[9px] font-bold text-slate-400">
+                          {preset.tag}
+                        </div>
+                      </div>
+                    </div>
+                    {selected && (
+                      <CheckCircle2
+                        className={`h-4 w-4 shrink-0 ${
+                          styleCategory === "human-ai"
+                            ? "text-amber-400"
+                            : styleCategory === "cartoon-conversation"
+                            ? "text-sky-400"
+                            : "text-emerald-400"
+                        }`}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Selected Style 1-Line Summary */}
+            <div className="rounded-xl border border-slate-800 bg-slate-950/60 px-3.5 py-2.5 text-xs text-slate-300">
+              <span className="font-extrabold text-white">
+                {activePreset.previewEmoji} {activePreset.name}:
+              </span>{" "}
+              {activePreset.bestFor}{" "}
+              <span className="text-[11px] text-slate-500">({activePreset.references})</span>
+            </div>
 
             {styleCategory === "human-ai" && (
-              <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3.5 text-xs text-slate-300">
-                <div className="font-extrabold text-amber-300">
-                  🎬 Massive E-Commerce Video Studio (Step 1 → Manual → Product Reality 8s):
+              <>
+                <div className="rounded-xl border border-amber-500/30 bg-amber-500/5 p-3.5 text-xs text-slate-300">
+                  <div className="font-extrabold text-amber-300">
+                    🎬 Human AI Studio (Step 1 → Manual):
+                  </div>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span className="rounded bg-slate-900 px-2 py-0.5 font-semibold text-white">1. Script</span>
+                    <span className="text-slate-500">→</span>
+                    <span className="rounded bg-slate-900 px-2 py-0.5 font-semibold text-white">2. Storyboard</span>
+                    <span className="text-slate-500">→</span>
+                    <span className="rounded bg-slate-900 px-2 py-0.5 font-semibold text-white">3. Text-to-Image + QC</span>
+                    <span className="text-slate-500">→</span>
+                    <span className="rounded bg-amber-500/20 px-2 py-0.5 font-bold text-amber-300">4. Image-to-Video 8s</span>
+                  </div>
                 </div>
-                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
-                  <span className="rounded bg-slate-900 px-2 py-0.5 font-semibold text-white">1. Script</span>
-                  <span className="text-slate-500">→</span>
-                  <span className="rounded bg-slate-900 px-2 py-0.5 font-semibold text-white">2. Storyboard</span>
-                  <span className="text-slate-500">→</span>
-                  <span className="rounded bg-slate-900 px-2 py-0.5 font-semibold text-white">3. Text-to-Image</span>
-                  <span className="text-slate-500">→</span>
-                  <span className="rounded bg-amber-500/20 px-2 py-0.5 font-bold text-amber-300">4. Image-to-Video 8s (Max 1× Regenerate)</span>
-                </div>
-              </div>
-            )}
 
-            {/* Character Board Builder (Upload + 1-Click 3-Panel Turnaround Sheet AI + Multi-Character Cast) */}
-            <CharacterBoardBuilder
-              clientId={client.id}
-              clientSlug={client.client_slug}
-              styleCategory={styleCategory}
-              enabled={charEnabled}
-              characters={characters}
-              onChangeEnabled={setCharEnabled}
-              onChangeCharacters={setCharacters}
-              onReloadClient={onSaved}
-              onToast={onToast}
-            />
+                {/* Character Board Builder ONLY shown for 3. Human AI (NOT needed for Motion Graphic / Cartoon Conversation!) */}
+                <CharacterBoardBuilder
+                  clientId={client.id}
+                  clientSlug={client.client_slug}
+                  styleCategory={styleCategory}
+                  enabled={charEnabled}
+                  characters={characters}
+                  onChangeEnabled={setCharEnabled}
+                  onChangeCharacters={setCharacters}
+                  onReloadClient={onSaved}
+                  onToast={onToast}
+                />
+              </>
+            )}
           </div>
 
           {/* Right: Live 9:16 Phone Sample right beside the chosen buttons */}

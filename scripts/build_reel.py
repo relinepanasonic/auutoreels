@@ -351,7 +351,13 @@ async def build_audio_and_manifest(brand: dict, episode: dict) -> tuple[dict, st
 
         for s_idx, sent in enumerate(beat["sentences"], start=1):
             tag = f"b{b_idx}_s{s_idx}"
-            wav_path, dur, words = await generate_sentence_tts(tag, sent, voice, default_rate, audio_dir)
+            sent_speaker = (sent.get("speaker") or "").lower()
+            if sent_speaker == "icon":
+                # 2-Person Cartoon Conversation: Icon/Mascot speaks with opposite native Indonesian voice!
+                sent_voice = "id-ID-ArdiNeural" if "gadis" in (voice or "").lower() else "id-ID-GadisNeural"
+            else:
+                sent_voice = voice
+            wav_path, dur, words = await generate_sentence_tts(tag, sent, sent_voice, default_rate, audio_dir)
             await asyncio.sleep(0.45)
 
             for w in words:
@@ -361,6 +367,7 @@ async def build_audio_and_manifest(brand: dict, episode: dict) -> tuple[dict, st
                     "start": round(cursor + w["start"], 4),
                     "end": round(cursor + w["end"], 4),
                     "highlight": clean_tok in hl_set,
+                    "speaker": sent_speaker or "narrator",
                 })
 
             concat_list.append(wav_path)

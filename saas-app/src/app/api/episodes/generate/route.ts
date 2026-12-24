@@ -61,6 +61,7 @@ export async function POST(req: Request) {
 
   try {
     const bk = (client.brand_kit || {}) as {
+      videoFormatMode?: string;
       stylePreset?: string;
       styleNotes?: string;
       growthGoal?: Record<string, unknown>;
@@ -73,6 +74,7 @@ export async function POST(req: Request) {
       pillar,
       topic,
       episodeId: epSlug,
+      videoFormatMode: bk.videoFormatMode,
       stylePreset: bk.stylePreset,
       styleNotes: bk.styleNotes,
       growthGoal: bk.growthGoal,

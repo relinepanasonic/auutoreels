@@ -9,6 +9,7 @@ export interface GenerateScriptInput {
   pillar: string;
   topic: string;
   episodeId: string;
+  videoFormatMode?: "motion-graphic" | "cartoon-conversation" | "human-ai" | string;
   stylePreset?: string;
   styleNotes?: string;
   growthGoal?: Partial<GrowthGoalConfig>;
@@ -33,15 +34,27 @@ COMPACTNESS & RULES:
 
 export async function generateEpisodeWithClaude(input: GenerateScriptInput) {
   const bp = computeGrowthBlueprint(input.growthGoal || {});
+  const isConversation = input.videoFormatMode === "cartoon-conversation";
+
+  const modeInstruction = isConversation
+    ? `FORMAT MODE: 2-PERSON CARTOON CONVERSATION (1 Human Character + 1 Cute Icon/Buddy like @canwebuildthis)!
+- Write a punchy, witty, ultra-relatable 2-way dialogue between "speaker":"human" (Manusia / Tokoh Utama) and "speaker":"icon" (Ikon / Maskot / Suara Hati).
+- Alternate "speaker":"human" and "speaker":"icon" across the sentences in every beat!
+- Keep lines conversational, short, and punchy so 2 distinct Indonesian voices sound natural talking back and forth.
+- Include "conversationMode": true at root of JSON and "speaker":"human" or "speaker":"icon" on EVERY sentence object.`
+    : `FORMAT MODE: 1-WAY MOTION GRAPHIC EDUCATIONAL STORY (like @GarisPustaka / Prof 3D / Infografis)!
+- 1 single clear narrator voice telling a gripping educational / business / life story with rich visual motion graphics (cards, charts, checklists, numbers).
+- Include "conversationMode": false at root of JSON.`;
 
   const userPrompt = `Generate compact EpisodeSpec JSON:
 Client: ${input.clientName} (${input.handle}) | Niche: ${input.niche} | Pillar: ${input.pillar}
 Style: ${input.stylePreset || "dark-studio"}${input.styleNotes ? ` | Notes: ${input.styleNotes}` : ""}
+${modeInstruction}
 Step 0 Goal: ${bp.goal.targetValue.toLocaleString("en-US")} ${bp.meta.label} (${bp.strategyMode})
 Topic: ${input.topic}
 ${input.analyticsContext ? `Past Winners:\n${input.analyticsContext}\n` : ""}
 Output ONLY valid JSON matching this exact compact shape:
-{"episodeId":"${input.episodeId}","clientId":"${input.clientSlug}","pillar":"${input.pillar}","title":"...","hookText":"...","socialCaption":"... #UMKM","fps":30,"beats":[{"id":"b1","label":"STAKES","dopaminePhase":"stakes","sfx":"whoosh","highlights":["word1"],"sentences":[{"tts":"...","display":"...","pause":0.1},{"tts":"...","display":"...","pause":0.1}],"scenes":[{"type":"question","tone":"gold","headline":"...","sub":"..."},{"type":"kinetic_reveal","tone":"primary","headline":"...","sub":"..."}]}]}
+{"episodeId":"${input.episodeId}","clientId":"${input.clientSlug}","conversationMode":${isConversation ? "true" : "false"},"pillar":"${input.pillar}","title":"...","hookText":"...","socialCaption":"... #UMKM","fps":30,"beats":[{"id":"b1","label":"STAKES","dopaminePhase":"stakes","sfx":"whoosh","highlights":["word1"],"sentences":[{"speaker":"${isConversation ? "human" : "narrator"}","tts":"...","display":"...","pause":0.1},{"speaker":"${isConversation ? "icon" : "narrator"}","tts":"...","display":"...","pause":0.1}],"scenes":[{"type":"question","tone":"gold","headline":"...","sub":"..."},{"type":"kinetic_reveal","tone":"primary","headline":"...","sub":"..."}]}]}
 Generate all 5 beats (b1..b5). Keep total JSON under 2,200 tokens.`;
 
   const { text, model, usage } = await createClaudeText({
