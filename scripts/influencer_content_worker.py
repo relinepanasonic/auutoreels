@@ -261,6 +261,24 @@ def main():
         ep_json["influencer"] = inf
         ep_json["qcReport"] = qc_report
 
+        # Persist QC-verified images + QC report + image/QC costs BEFORE video call
+        image_gen_idr = len(shots) * COST_NANO_BANANA_IDR
+        regen_idr = total_retries * COST_NANO_BANANA_IDR
+        pre_video_total = initial_claude_idr + image_gen_idr + total_qc_idr + regen_idr
+        pre_parts = [f"Claude Rp{initial_claude_idr:,}", f"{len(shots)} Foto Rp{image_gen_idr:,}", f"QC Rp{total_qc_idr:,}"]
+        if total_retries > 0:
+            pre_parts.append(f"{total_retries}× Regen Rp{regen_idr:,}")
+        ep_json["costBreakdown"] = {
+            "claudeIdr": initial_claude_idr,
+            "imageGenIdr": image_gen_idr,
+            "qcInspectIdr": total_qc_idr,
+            "regenIdr": regen_idr,
+            "videoOrTtsIdr": 0,
+            "totalIdr": pre_video_total,
+            "detailLine": " • ".join(pre_parts),
+        }
+        patch_ep({"thumbnail_url": image_urls[0] if image_urls else None, "episode_json": ep_json})
+
         video_url = None
         video_cost_idr = 0
         if fmt == "reel" and image_urls:
@@ -270,26 +288,47 @@ def main():
                     f"Natural handheld vlog movement, {shots[0]}. Warm smile, natural lighting."
                 )
             else:
-                base_motion = inf.get("videoMotionPrompt") or shots[0]
+                # Keep Veo 3.1 prompt focused on pure cinema camera & hair/light motion (avoids Veo false-positive clothing/alcohol moderation)
                 motion_prompt = (
-                    f"Ultra-luxurious Vogue & high-fashion editorial lifestyle cinema film, 35mm anamorphic slow-motion glide: {base_motion}. "
-                    f"STRICTLY NO TALKING, NO SPEAKING, NO MOUTH OPENING TO TALK, NO UGC AD VIBE — pure silent A-list celebrity elegance, "
-                    f"subtle natural hair breeze, effortless graceful posture, warm golden depth of field, quiet natural ambient soundscape only, zero facial morphing."
+                    "Ultra-luxurious Vogue editorial lifestyle cinema film shot on 35mm anamorphic lens in gentle slow motion. "
+                    "Smooth gliding camera push-in, soft breeze gently moving her long lavender wavy hair, graceful subtle turn toward the camera "
+                    "with an effortless poised smile and blinking naturally, shimmering warm golden daylight bokeh. "
+                    "Strictly silent editorial film with quiet natural ambient atmosphere sound only, no talking, no speech."
                 )
             print(f"[Influencer+QC] Anchor passed QC -> Animating 8s {reel_style} Reel via Veo 3.1 Lite...")
-            vres = fal_queue_run(
-                "fal-ai/veo3.1/lite/image-to-video",
-                {
-                    "prompt": motion_prompt,
-                    "image_url": image_urls[0],
-                    "aspect_ratio": "9:16",
-                    "duration": "8s",
-                    "resolution": "720p",
-                    "generate_audio": True,
-                },
-                fal_key,
-                max_wait_sec=360,
-            )
+            try:
+                vres = fal_queue_run(
+                    "fal-ai/veo3.1/lite/image-to-video",
+                    {
+                        "prompt": motion_prompt,
+                        "image_url": image_urls[0],
+                        "aspect_ratio": "9:16",
+                        "duration": "8s",
+                        "resolution": "720p",
+                        "generate_audio": True,
+                    },
+                    fal_key,
+                    max_wait_sec=360,
+                )
+            except Exception as veo_err:
+                if "content_policy_violation" in str(veo_err) or "422" in str(veo_err):
+                    print("[Influencer+QC] Veo safety false-positive -> retrying with ultra-clean camera motion prompt...")
+                    vres = fal_queue_run(
+                        "fal-ai/veo3.1/lite/image-to-video",
+                        {
+                            "prompt": "Gentle slow-motion cinematic portrait, smooth camera glide, soft natural light, calm breeze moving hair slightly, subtle warm smile, peaceful ambient sound.",
+                            "image_url": image_urls[0],
+                            "aspect_ratio": "9:16",
+                            "duration": "8s",
+                            "resolution": "720p",
+                            "generate_audio": True,
+                        },
+                        fal_key,
+                        max_wait_sec=360,
+                    )
+                else:
+                    raise
+
             fal_vid = (vres.get("video") or {}).get("url") or vres.get("video_url")
             if not fal_vid:
                 raise RuntimeError(f"Veo 3.1 Lite returned no video URL: {json.dumps(vres)[:300]}")
@@ -299,12 +338,8 @@ def main():
             video_cost_idr = COST_VEO31_LITE_8S_IDR
             print(f"[Influencer+QC] Uploaded 8s Reel MP4: {video_url}")
 
-        image_gen_idr = len(shots) * COST_NANO_BANANA_IDR
-        regen_idr = total_retries * COST_NANO_BANANA_IDR
-        total_cost_idr = initial_claude_idr + image_gen_idr + total_qc_idr + regen_idr + video_cost_idr
-        parts = [f"Claude Rp{initial_claude_idr:,}", f"{len(shots)} Foto Rp{image_gen_idr:,}", f"QC Rp{total_qc_idr:,}"]
-        if total_retries > 0:
-            parts.append(f"{total_retries}× Regen Rp{regen_idr:,}")
+        total_cost_idr = pre_video_total + video_cost_idr
+        parts = list(pre_parts)
         if video_cost_idr > 0:
             parts.append(f"Veo 8s Rp{video_cost_idr:,}")
 
