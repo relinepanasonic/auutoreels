@@ -12,11 +12,174 @@ import {
 
 export const maxDuration = 120;
 
+interface StructuredPlanDraft {
+  format?: string;
+  judul?: string;
+  hook?: string;
+  problemPain?: string;
+  solutionRtb?: string;
+  cta?: string;
+  produkTopik?: string;
+  frames?: string[];
+  cameraTiming?: string[];
+  dialogueLines?: Array<{ speaker?: string; action?: string; text?: string }>;
+  textOverlays?: string[];
+  captionHashtags?: string;
+  sourceTopicId?: string;
+}
+
+/**
+ * Deterministically assembles the exact Nano Banana / Imagen 4-Frame Storyboard Prompt
+ * so every row matches production standards without wasting Claude tokens or breaking JSON!
+ */
+function buildImageStoryboardPrompt(opts: {
+  isHumanAi: boolean;
+  styleName: string;
+  mainChar?: PlanningCharacter;
+  supportingChars: PlanningCharacter[];
+  allowRandomFiguran: boolean;
+  figuranNotes: string;
+  frames: string[];
+}): string {
+  const { isHumanAi, styleName, mainChar, supportingChars, allowRandomFiguran, figuranNotes, frames } = opts;
+  const f1 = frames[0] || "Host membuka dengan ekspresi kaget dan penasaran ke kamera.";
+  const f2 = frames[1] || "Host memperlihatkan masalah utama yang relate dengan penonton.";
+  const f3 = frames[2] || "Host menjelaskan solusi praktis atau plot twist penting.";
+  const f4 = frames[3] || "Host tersenyum hangat sambil menunjuk kolom komentar untuk CTA.";
+
+  const castDesc = [
+    mainChar
+      ? `Main Character (${mainChar.name} — ${mainChar.role}): ${mainChar.visualSignature}.`
+      : "Keep the main presenter face, hair, skin tone, outfit and accessories identical in every shot.",
+    supportingChars.length > 0
+      ? `Supporting Cast: ${supportingChars.map((c) => `${c.name} (${c.visualSignature})`).join("; ")}.`
+      : "",
+    allowRandomFiguran
+      ? `Supporting Figuran (Random Extra): Include natural Indonesian background/supporting extra when needed (${figuranNotes}).`
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  const visualModeLine = isHumanAi
+    ? "STORYBOARD — 4 frames in 1 reference image, 9:16 vertical, photorealistic, 4K.\n\nLENS & LIGHT: 35mm, eye-level, soft natural light, shallow depth of field. Natural skin texture with visible pores, do not over-smooth, do not plastic-skin. REALISM: must read as a real photograph of an actual person, NOT a 3D render, NOT an illustration, NOT a glossy AI look."
+    : `STORYBOARD — 4 frames in 1 reference image, 9:16 vertical, consistent "${styleName}" studio visual style, crisp 4K.\n\nVISUAL CONSISTENCY: Keep character proportions, palette, lighting, and world aesthetic 100% consistent across all 4 frames.`;
+
+  return `${visualModeLine}
+
+PRESENTER & CAST — ${castDesc}
+
+LOCATION — Keep one cohesive setting matching the character reference.
+
+MOOD — Natural, warm, engaging, and believable. No exaggerated fake claims. No text, captions, or watermark baked into the image.
+
+FRAME 1 (HOOK): ${f1}
+FRAME 2 (PROBLEM): ${f2}
+FRAME 3 (RTB / SOLUTION): ${f3}
+FRAME 4 (CTA + TAGLINE): ${f4}
+
+Arrange as a clean 4-panel storyboard (2x2 grid or vertical strip). Leave clean top/bottom empty space for text overlays added in editing.`;
+}
+
+/**
+ * Deterministically assembles the exact Google Flow / Veo / Remotion Video Prompt
+ * with Camera Timing (0-10s..30-40s), Full Indonesian Dialogue Script, and Text Overlays!
+ */
+function buildVideoPrompt(opts: {
+  isHumanAi: boolean;
+  styleName: string;
+  mainChar?: PlanningCharacter;
+  supportingChars: PlanningCharacter[];
+  allowRandomFiguran: boolean;
+  produkTopik: string;
+  cameraTiming: string[];
+  dialogueLines: Array<{ speaker?: string; action?: string; text?: string }>;
+  textOverlays: string[];
+}): string {
+  const {
+    isHumanAi,
+    styleName,
+    mainChar,
+    supportingChars,
+    allowRandomFiguran,
+    produkTopik,
+    cameraTiming,
+    dialogueLines,
+    textOverlays,
+  } = opts;
+
+  const t1 = cameraTiming[0] || "Host membuka adegan dengan hook ekspresif ke kamera.";
+  const t2 = cameraTiming[1] || "Close-up momen masalah / ketegangan utama.";
+  const t3 = cameraTiming[2] || "Host menunjukkan solusi / fakta tak terduga dengan gestur jelas.";
+  const t4 = cameraTiming[3] || "Host tersenyum ke kamera dan mengajak penonton berkomentar / follow.";
+
+  const o1 = textOverlays[0] || produkTopik;
+  const o2 = textOverlays[1] || "Masalah yang sering kejadian...";
+  const o3 = textOverlays[2] || "Ini solusinya!";
+  const o4 = textOverlays[3] || "Kamu pernah ngalamin juga?";
+
+  const scriptBlock =
+    dialogueLines.length > 0
+      ? dialogueLines
+          .map((d) => {
+            const spk = d.speaker || mainChar?.name || "Host";
+            const act = d.action ? ` (${d.action})` : "";
+            return `${spk}${act}: "${(d.text || "").trim()}"`;
+          })
+          .join("\n")
+      : `${mainChar?.name || "Host"}: "Pernah ngalamin masalah soal ${produkTopik}? Ini rahasia simpel yang wajib kamu tahu sekarang juga."`;
+
+  const wordCount = scriptBlock.split(/\s+/).filter(Boolean).length;
+  const castLine = [
+    mainChar ? `Main: ${mainChar.name} (${mainChar.visualSignature})` : "Main: Host Utama",
+    supportingChars.length > 0
+      ? `Cast: ${supportingChars.map((c) => c.name).join(", ")}`
+      : "",
+    allowRandomFiguran ? "+ Random Figuran Actor" : "",
+  ]
+    .filter(Boolean)
+    .join(" | ");
+
+  const styleHeader = isHumanAi
+    ? "VIDEO PROMPT — Google Flow / Veo | ~40 seconds total | 9:16 | Realistic"
+    : `VIDEO PROMPT — Google Flow / Veo / Remotion | ~40 seconds total | 9:16 | Style: ${styleName}`;
+
+  const cameraDesc = isHumanAi
+    ? "CAMERA: 35mm, eye-level, gentle handheld or slow slider movement. 9:16 vertical, 4K. Keep natural human micro-movements: slight head sway, natural blinking."
+    : `CAMERA: Dynamic 9:16 vertical framing with smooth push-in & punchy beat cuts matching "${styleName}".`;
+
+  return `${styleHeader}
+
+PRESENTER & CAST — ${castLine}
+
+${cameraDesc}
+
+VOICE: Natural, warm, conversational Jakarta Indonesian voice matching the presenter's personality, unhurried pace with natural breathing pauses, never robotic and never English-accented.
+
+CAMERA TIMING (one continuous flow, smooth transitions):
+0-10s   ${t1}
+10-20s  ${t2}
+20-30s  ${t3}
+30-40s  ${t4}
+
+MANDATORY: Clearly mention "${produkTopik}" in the dialogue.
+
+SCRIPT (~${wordCount} words, continuous natural flow, no awkward silent gaps):
+${scriptBlock}
+
+TEXT OVERLAY (added in editing, NOT burned by video AI):
+0-10s   -> "${o1}"
+10-20s  -> "${o2}"
+20-30s  -> "${o3}"
+30-40s  -> "${o4}"
+
+No burned-in subtitles. No watermark. Keep energy consistent until final frame.`;
+}
+
 /**
  * POST /api/planning/content-plan
  * Pulls Ide & Berita Pool + Main Character & Cast + Random Figuran ->
  * Auto-creates the complete 11-column Production Content Plan Sheet
- * (Format, Judul, Hook, Problem/Pain, Solution+RTB, CTA, Produk, Prompt Image 4-Frame, Prompt Video + Full Script + Timing + Overlay, Caption+Hashtags)
  * AND can push any row directly into Step 5 (Produksi & Tayang)!
  */
 export async function POST(req: Request) {
@@ -78,92 +241,83 @@ export async function POST(req: Request) {
     const figuranNotes = String(
       body.figuranNotes ??
         bk.figuranNotes ??
-        "Aktor figuran acak sesuai adegan (pelanggan, admin, kurir, rekan kerja)"
+        "pelanggan toko online, kurir ekspedisi, admin gudang, bos kantor"
     );
 
     const videoMode = bk.videoFormatMode || "motion-graphic";
     const styleName = bk.stylePreset || "pixar-3d-story";
     const isHumanAi = videoMode === "human-ai";
+    const targetCount = chosenTopics.length > 0 ? chosenTopics.length : count;
 
     const topicsBlock =
       chosenTopics.length > 0
         ? chosenTopics
             .map(
               (t, i) =>
-                `${i + 1}. [id=${t.id}] Title: "${t.title}" | Hook: "${t.hookIdea}" | Facts: ${t.factSummary || "-"} | Pillar: ${t.pillar}`
+                `${i + 1}. [id=${t.id}] Title: ${t.title} | Hook: ${t.hookIdea} | Facts: ${t.factSummary || "-"}`
             )
             .join("\n")
-        : `No saved topics yet — generate ${count} viral Indonesian content ideas strictly aligned with the Account Brief & Niche.`;
+        : `Generate ${targetCount} viral Indonesian content concepts strictly matching the Account Brief & Niche.`;
 
-    const castBlock = mainChar
-      ? `MAIN CHARACTER (STAR OF EVERY CONTENT): ${mainChar.name} (${mainChar.role}, voice=${mainChar.voice}) — Visual: ${mainChar.visualSignature} | Personality: ${mainChar.personality}`
-      : "MAIN CHARACTER: Host utama Indonesia yang ramah dan ekspresif sesuai niche akun.";
-
-    const supportBlock =
+    const castSummary = [
+      mainChar
+        ? `MAIN CHARACTER: ${mainChar.name} (${mainChar.role}, ${mainChar.personality})`
+        : "MAIN CHARACTER: Host Utama Indonesia",
       supportingChars.length > 0
-        ? `SUPPORTING CAST (INCLUDE WHEN RELEVANT): ${supportingChars
-            .map((c) => `${c.name} (${c.role}) — ${c.visualSignature} / ${c.personality}`)
-            .join("; ")}`
-        : "SUPPORTING CAST: None.";
+        ? `SUPPORTING CAST: ${supportingChars.map((c) => `${c.name} (${c.role}, ${c.personality})`).join("; ")}`
+        : "",
+      allowRandomFiguran
+        ? `RANDOM FIGURAN ENABLED: Include 1 relatable random extra (${figuranNotes}) in dialogue/action when natural.`
+        : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
 
-    const figuranBlock = allowRandomFiguran
-      ? `RANDOM FIGURAN / EXTRA ACTORS: ENABLED! Include 1 relatable random supporting actor/extra when it boosts story realism or comedy (${figuranNotes}).`
-      : "RANDOM FIGURAN: Disabled (focus strictly on Main Character & active cast).";
+    const system = `You are a Head of Content Production creating concise structured Indonesian content plans.
+STRICT JSON RULES:
+- Return ONLY valid JSON (no markdown fences, no commentary).
+- NEVER use double quotes (") inside any string value; use single quotes (') instead.
+- Write natural conversational Bahasa Indonesia. Money ALWAYS uses Rp + comma thousands (e.g. Rp500,000), dates DD/MM/YYYY.`;
 
-    const system = `You are a Head of Content Production building a ready-to-produce Indonesian Content Plan Sheet (matching Nano Banana / Imagen 4-Frame Storyboard + Google Flow / Veo / Remotion Video Prompt format).
-Return ONLY valid compact JSON (no markdown fences, never use unescaped double quotes inside JSON string values; use single quotes or \\n for newlines).
-Write natural, conversational Bahasa Indonesia. Money ALWAYS uses Rp + comma thousands (Rp500,000), dates DD/MM/YYYY.`;
-
-    const userPrompt = `Workspace: ${client.name} (${client.handle})
-Niche: ${client.niche}
+    const userPrompt = `Workspace: ${client.name} (${client.handle}) | Niche: ${client.niche}
 Account Brief: ${bk.accountBrief?.brief || client.niche}
-Video Mode: ${videoMode} | Visual Style: ${styleName}
-Target Goal (Step 0): ${bp.goal.targetValue.toLocaleString("en-US")} ${bp.meta.label} (${bp.strategyMode})
+Goal (Step 0): ${bp.goal.targetValue.toLocaleString("en-US")} ${bp.meta.label} (${bp.strategyMode})
 Format Preference: ${formatPref === "auto" ? (videoMode === "cartoon-conversation" ? "REELS · Dialog 2 Karakter" : "REELS · Storytelling / POV Komedi") : formatPref}
-${refSourceNote ? `WINNING REFERENCE / RE-ENGINE SOURCE:\n${refSourceNote}\n` : ""}
-${castBlock}
-${supportBlock}
-${figuranBlock}
+${refSourceNote ? `RE-ENGINE REFERENCE:\n${refSourceNote}\n` : ""}${castSummary}
 
-SOURCE TOPICS FROM IDE & BERITA POOL:
+TOPICS TO TURN INTO PRODUCTION PLANS (${targetCount} items):
 ${topicsBlock}
 
-TASK:
-Generate EXACTLY ${chosenTopics.length > 0 ? chosenTopics.length : count} complete production rows.
-For EACH row, produce ALL fields cleanly:
-- format: e.g. "REELS · POV komedi" / "REELS · Dialog 2 Karakter" / "REELS · Storytelling Edukasi"
-- judul: Punchy title (max 60 chars)
-- hook: Scroll-stopping opening hook (first 3 seconds)
-- problemPain: Core relatable problem / pain / tension
-- solutionRtb: Solution + Reason To Believe (or comedic twist/payoff)
-- cta: Clear Goal-aligned CTA (comment / save / share / follow)
-- produkTopik: Specific product or core subject spoken in dialogue
-- promptImage: Complete 4-frame storyboard prompt for Nano Banana / Imagen (9:16 vertical, ${isHumanAi ? "photorealistic 4K real camera photo, visible skin pores, NO AI gloss" : `stylized ${styleName} consistent art`}, PRESENTER locked to Main Character + supporting/figuran cast, LOCATION, MOOD, FRAME 1 (HOOK), FRAME 2 (PROBLEM), FRAME 3 (RTB), FRAME 4 (CTA + TAGLINE), no text baked in).
-- promptVideo: Complete structured Google Flow / Veo / Remotion video prompt (~30-40s, 9:16) containing:
-  * PRESENTER & CAST
-  * CAMERA & VOICE (natural conversational Jakarta Bahasa Indonesia)
-  * CAMERA TIMING: 0-10s / 10-20s / 20-30s / 30-40s
-  * SCRIPT: Full continuous Indonesian dialogue (~85-105 words) with character tags (e.g. ${mainChar?.name || "Host"}: '...')
-  * TEXT OVERLAY: 0-10s -> '...' | 10-20s -> '...' | 20-30s -> '...' | 30-40s -> '...'
-- captionHashtags: Ready-to-post Indonesian IG caption + 3-5 hashtags.
-- sourceTopicId: matching [id=...] if from pool, else "".
+For EACH item return concise structured fields:
+- format: short format label
+- judul: punchy Indonesian title (max 55 chars)
+- hook: 1-sentence 3s hook
+- problemPain: 1-2 sentence relatable pain/problem
+- solutionRtb: 1-2 sentence solution or comedic payoff
+- cta: 1-sentence Goal-aligned CTA
+- produkTopik: core product or topic name
+- frames: array of EXACTLY 4 short Indonesian visual descriptions [FRAME 1 HOOK, FRAME 2 PROBLEM, FRAME 3 SOLUTION/RTB, FRAME 4 CTA]
+- cameraTiming: array of EXACTLY 4 short shot actions for [0-10s, 10-20s, 20-30s, 30-40s]
+- dialogueLines: array of 4-5 objects {"speaker":"${mainChar?.name || "Host"}","action":"short gesture","text":"natural Indonesian spoken line ~18-24 words"} (if 2+ characters active or Cartoon Conversation, alternate speakers!)
+- textOverlays: array of EXACTLY 4 punchy short overlays (max 7 words each) for [0-10s, 10-20s, 20-30s, 30-40s]
+- captionHashtags: natural IG caption + 3-4 hashtags (use \\n for line breaks)
+- sourceTopicId: matching id or ""
 
 Return ONLY JSON:
-{"items":[{"format":"...","judul":"...","hook":"...","problemPain":"...","solutionRtb":"...","cta":"...","produkTopik":"...","promptImage":"...","promptVideo":"...","captionHashtags":"...","sourceTopicId":""}]}`;
+{"items":[{"format":"...","judul":"...","hook":"...","problemPain":"...","solutionRtb":"...","cta":"...","produkTopik":"...","frames":["...","...","...","..."],"cameraTiming":["...","...","...","..."],"dialogueLines":[{"speaker":"...","action":"...","text":"..."}],"textOverlays":["...","...","...","..."],"captionHashtags":"...","sourceTopicId":""}]}`;
 
     try {
       const { text, model, usage } = await createClaudeText({
         system,
         userPrompt,
-        maxTokens: 4000,
-        timeoutMs: 65_000,
+        maxTokens: 3200,
+        timeoutMs: 45_000,
         preferFast: true,
       });
       await recordClientAiUsage(client.id, "content_plan_sheet", model, usage);
 
-      const parsed = parseClaudeJson<{ items?: Array<Record<string, unknown>> }>(text);
+      const parsed = parseClaudeJson<{ items?: StructuredPlanDraft[] }>(text);
       const prevSheet = Array.isArray(bk.contentPlanSheet) ? bk.contentPlanSheet : [];
-      const startNo = prevSheet.length + 1;
       const nowIso = new Date().toISOString();
 
       const castNames = [
@@ -172,27 +326,53 @@ Return ONLY JSON:
         ...(allowRandomFiguran ? ["Random Figuran"] : []),
       ];
 
-      const created: ContentPlanSheetItem[] = (parsed.items || []).map((raw, idx) => ({
-        id: `cp-${Date.now()}-${idx}`,
-        no: startNo + idx,
-        format: String(raw.format || "REELS · Storytelling").trim(),
-        judul: String(raw.judul || "Konten Baru").trim(),
-        hook: String(raw.hook || "").trim(),
-        problemPain: String(raw.problemPain || "").trim(),
-        solutionRtb: String(raw.solutionRtb || "").trim(),
-        cta: String(raw.cta || "").trim(),
-        produkTopik: String(raw.produkTopik || client.niche).trim(),
-        promptImage: String(raw.promptImage || "").trim(),
-        promptVideo: String(raw.promptVideo || "").trim(),
-        captionHashtags: String(raw.captionHashtags || "").trim(),
-        mainCharacterName: mainChar?.name || "Host Utama",
-        castNames,
-        usesRandomFiguran: allowRandomFiguran,
-        sourceTopicId: raw.sourceTopicId ? String(raw.sourceTopicId) : undefined,
-        sourceRefNote: refSourceNote || undefined,
-        status: "planned",
-        createdAt: nowIso,
-      }));
+      const created: ContentPlanSheetItem[] = (parsed.items || []).map((raw, idx) => {
+        const produkTopik = String(raw.produkTopik || client.niche).trim();
+        const frames = Array.isArray(raw.frames) ? raw.frames.map(String) : [];
+        const cameraTiming = Array.isArray(raw.cameraTiming) ? raw.cameraTiming.map(String) : [];
+        const dialogueLines = Array.isArray(raw.dialogueLines) ? raw.dialogueLines : [];
+        const textOverlays = Array.isArray(raw.textOverlays) ? raw.textOverlays.map(String) : [];
+
+        return {
+          id: `cp-${Date.now()}-${idx}`,
+          no: idx + 1,
+          format: String(raw.format || "REELS · Storytelling").trim(),
+          judul: String(raw.judul || "Konten Baru").trim(),
+          hook: String(raw.hook || "").trim(),
+          problemPain: String(raw.problemPain || "").trim(),
+          solutionRtb: String(raw.solutionRtb || "").trim(),
+          cta: String(raw.cta || "").trim(),
+          produkTopik,
+          promptImage: buildImageStoryboardPrompt({
+            isHumanAi,
+            styleName,
+            mainChar,
+            supportingChars,
+            allowRandomFiguran,
+            figuranNotes,
+            frames,
+          }),
+          promptVideo: buildVideoPrompt({
+            isHumanAi,
+            styleName,
+            mainChar,
+            supportingChars,
+            allowRandomFiguran,
+            produkTopik,
+            cameraTiming,
+            dialogueLines,
+            textOverlays,
+          }),
+          captionHashtags: String(raw.captionHashtags || "").trim(),
+          mainCharacterName: mainChar?.name || "Host Utama",
+          castNames,
+          usesRandomFiguran: allowRandomFiguran,
+          sourceTopicId: raw.sourceTopicId ? String(raw.sourceTopicId) : undefined,
+          sourceRefNote: refSourceNote || undefined,
+          status: "planned",
+          createdAt: nowIso,
+        };
+      });
 
       const nextSheet = [...created, ...prevSheet].slice(0, 50).map((it, i) => ({
         ...it,
