@@ -23,24 +23,24 @@ import { ScriptEditorModal } from "@/components/ScriptEditorModal";
 
 const PAGE_META: Record<NavPage, { title: string; subtitle: string }> = {
   command: {
-    title: "Command Center",
-    subtitle: "Bird's-eye view across all workspaces & closed-loop status",
+    title: "Beranda",
+    subtitle: "Ringkasan semua akun dan langkah cepat",
   },
   brand: {
-    title: "0. Goals, Brand Kit & Channels",
-    subtitle: "Set Target Followers/Views, Pilih Gaya Video & Connect IG, YT, TikTok, DigitalApps",
+    title: "1. Setup Akun",
+    subtitle: "Hubungkan IG, target, paket bulanan, gaya video & warna brand",
   },
   plan: {
-    title: "1. Content — Auto & Manual",
-    subtitle: "Auto Plan (First Plan & AI Auto-Plan) atau buat konten Manual (Feed, Carousel, Product Reality)",
+    title: "2. Ide & Pool",
+    subtitle: "Riset berita Indonesia, topik ber-skor, karakter tetap & niche viral dunia",
   },
   execute: {
-    title: "2. Execution Pipeline",
-    subtitle: "Semua antrean konten (Auto & Manual): Draft → Rendering → Ready → Published",
+    title: "3. Produksi & Tayang",
+    subtitle: "Antrian render & publish, atau buat konten manual",
   },
   results: {
-    title: "3. Data & Analytics",
-    subtitle: "Live Progress to Follower/View Goal + AI Bottleneck Diagnosis → Step 1 Auto-Plan",
+    title: "4. Hasil & Biaya",
+    subtitle: "Grafik views, followers, dan total biaya AI",
   },
 };
 
@@ -54,7 +54,7 @@ export default function ReelsStudioApp() {
   const [publishingId, setPublishingId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [planSubTab, setPlanSubTab] = useState<"auto" | "manual">("auto");
+  const [executeSubTab, setExecuteSubTab] = useState<"queue" | "manual">("queue");
   const [manualFormat, setManualFormat] = useState<"influencer" | "graphics" | "reality">("influencer");
 
   // Modals
@@ -203,7 +203,7 @@ export default function ReelsStudioApp() {
       : `📁 ${activeClient?.name || "Workspace"}`;
 
   return (
-    <div className="flex min-h-screen bg-[#070C14] text-slate-100">
+    <div className="flex min-h-screen bg-[#080D18] text-slate-100">
       {/* Desktop Left Sidebar */}
       <div className="hidden md:flex">
         <StudioSidebar
@@ -251,7 +251,7 @@ export default function ReelsStudioApp() {
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 bg-[#070C14]/90 px-6 py-4 backdrop-blur">
+        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/70 bg-[#080D18]/90 px-6 py-3.5 backdrop-blur">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setMobileMenuOpen(true)}
@@ -259,20 +259,20 @@ export default function ReelsStudioApp() {
             >
               <Menu className="h-4 w-4" />
             </button>
-            <img
-              src="/logo.png"
-              alt="Automation Cartoon Reels"
-              className="h-9 w-9 shrink-0 rounded-xl shadow-md shadow-emerald-500/15 ring-1 ring-emerald-500/30 md:hidden"
-            />
             <div>
-              <div className="flex items-center gap-2 text-[11px] font-bold text-emerald-400">
-                <span>{workspaceLabel}</span>
-                <span className="text-slate-600">/</span>
-                <span className="text-slate-400">{PAGE_META[activePage].title}</span>
+              <div className="flex items-center gap-2.5">
+                <h1 className="text-base font-extrabold tracking-tight text-white sm:text-lg">
+                  {PAGE_META[activePage].title}
+                </h1>
+                {selectedWorkspace !== "all" && activeClient && (
+                  <span className="rounded-full bg-slate-800/90 px-2.5 py-0.5 text-[11px] font-semibold text-slate-300">
+                    {activeClient.name}
+                  </span>
+                )}
               </div>
-              <h1 className="text-lg font-extrabold tracking-tight text-white">
-                {PAGE_META[activePage].title}
-              </h1>
+              <p className="hidden text-xs text-slate-400 sm:block">
+                {PAGE_META[activePage].subtitle}
+              </p>
             </div>
           </div>
 
@@ -281,7 +281,7 @@ export default function ReelsStudioApp() {
               const isAuto = getEffectiveAutomationStatus(activeClient) === "active";
               return (
                 <div
-                  className="inline-flex items-center rounded-xl border border-slate-700/80 bg-[#0D1524] p-1"
+                  className="inline-flex items-center rounded-xl border border-slate-800 bg-[#0F172A] p-0.5"
                   title={
                     isAuto
                       ? "Auto ON: Produksi 09:00 WIB & Publish 11:00 WIB setiap hari"
@@ -293,17 +293,12 @@ export default function ReelsStudioApp() {
                     onClick={() => {
                       if (!isAuto) handleChangeAutomationStatus(activeClient.id, "active");
                     }}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-extrabold transition ${
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                       isAuto
-                        ? "bg-emerald-500 text-slate-950 shadow-sm shadow-emerald-500/30"
+                        ? "bg-emerald-500 text-slate-950"
                         : "text-slate-400 hover:text-emerald-300"
                     }`}
                   >
-                    <span
-                      className={`h-2 w-2 rounded-full ${
-                        isAuto ? "bg-slate-950" : "bg-emerald-400/60"
-                      }`}
-                    />
                     Auto
                   </button>
                   <button
@@ -311,17 +306,12 @@ export default function ReelsStudioApp() {
                     onClick={() => {
                       if (isAuto) handleChangeAutomationStatus(activeClient.id, "suspended");
                     }}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-extrabold transition ${
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
                       !isAuto
-                        ? "bg-orange-500 text-slate-950 shadow-sm shadow-orange-500/30"
+                        ? "bg-orange-500 text-slate-950"
                         : "text-slate-400 hover:text-orange-300"
                     }`}
                   >
-                    <span
-                      className={`h-2 w-2 rounded-full ${
-                        !isAuto ? "bg-slate-950" : "bg-orange-400/60"
-                      }`}
-                    />
                     Manual
                   </button>
                 </div>
@@ -330,15 +320,16 @@ export default function ReelsStudioApp() {
 
             <button
               onClick={() => loadData(selectedWorkspace)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-[#0D1524] px-3.5 py-2 text-xs font-bold text-slate-200 hover:bg-slate-800"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-[#0F172A] px-3 py-2 text-xs font-semibold text-slate-300 transition hover:bg-slate-800 hover:text-white"
+              title="Refresh data"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-              Sync
+              <span className="hidden sm:inline">Refresh</span>
             </button>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 space-y-6 px-6 py-6">
+        <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-5 py-6 sm:px-8">
           {toast && (
             <div className="flex items-center justify-between rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs font-semibold text-amber-200">
               <span>{toast}</span>
@@ -387,151 +378,127 @@ export default function ReelsStudioApp() {
             </div>
           )}
 
-          {/* STEP 1: CONTENT — AUTO PLAN vs MANUAL (Feed / Carousel / Product Reality) */}
+          {/* 2. IDE & POOL (SINGLE CLEAN LEVEL OF TABS — ZERO NESTING!) */}
           {activePage === "plan" && activeClient && (
-            <div className="space-y-4">
-              {selectedWorkspace === "all" && (
-                <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-2.5 text-xs text-sky-200">
-                  Mengatur Step 1 untuk <strong>{activeClient.name}</strong>. Pilih workspace lain di sidebar kiri untuk berpindah.
-                </div>
-              )}
-
-              {/* Sub-page Switcher: Auto Content vs Manual */}
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-[#0D1524] p-1">
-                  <button
-                    type="button"
-                    onClick={() => setPlanSubTab("auto")}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-extrabold transition ${
-                      planSubTab === "auto"
-                        ? "bg-emerald-500 text-slate-950"
-                        : "text-slate-400 hover:text-white"
-                    }`}
-                  >
-                    🤖 Auto Content (Plan)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPlanSubTab("manual")}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-extrabold transition ${
-                      planSubTab === "manual"
-                        ? "bg-orange-500 text-slate-950"
-                        : "text-slate-400 hover:text-white"
-                    }`}
-                  >
-                    ✍️ Manual (Influencer / Feed / Carousel / Reality)
-                  </button>
-                </div>
-                <span className="text-[11px] text-slate-400">
-                  {planSubTab === "auto"
-                    ? "Rencana konten yang diproduksi otomatis setiap hari oleh AI."
-                    : "Buat konten Feed, Carousel, atau Video Produk 8s secara manual kapan saja."}
-                </span>
-              </div>
-
-              {planSubTab === "auto" ? (
-                <ModularPlanningView
-                  key={activeClient.id}
-                  client={activeClient}
-                  onClientUpdated={() => loadData(selectedWorkspace)}
-                  onWorkspaceCreated={(newId) => {
-                    setSelectedWorkspace(newId);
-                    loadData(newId);
-                  }}
-                  onToast={setToast}
-                  onEpisodeDrafted={() => {
-                    loadData(selectedWorkspace);
-                    setActivePage("execute");
-                  }}
-                />
-              ) : (
-                <div className="space-y-4">
-                  <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-slate-800 bg-[#0D1524] p-1">
-                    <button
-                      type="button"
-                      onClick={() => setManualFormat("influencer")}
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-extrabold transition ${
-                        manualFormat === "influencer"
-                          ? "bg-purple-500 text-slate-950"
-                          : "text-slate-400 hover:text-white"
-                      }`}
-                    >
-                      🌟 AI Influencer (Story / Feed / Carousel / Reel)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setManualFormat("graphics")}
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-extrabold transition ${
-                        manualFormat === "graphics"
-                          ? "bg-sky-400 text-slate-950"
-                          : "text-slate-400 hover:text-white"
-                      }`}
-                    >
-                      🖼️ Feed &amp; Carousel Grafis (4:5)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setManualFormat("reality")}
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-extrabold transition ${
-                        manualFormat === "reality"
-                          ? "bg-amber-400 text-slate-950"
-                          : "text-slate-400 hover:text-white"
-                      }`}
-                    >
-                      🎬 Product Reality (8s)
-                    </button>
-                  </div>
-
-                  {manualFormat === "influencer" ? (
-                    <InfluencerLifestyleStudio
-                      key={`inf-${activeClient.id}`}
-                      client={activeClient}
-                      episodes={episodes}
-                      publishingId={publishingId}
-                      onPublishNow={handlePublishNow}
-                      onDelete={handleDeleteEpisode}
-                      onReload={() => loadData(selectedWorkspace, true)}
-                      onToast={setToast}
-                    />
-                  ) : manualFormat === "graphics" ? (
-                    <FeedCarouselStudio
-                      key={`gfx-${activeClient.id}`}
-                      client={activeClient}
-                      episodes={episodes}
-                      publishingId={publishingId}
-                      onPublishNow={handlePublishNow}
-                      onDelete={handleDeleteEpisode}
-                      onReload={() => loadData(selectedWorkspace, true)}
-                      onToast={setToast}
-                    />
-                  ) : (
-                    <MassiveEcommerceStudio
-                      key={`ugc-${activeClient.id}`}
-                      client={activeClient}
-                      episodes={episodes}
-                      publishingId={publishingId}
-                      onPublishNow={handlePublishNow}
-                      onReload={() => loadData(selectedWorkspace, true)}
-                      onToast={setToast}
-                    />
-                  )}
-                </div>
-              )}
-            </div>
+            <ModularPlanningView
+              key={activeClient.id}
+              client={activeClient}
+              onClientUpdated={() => loadData(selectedWorkspace)}
+              onWorkspaceCreated={(newId) => {
+                setSelectedWorkspace(newId);
+                loadData(newId);
+              }}
+              onToast={setToast}
+              onEpisodeDrafted={() => {
+                loadData(selectedWorkspace);
+                setExecuteSubTab("queue");
+                setActivePage("execute");
+              }}
+            />
           )}
 
-          {/* STEP 2: EXECUTION — Pure Unified Queue for ALL Content (Auto & Manual) */}
+          {/* 3. PRODUKSI & TAYANG — Clean 2-tab view: Antrian Konten vs Buat Manual */}
           {activePage === "execute" && (
-            <ExecutionPipelineView
-              episodes={episodes}
-              clients={clients}
-              showClientBadge={selectedWorkspace === "all"}
-              publishingId={publishingId}
-              onEditScript={setEditingEpisode}
-              onCloudRender={handleCloudRender}
-              onPublishNow={handlePublishNow}
-              onDelete={handleDeleteEpisode}
-            />
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setExecuteSubTab("queue")}
+                    className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
+                      executeSubTab === "queue"
+                        ? "bg-emerald-500 text-slate-950"
+                        : "bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white"
+                    }`}
+                  >
+                    📋 Antrian Konten ({episodes.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setExecuteSubTab("manual")}
+                    className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
+                      executeSubTab === "manual"
+                        ? "bg-amber-400 text-slate-950"
+                        : "bg-slate-900 text-slate-300 hover:bg-slate-800 hover:text-white"
+                    }`}
+                  >
+                    ✍️ Buat Konten Manual
+                  </button>
+                </div>
+
+                {executeSubTab === "manual" && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(
+                      [
+                        ["influencer", "🌟 AI Influencer"],
+                        ["graphics", "🖼️ Feed & Carousel"],
+                        ["reality", "🛍️ Video Produk 8s"],
+                      ] as const
+                    ).map(([id, label]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        onClick={() => setManualFormat(id)}
+                        className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                          manualFormat === id
+                            ? "border-amber-400/60 bg-amber-500/15 text-amber-200"
+                            : "border-slate-800 bg-slate-900/70 text-slate-400 hover:text-white"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {executeSubTab === "queue" ? (
+                <ExecutionPipelineView
+                  episodes={episodes}
+                  clients={clients}
+                  showClientBadge={selectedWorkspace === "all"}
+                  publishingId={publishingId}
+                  onEditScript={setEditingEpisode}
+                  onCloudRender={handleCloudRender}
+                  onPublishNow={handlePublishNow}
+                  onDelete={handleDeleteEpisode}
+                />
+              ) : activeClient ? (
+                manualFormat === "influencer" ? (
+                  <InfluencerLifestyleStudio
+                    key={`inf-${activeClient.id}`}
+                    client={activeClient}
+                    episodes={episodes}
+                    publishingId={publishingId}
+                    onPublishNow={handlePublishNow}
+                    onDelete={handleDeleteEpisode}
+                    onReload={() => loadData(selectedWorkspace, true)}
+                    onToast={setToast}
+                  />
+                ) : manualFormat === "graphics" ? (
+                  <FeedCarouselStudio
+                    key={`gfx-${activeClient.id}`}
+                    client={activeClient}
+                    episodes={episodes}
+                    publishingId={publishingId}
+                    onPublishNow={handlePublishNow}
+                    onDelete={handleDeleteEpisode}
+                    onReload={() => loadData(selectedWorkspace, true)}
+                    onToast={setToast}
+                  />
+                ) : (
+                  <MassiveEcommerceStudio
+                    key={`ugc-${activeClient.id}`}
+                    client={activeClient}
+                    episodes={episodes}
+                    publishingId={publishingId}
+                    onPublishNow={handlePublishNow}
+                    onReload={() => loadData(selectedWorkspace, true)}
+                    onToast={setToast}
+                  />
+                )
+              ) : null}
+            </div>
           )}
 
           {/* STEP 3: DATA & ANALYTICS */}
@@ -542,9 +509,8 @@ export default function ReelsStudioApp() {
               clients={clients}
               onSynced={() => loadData(selectedWorkspace, true)}
               onRepeatWinner={() => {
-                setPlanSubTab("auto");
                 setActivePage("plan");
-                setToast("Jumped to Step 1: Auto Content — click 'Review Data AI' in Auto-Plan!");
+                setToast("Dibuka di 2. Ide & Pool — klik tab Hook & CTA lalu Review Data AI.");
               }}
             />
           )}
@@ -552,12 +518,12 @@ export default function ReelsStudioApp() {
             <div className="flex items-center gap-2.5">
               <img
                 src="/logo.png"
-                alt="Automation Cartoon Reels"
+                alt="Pabrik Sosmed"
                 className="h-6 w-6 rounded-md ring-1 ring-emerald-500/25"
               />
-              <span className="font-semibold text-slate-400">Automation Cartoon Reels</span>
+              <span className="font-semibold text-slate-400">Pabrik Sosmed</span>
             </div>
-            <span>Multi-Client AI Video Factory</span>
+            <span>pabriksosmed.profesoronline.id</span>
           </footer>
         </main>
       </div>

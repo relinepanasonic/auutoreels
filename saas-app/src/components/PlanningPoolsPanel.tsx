@@ -735,16 +735,16 @@ export function PlanningPoolsPanel({
             )}
           </div>
 
-          {/* Topic Pool List */}
+          {/* Topic Pool List — Calm, Scannable Hierarchy */}
           {filteredTopics.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-700 bg-slate-950/40 p-8 text-center">
-              <div className="text-sm font-extrabold text-white">Topic Pool masih kosong</div>
-              <p className="mt-1 text-xs text-slate-400">
-                Klik <strong>&ldquo;🔍 Riset Berita ID + Sejarah&rdquo;</strong> di kanan atas agar AI mencari berita Indonesia hari ini + arsip sejarah dan memberi skor viral (0–100) untuk setiap judul!
+            <div className="rounded-2xl border border-dashed border-slate-700/80 bg-slate-950/30 p-10 text-center">
+              <div className="text-sm font-bold text-white">Belum ada ide judul</div>
+              <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-400">
+                Klik tombol <strong className="text-emerald-300">Riset Berita ID + Sejarah</strong> di atas agar AI mencari berita Indonesia hari ini dan langsung memberi skor viral.
               </p>
             </div>
           ) : (
-            <div className="space-y-2.5">
+            <div className="divide-y divide-slate-800/70 overflow-hidden rounded-2xl border border-slate-800/80 bg-[#0B1221]">
               {filteredTopics.map((item) => {
                 const checked = selectedTopicIds.includes(item.id);
                 const badge = sourceBadge(item.sourceType);
@@ -760,18 +760,16 @@ export function PlanningPoolsPanel({
                 return (
                   <div
                     key={item.id}
-                    className={`rounded-xl border p-3.5 transition ${
-                      checked
-                        ? "border-amber-400/60 bg-amber-500/5"
-                        : "border-slate-800 bg-slate-950/55 hover:border-slate-700"
+                    className={`p-4 sm:p-5 transition ${
+                      checked ? "bg-amber-500/[0.06]" : "hover:bg-slate-900/50"
                     }`}
                   >
-                    <div className="flex items-start gap-3">
+                    <div className="flex items-start gap-3.5">
                       <button
                         type="button"
                         onClick={() => toggleSelectTopic(item.id)}
-                        className="mt-0.5 text-slate-400 hover:text-amber-300"
-                        title="Pilih untuk Bulk Generate"
+                        className="mt-1 text-slate-500 hover:text-amber-300"
+                        title="Pilih untuk buat banyak konten"
                       >
                         {checked ? (
                           <CheckSquare className="h-4 w-4 text-amber-400" />
@@ -780,92 +778,87 @@ export function PlanningPoolsPanel({
                         )}
                       </button>
 
-                      {/* Score Pill */}
+                      {/* Clean Score Pill */}
                       <div
-                        className={`flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl border ${scoreColor(
+                        className={`flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl border ${scoreColor(
                           sc.total
                         )}`}
                       >
-                        <span className="text-base font-black leading-none">{sc.total}</span>
-                        <span className="mt-0.5 text-[9px] font-extrabold">{sc.tier}-TIER</span>
+                        <span className="text-sm font-black leading-none">{sc.total}</span>
+                        <span className="mt-0.5 text-[9px] font-bold opacity-85">{sc.tier}</span>
                       </div>
 
-                      {/* Content Details */}
-                      <div className="min-w-0 flex-1 space-y-1.5">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className={`rounded-md border px-2 py-0.5 text-[10px] font-bold ${badge.cls}`}>
-                            {badge.label}
-                          </span>
-                          <span className="rounded-md bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-300">
-                            {item.pillar}
-                          </span>
+                      {/* Clean 3-Line Scannable Content */}
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+                          <span className="font-semibold text-slate-300">{badge.label}</span>
                           {item.sourceName && (
-                            <span className="text-[10px] text-slate-400">
-                              {item.sourceName}
-                              {item.sourceDate ? ` • ${item.sourceDate}` : ""}
-                            </span>
+                            <>
+                              <span>·</span>
+                              <span>
+                                {item.sourceName}
+                                {item.sourceDate ? ` (${item.sourceDate})` : ""}
+                              </span>
+                            </>
                           )}
                           {item.status !== "pool" && (
-                            <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                              {item.status === "queued" ? "✓ Sudah di Step 2" : "✓ Sudah Tayang"}
+                            <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                              {item.status === "queued" ? "Di Antrian" : "Live"}
                             </span>
                           )}
                         </div>
 
-                        <div className="text-sm font-extrabold text-white">{item.title}</div>
+                        <div className="text-sm font-bold leading-snug text-white sm:text-[15px]">
+                          {item.title}
+                        </div>
+
                         {item.hookIdea && (
-                          <div className="text-xs text-sky-200/90">
-                            <span className="font-bold text-sky-400">Hook 3s:</span> &ldquo;{item.hookIdea}&rdquo;
+                          <div className="text-xs text-slate-300">
+                            &ldquo;{item.hookIdea}&rdquo;
                           </div>
                         )}
-                        {item.factSummary && (
-                          <div className="text-[11px] text-slate-400">{item.factSummary}</div>
-                        )}
 
-                        {/* 4-Axis Score Breakdown */}
-                        <div className="flex flex-wrap items-center gap-3 pt-1 text-[10px] font-bold text-slate-400">
-                          <span>Hook: <strong className="text-white">{sc.hookPower}</strong></span>
-                          <span>Trend: <strong className="text-white">{sc.trendFreshness}</strong></span>
-                          <span>Dopamine: <strong className="text-white">{sc.dopaminePotential}</strong></span>
-                          <span>Brand Fit: <strong className="text-white">{sc.brandFit}</strong></span>
-                          {sc.rationale && (
-                            <span className="font-normal text-slate-400">— {sc.rationale}</span>
-                          )}
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-[11px] text-slate-500">
+                          <span>Hook {sc.hookPower}</span>
+                          <span>·</span>
+                          <span>Trend {sc.trendFreshness}</span>
+                          <span>·</span>
+                          <span>Dopamine {sc.dopaminePotential}</span>
+                          <span>·</span>
+                          <span>Fit {sc.brandFit}</span>
                         </div>
                       </div>
 
-                      {/* Row Actions */}
-                      <div className="flex shrink-0 flex-col items-end gap-1.5">
+                      {/* Single Primary Action */}
+                      <div className="flex shrink-0 items-center gap-1.5">
                         <button
                           type="button"
                           disabled={bulkGenerating}
                           onClick={() => handleBulkGenerate([item.id])}
-                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-500/15 border border-emerald-500/40 px-2.5 py-1.5 text-[11px] font-extrabold text-emerald-300 hover:bg-emerald-500/25 disabled:opacity-50"
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
                         >
-                          <Zap className="h-3 w-3" />
-                          Buat Script
+                          <Zap className="h-3.5 w-3.5" />
+                          Buat
                         </button>
-                        <div className="flex items-center gap-1">
-                          {item.sourceUrl && item.sourceUrl.startsWith("http") && (
-                            <a
-                              href={item.sourceUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
-                              title="Buka Sumber Berita"
-                            >
-                              <ExternalLink className="h-3.5 w-3.5" />
-                            </a>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteTopic(item.id)}
-                            className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-500/10 hover:text-rose-400"
-                            title="Hapus"
+                        {item.sourceUrl && item.sourceUrl.startsWith("http") && (
+                          <a
+                            href={item.sourceUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="rounded-lg p-2 text-slate-500 hover:bg-slate-800 hover:text-white"
+                            title="Baca berita asli"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
+                            <ExternalLink className="h-3.5 w-3.5" />
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteTopic(item.id)}
+                          className="rounded-lg p-2 text-slate-500 hover:bg-rose-500/10 hover:text-rose-400"
+                          title="Hapus"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -1117,116 +1110,80 @@ export function PlanningPoolsPanel({
         ))}
       </div>
 
-      {/* Ranked Leaderboard Cards */}
-      <div className="space-y-2.5">
+      {/* Clean Ranked Leaderboard Table/List */}
+      <div className="divide-y divide-slate-800/70 overflow-hidden rounded-2xl border border-slate-800/80 bg-[#0B1221]">
         {sortedNiches.map((n) => (
           <div
             key={n.id}
-            className="rounded-xl border border-slate-800 bg-slate-950/60 p-4 transition hover:border-slate-700"
+            className="flex flex-col gap-3 p-4 sm:p-5 transition hover:bg-slate-900/50 lg:flex-row lg:items-center lg:justify-between"
           >
-            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              <div className="flex items-start gap-3 min-w-0 flex-1">
-                {/* Rank & Viral Score */}
-                <div className="flex shrink-0 flex-col items-center gap-1">
-                  <span className="rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-black text-amber-300">
-                    #{n.rank}
-                  </span>
-                  <div
-                    className={`rounded-lg border px-2 py-0.5 text-[10px] font-black ${scoreColor(
-                      n.viralScore
-                    )}`}
-                  >
-                    {n.viralScore}/100
-                  </div>
-                </div>
-
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-sm font-extrabold text-white">{n.name}</span>
-                    <span className="rounded-md bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-slate-300">
-                      {n.category}
-                    </span>
-                    <span
-                      className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
-                        n.recommendedMode === "cartoon-conversation"
-                          ? "bg-sky-500/15 text-sky-300"
-                          : n.recommendedMode === "human-ai"
-                          ? "bg-amber-500/15 text-amber-300"
-                          : "bg-emerald-500/15 text-emerald-300"
-                      }`}
-                    >
-                      {n.recommendedMode === "cartoon-conversation"
-                        ? "💬 Cartoon Conversation"
-                        : n.recommendedMode === "human-ai"
-                        ? "🧑 Human AI"
-                        : "🎨 Motion Graphic"}
-                    </span>
-                    <span
-                      className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
-                        n.competition === "Rendah"
-                          ? "bg-emerald-500/15 text-emerald-300"
-                          : n.competition === "Sedang"
-                          ? "bg-amber-500/15 text-amber-300"
-                          : "bg-rose-500/15 text-rose-300"
-                      }`}
-                    >
-                      Kompetisi: {n.competition}
-                    </span>
-                  </div>
-
-                  <p className="text-xs text-slate-400">{n.whyItWorks}</p>
-
-                  {/* Volume & Metrics Row */}
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-[11px]">
-                    <span className="text-slate-300">
-                      <TrendingUp className="mr-1 inline h-3 w-3 text-emerald-400" />
-                      Views/bln: <strong className="text-white">{formatNum(n.monthlyViewsVolume)}</strong>
-                    </span>
-                    <span className="text-slate-300">
-                      Search/bln: <strong className="text-white">{formatNum(n.monthlySearchVolume)}</strong>
-                    </span>
-                    <span className="text-slate-300">
-                      Est. Nilai/1M Views:{" "}
-                      <strong className="text-amber-300">{formatRupiah(n.monetizationRpmIdr)}</strong>
-                    </span>
-                    <span className="text-slate-400">
-                      Ref: <strong className="text-slate-200">{n.worldReferences.join(", ")}</strong>
-                    </span>
-                  </div>
-                </div>
+            <div className="flex items-start gap-3.5 min-w-0 flex-1">
+              <div className="flex shrink-0 flex-col items-center gap-1 pt-0.5">
+                <span className="text-sm font-black text-amber-300">#{n.rank}</span>
+                <span
+                  className={`rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${scoreColor(
+                    n.viralScore
+                  )}`}
+                >
+                  {n.viralScore}
+                </span>
               </div>
 
-              {/* 1-Click Actions */}
-              <div className="flex shrink-0 flex-wrap items-center gap-2 lg:flex-col lg:items-end">
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-bold text-white sm:text-[15px]">{n.name}</span>
+                  <span className="text-[11px] font-medium text-slate-400">· {n.category}</span>
+                </div>
+                <p className="text-xs text-slate-400">{n.whyItWorks}</p>
+
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-xs text-slate-400">
+                  <span>
+                    <TrendingUp className="mr-1 inline h-3.5 w-3.5 text-emerald-400" />
+                    <strong className="text-white">{formatNum(n.monthlyViewsVolume)}</strong> views/bln
+                  </span>
+                  <span>
+                    <strong className="text-amber-300">{formatRupiah(n.monetizationRpmIdr)}</strong> / 1M views
+                  </span>
+                  <span>
+                    Kompetisi <strong className="text-slate-200">{n.competition}</strong>
+                  </span>
+                  <span className="hidden sm:inline text-slate-500">
+                    Ref: {n.worldReferences.slice(0, 3).join(", ")}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                disabled={applyingNicheId === n.id}
+                onClick={() => handleApplyViralNiche(n)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+              >
+                {applyingNicheId === n.id ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Rocket className="h-3.5 w-3.5" />
+                )}
+                Pakai
+              </button>
+              {onWorkspaceCreated && (
                 <button
                   type="button"
-                  disabled={applyingNicheId === n.id}
-                  onClick={() => handleApplyViralNiche(n)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-extrabold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+                  disabled={creatingNicheId === n.id}
+                  onClick={() => handleCreateWorkspaceFromNiche(n)}
+                  className="inline-flex items-center gap-1 rounded-xl border border-slate-700/80 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:bg-slate-800 hover:text-white disabled:opacity-50"
+                  title="Buat akun baru dari niche ini"
                 >
-                  {applyingNicheId === n.id ? (
+                  {creatingNicheId === n.id ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
                   ) : (
-                    <Rocket className="h-3.5 w-3.5" />
+                    <FolderPlus className="h-3.5 w-3.5 text-amber-400" />
                   )}
-                  Pakai di {client.name.slice(0, 14)}
+                  Akun Baru
                 </button>
-                {onWorkspaceCreated && (
-                  <button
-                    type="button"
-                    disabled={creatingNicheId === n.id}
-                    onClick={() => handleCreateWorkspaceFromNiche(n)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-[11px] font-bold text-slate-200 hover:bg-slate-800 disabled:opacity-50"
-                  >
-                    {creatingNicheId === n.id ? (
-                      <Loader2 className="h-3 w-3 animate-spin" />
-                    ) : (
-                      <FolderPlus className="h-3 w-3 text-amber-400" />
-                    )}
-                    + Buat Akun Baru
-                  </button>
-                )}
-              </div>
+              )}
             </div>
           </div>
         ))}

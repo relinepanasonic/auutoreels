@@ -342,36 +342,43 @@ export function ModularPlanningView({
     : 0;
 
   return (
-    <div className="space-y-4">
-      {/* CLEAN 4-PILL PLANNING POOL NAVIGATION */}
-      <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-slate-800 bg-[#0D1524] p-1.5">
+    <div className="space-y-6">
+      {/* SINGLE CLEAN UNDERLINE TAB BAR (ZERO NESTED TABS) */}
+      <div className="flex flex-wrap items-center gap-1 border-b border-slate-800/90">
         {(
           [
-            ["topics", `📰 Brief & Topic Pool (${topicCount})`],
-            ["characters", `🎭 Character Pool (${charCount})`],
-            ["niches", "🌍 Viral Niche Pool (Top 15)"],
-            ["matrix", "📋 Hook × Body × CTA Plan"],
+            ["topics", "Ide & Berita", topicCount],
+            ["characters", "Karakter", charCount],
+            ["niches", "Niche Viral Dunia", 15],
+            ["matrix", "Hook & CTA", null],
           ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setPlanningTab(key)}
-            className={`rounded-xl px-3.5 py-2 text-xs font-extrabold transition ${
-              planningTab === key
-                ? key === "topics"
-                  ? "bg-emerald-500 text-slate-950"
-                  : key === "characters"
-                  ? "bg-purple-500 text-slate-950"
-                  : key === "niches"
-                  ? "bg-amber-400 text-slate-950"
-                  : "bg-sky-500 text-slate-950"
-                : "text-slate-400 hover:bg-slate-900 hover:text-white"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+        ).map(([key, label, count]) => {
+          const active = planningTab === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setPlanningTab(key)}
+              className={`relative flex items-center gap-2 px-4 py-3 text-xs font-bold transition sm:text-[13px] ${
+                active ? "text-white" : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              <span>{label}</span>
+              {count !== null && (
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                    active ? "bg-emerald-500/20 text-emerald-300" : "bg-slate-800/90 text-slate-400"
+                  }`}
+                >
+                  {count}
+                </span>
+              )}
+              {active && (
+                <span className="absolute bottom-0 left-3 right-3 h-0.5 rounded-full bg-emerald-400" />
+              )}
+            </button>
+          );
+        })}
       </div>
 
       {planningTab !== "matrix" ? (

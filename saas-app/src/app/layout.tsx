@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Automation Cartoon Reels — Multi-Client Studio",
+  title: "Pabrik Sosmed — AI Social Media Studio",
   description:
-    "Closed-loop Research → Script → Cloud Render → Auto-Upload → Analytics SaaS for short-form animated Reels.",
+    "Studio konten otomatis: Riset Berita & Ide Viral, Karakter Konsisten, Render Cloud 1080p, dan Auto-Publish.",
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "any" },
@@ -13,10 +13,10 @@ export const metadata: Metadata = {
     apple: [{ url: "/logo.png", sizes: "180x180", type: "image/png" }],
   },
   openGraph: {
-    title: "Automation Cartoon Reels — Multi-Client Studio",
+    title: "Pabrik Sosmed — AI Social Media Studio",
     description:
-      "Closed-loop AI cartoon video factory for Instagram Reels, YouTube Shorts, and TikTok.",
-    images: [{ url: "/logo.png", width: 512, height: 512, alt: "Automation Cartoon Reels Logo" }],
+      "Studio konten otomatis untuk Instagram Reels, Feed, Carousel, dan AI Influencer.",
+    images: [{ url: "/logo.png", width: 512, height: 512, alt: "Pabrik Sosmed Logo" }],
   },
 };
 
@@ -26,8 +26,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en">
-      <body className="min-h-screen antialiased">{children}</body>
+    <html lang="id">
+      <body className="min-h-screen bg-[#080D18] text-slate-100 antialiased">
+        {children}
+      </body>
     </html>
   );
 }
