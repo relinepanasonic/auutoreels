@@ -273,50 +273,75 @@ export async function POST(req: Request) {
       .filter(Boolean)
       .join("\n");
 
-    const system = `You are a Head of Content Production creating concise structured Indonesian content plans.
+    const system = `You are a Head of Content Production creating 1 structured Indonesian content plan.
 STRICT JSON RULES:
 - Return ONLY valid JSON (no markdown fences, no commentary).
-- NEVER use double quotes (") inside any string value; use single quotes (') instead.
+- NEVER put double quotes (") inside string values; use single quotes (') instead.
 - Write natural conversational Bahasa Indonesia. Money ALWAYS uses Rp + comma thousands (e.g. Rp500,000), dates DD/MM/YYYY.`;
 
-    const userPrompt = `Workspace: ${client.name} (${client.handle}) | Niche: ${client.niche}
+    const itemsToBuild: Array<{ id?: string; title: string; hookIdea: string; factSummary: string }> =
+      chosenTopics.length > 0
+        ? chosenTopics.map((t) => ({
+            id: t.id,
+            title: t.title,
+            hookIdea: t.hookIdea || "",
+            factSummary: t.factSummary || "",
+          }))
+        : Array.from({ length: targetCount }, (_, i) => ({
+            id: undefined,
+            title: `Ide Viral #${i + 1} untuk ${client.name}`,
+            hookIdea: "",
+            factSummary: bk.accountBrief?.brief || client.niche,
+          }));
+
+    try {
+      const results = await Promise.all(
+        itemsToBuild.map(async (topicItem, idx) => {
+          const singlePrompt = `Workspace: ${client.name} (${client.handle}) | Niche: ${client.niche}
 Account Brief: ${bk.accountBrief?.brief || client.niche}
 Goal (Step 0): ${bp.goal.targetValue.toLocaleString("en-US")} ${bp.meta.label} (${bp.strategyMode})
 Format Preference: ${formatPref === "auto" ? (videoMode === "cartoon-conversation" ? "REELS · Dialog 2 Karakter" : "REELS · Storytelling / POV Komedi") : formatPref}
 ${refSourceNote ? `RE-ENGINE REFERENCE:\n${refSourceNote}\n` : ""}${castSummary}
 
-TOPICS TO TURN INTO PRODUCTION PLANS (${targetCount} items):
-${topicsBlock}
+TARGET TOPIC (#${idx + 1}):
+Title: ${topicItem.title}
+${topicItem.hookIdea ? `Hook Idea: ${topicItem.hookIdea}\n` : ""}${topicItem.factSummary ? `Facts: ${topicItem.factSummary}\n` : ""}
+Return ONLY valid JSON for THIS 1 content plan:
+{"format":"REELS · Storytelling","judul":"max 55 chars","hook":"1-sentence 3s hook","problemPain":"1-2 sentence problem","solutionRtb":"1-2 sentence solution or payoff","cta":"1-sentence CTA","produkTopik":"core topic/product","frames":["FRAME 1 HOOK visual","FRAME 2 PROBLEM visual","FRAME 3 SOLUTION visual","FRAME 4 CTA visual"],"cameraTiming":["0-10s shot","10-20s shot","20-30s shot","30-40s shot"],"dialogueLines":[{"speaker":"${mainChar?.name || "Host"}","action":"gesture","text":"natural Indonesian line ~20 words"},{"speaker":"${supportingChars[0]?.name || mainChar?.name || "Host"}","action":"gesture","text":"natural Indonesian line ~20 words"},{"speaker":"${mainChar?.name || "Host"}","action":"gesture","text":"natural Indonesian line ~20 words"},{"speaker":"${mainChar?.name || "Host"}","action":"gesture","text":"natural Indonesian line ~20 words"}],"textOverlays":["max 6 words","max 6 words","max 6 words","max 6 words"],"captionHashtags":"caption\\n\\n#Hashtag1 #Hashtag2 #Hashtag3"}`;
 
-For EACH item return concise structured fields:
-- format: short format label
-- judul: punchy Indonesian title (max 55 chars)
-- hook: 1-sentence 3s hook
-- problemPain: 1-2 sentence relatable pain/problem
-- solutionRtb: 1-2 sentence solution or comedic payoff
-- cta: 1-sentence Goal-aligned CTA
-- produkTopik: core product or topic name
-- frames: array of EXACTLY 4 short Indonesian visual descriptions [FRAME 1 HOOK, FRAME 2 PROBLEM, FRAME 3 SOLUTION/RTB, FRAME 4 CTA]
-- cameraTiming: array of EXACTLY 4 short shot actions for [0-10s, 10-20s, 20-30s, 30-40s]
-- dialogueLines: array of 4-5 objects {"speaker":"${mainChar?.name || "Host"}","action":"short gesture","text":"natural Indonesian spoken line ~18-24 words"} (if 2+ characters active or Cartoon Conversation, alternate speakers!)
-- textOverlays: array of EXACTLY 4 punchy short overlays (max 7 words each) for [0-10s, 10-20s, 20-30s, 30-40s]
-- captionHashtags: natural IG caption + 3-4 hashtags (use \\n for line breaks)
-- sourceTopicId: matching id or ""
+          const { text, model, usage } = await createClaudeText({
+            system,
+            userPrompt: singlePrompt,
+            maxTokens: 1600,
+            timeoutMs: 35_000,
+            preferFast: true,
+          });
+          const raw = parseClaudeJson<StructuredPlanDraft>(text);
+          return { raw, model, usage, sourceTopicId: topicItem.id };
+        })
+      );
 
-Return ONLY JSON:
-{"items":[{"format":"...","judul":"...","hook":"...","problemPain":"...","solutionRtb":"...","cta":"...","produkTopik":"...","frames":["...","...","...","..."],"cameraTiming":["...","...","...","..."],"dialogueLines":[{"speaker":"...","action":"...","text":"..."}],"textOverlays":["...","...","...","..."],"captionHashtags":"...","sourceTopicId":""}]}`;
+      let totalIn = 0;
+      let totalOut = 0;
+      let totalCostUsd = 0;
+      let totalCostIdr = 0;
+      let usedModel = results[0]?.model || "claude-haiku-4-5";
+      for (const r of results) {
+        totalIn += r.usage.inputTokens;
+        totalOut += r.usage.outputTokens;
+        totalCostUsd += r.usage.costUsd;
+        totalCostIdr += r.usage.costIdr;
+        usedModel = r.model;
+      }
+      const totalUsage = {
+        inputTokens: totalIn,
+        outputTokens: totalOut,
+        totalTokens: totalIn + totalOut,
+        costUsd: Number(totalCostUsd.toFixed(6)),
+        costIdr: totalCostIdr,
+      };
+      await recordClientAiUsage(client.id, "content_plan_sheet", usedModel, totalUsage);
 
-    try {
-      const { text, model, usage } = await createClaudeText({
-        system,
-        userPrompt,
-        maxTokens: 3200,
-        timeoutMs: 45_000,
-        preferFast: true,
-      });
-      await recordClientAiUsage(client.id, "content_plan_sheet", model, usage);
-
-      const parsed = parseClaudeJson<{ items?: StructuredPlanDraft[] }>(text);
       const prevSheet = Array.isArray(bk.contentPlanSheet) ? bk.contentPlanSheet : [];
       const nowIso = new Date().toISOString();
 
@@ -326,7 +351,7 @@ Return ONLY JSON:
         ...(allowRandomFiguran ? ["Random Figuran"] : []),
       ];
 
-      const created: ContentPlanSheetItem[] = (parsed.items || []).map((raw, idx) => {
+      const created: ContentPlanSheetItem[] = results.map(({ raw, sourceTopicId }, idx) => {
         const produkTopik = String(raw.produkTopik || client.niche).trim();
         const frames = Array.isArray(raw.frames) ? raw.frames.map(String) : [];
         const cameraTiming = Array.isArray(raw.cameraTiming) ? raw.cameraTiming.map(String) : [];
@@ -367,7 +392,7 @@ Return ONLY JSON:
           mainCharacterName: mainChar?.name || "Host Utama",
           castNames,
           usesRandomFiguran: allowRandomFiguran,
-          sourceTopicId: raw.sourceTopicId ? String(raw.sourceTopicId) : undefined,
+          sourceTopicId: sourceTopicId || (raw.sourceTopicId ? String(raw.sourceTopicId) : undefined),
           sourceRefNote: refSourceNote || undefined,
           status: "planned",
           createdAt: nowIso,
@@ -387,8 +412,8 @@ Return ONLY JSON:
       return NextResponse.json({
         items: created,
         contentPlanSheet: nextSheet,
-        model,
-        usage,
+        model: usedModel,
+        usage: totalUsage,
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Gagal membuat Content Plan";
