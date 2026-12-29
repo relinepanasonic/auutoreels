@@ -5,6 +5,8 @@ import {
   Home,
   SlidersHorizontal,
   Lightbulb,
+  Users,
+  FileSpreadsheet,
   Clapperboard,
   BarChart3,
   Globe,
@@ -59,6 +61,10 @@ export function StudioSidebar({
   const renderCount = episodes.filter((e) => e.status === "rendering").length;
   const readyCount = episodes.filter((e) => e.status === "ready").length;
   const topicCount = activeClientObj?.brand_kit?.topicPool?.length || 0;
+  const charCount = (activeClientObj?.brand_kit?.characterPool || []).filter(
+    (c) => c.active || c.isMain
+  ).length;
+  const planCount = activeClientObj?.brand_kit?.contentPlanSheet?.length || 0;
 
   const scopedClients =
     selectedWorkspace === "all"
@@ -87,15 +93,29 @@ export function StudioSidebar({
       icon: SlidersHorizontal,
     },
     {
-      id: "plan",
-      label: "2. Ide & Pool",
+      id: "ideas",
+      label: "2. Ide & Berita",
       icon: Lightbulb,
       badge: topicCount > 0 ? String(topicCount) : undefined,
       badgeCls: "bg-slate-800 text-slate-300",
     },
     {
+      id: "characters",
+      label: "3. Karakter",
+      icon: Users,
+      badge: charCount > 0 ? String(charCount) : undefined,
+      badgeCls: "bg-purple-500/20 text-purple-300",
+    },
+    {
+      id: "plan",
+      label: "4. Content Plan",
+      icon: FileSpreadsheet,
+      badge: planCount > 0 ? String(planCount) : undefined,
+      badgeCls: "bg-sky-500/20 text-sky-300",
+    },
+    {
       id: "execute",
-      label: "3. Produksi & Tayang",
+      label: "5. Produksi & Tayang",
       icon: Clapperboard,
       badge:
         renderCount > 0
@@ -110,7 +130,7 @@ export function StudioSidebar({
     },
     {
       id: "results",
-      label: "4. Hasil & Biaya",
+      label: "6. Hasil & Biaya",
       icon: BarChart3,
     },
   ];

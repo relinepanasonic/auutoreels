@@ -25,7 +25,6 @@ import {
   formatNum,
   formatRupiah,
 } from "@/lib/studio-types";
-import { PlanningPoolsPanel, PlanningPoolSubTab } from "@/components/PlanningPoolsPanel";
 
 const HOOK_SOURCES: HookSource[] = [
   "Best Organic",
@@ -52,8 +51,6 @@ const BODY_FORMATS: BodyFormat[] = [
 
 export function ModularPlanningView({
   client,
-  onClientUpdated,
-  onWorkspaceCreated,
   onToast,
   onEpisodeDrafted,
 }: {
@@ -63,7 +60,6 @@ export function ModularPlanningView({
   onToast: (msg: string) => void;
   onEpisodeDrafted: () => void;
 }) {
-  const [planningTab, setPlanningTab] = useState<PlanningPoolSubTab | "matrix">("topics");
   const [plan, setPlan] = useState<ContentPlanRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -334,66 +330,8 @@ export function ModularPlanningView({
     Math.max(1, plan.auto_plan.bodies.length) *
     Math.max(1, plan.auto_plan.ctas.length);
 
-  const topicCount = Array.isArray(client.brand_kit?.topicPool)
-    ? client.brand_kit!.topicPool!.length
-    : 0;
-  const charCount = Array.isArray(client.brand_kit?.characterPool)
-    ? client.brand_kit!.characterPool!.filter((c) => c.active).length
-    : 0;
-
   return (
-    <div className="space-y-6">
-      {/* SINGLE CLEAN UNDERLINE TAB BAR (ZERO NESTED TABS) */}
-      <div className="flex flex-wrap items-center gap-1 border-b border-slate-800/90">
-        {(
-          [
-            ["topics", "Ide & Berita", topicCount],
-            ["characters", "Karakter", charCount],
-            ["niches", "Niche Viral Dunia", 15],
-            ["matrix", "Hook & CTA", null],
-          ] as const
-        ).map(([key, label, count]) => {
-          const active = planningTab === key;
-          return (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setPlanningTab(key)}
-              className={`relative flex items-center gap-2 px-4 py-3 text-xs font-bold transition sm:text-[13px] ${
-                active ? "text-white" : "text-slate-400 hover:text-slate-200"
-              }`}
-            >
-              <span>{label}</span>
-              {count !== null && (
-                <span
-                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                    active ? "bg-emerald-500/20 text-emerald-300" : "bg-slate-800/90 text-slate-400"
-                  }`}
-                >
-                  {count}
-                </span>
-              )}
-              {active && (
-                <span className="absolute bottom-0 left-3 right-3 h-0.5 rounded-full bg-emerald-400" />
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      {planningTab !== "matrix" ? (
-        <PlanningPoolsPanel
-          key={`${client.id}-${planningTab}`}
-          client={client}
-          activeView={planningTab}
-          onSwitchTab={(t) => setPlanningTab(t)}
-          onClientUpdated={() => onClientUpdated?.()}
-          onWorkspaceCreated={onWorkspaceCreated}
-          onToast={onToast}
-          onEpisodesDrafted={onEpisodeDrafted}
-        />
-      ) : (
-        <div className="space-y-5">
+    <div className="space-y-5">
       {/* 1. COMPACT TOP SUMMARY BAR (Single calm row) */}
       <div className="rounded-2xl border border-slate-800 bg-[#0D1524] p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1005,12 +943,10 @@ export function ModularPlanningView({
             className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-purple-500 px-4 py-2.5 text-xs font-black text-white hover:bg-purple-400 disabled:opacity-40"
           >
             <Zap className="h-4 w-4" />
-            {drafting === "auto_plan" ? "Membuat Script..." : "Kirim Auto-Plan → Step 2: Execution"}
+            {drafting === "auto_plan" ? "Membuat Script..." : "Kirim Auto-Plan → 5. Produksi & Tayang"}
           </button>
         </section>
       </div>
-        </div>
-      )}
     </div>
   );
 }

@@ -4,10 +4,11 @@ import React from "react";
 import {
   SlidersHorizontal,
   Lightbulb,
+  Users,
+  FileSpreadsheet,
   Clapperboard,
   ArrowRight,
   Plus,
-  BarChart3,
 } from "lucide-react";
 import {
   AutomationStatus,
@@ -45,34 +46,42 @@ export function CommandCenterView({
     {
       step: "1",
       title: "Setup Akun",
-      desc: "Hubungkan IG, target, paket bulanan & gaya video.",
+      desc: "IG, target, paket bulanan & gaya video.",
       icon: SlidersHorizontal,
       accent: "text-sky-400 bg-sky-500/10",
       target: "brand" as NavPage,
     },
     {
       step: "2",
-      title: "Ide & Pool",
-      desc: "Riset berita Indonesia, karakter tetap & niche viral dunia.",
+      title: "Ide & Berita",
+      desc: "Niche viral dunia + riset berita ID ber-skor.",
       icon: Lightbulb,
       accent: "text-amber-400 bg-amber-500/10",
-      target: "plan" as NavPage,
+      target: "ideas" as NavPage,
     },
     {
       step: "3",
-      title: "Produksi & Tayang",
-      desc: "Antrian render video, buat manual & publish ke IG.",
-      icon: Clapperboard,
-      accent: "text-emerald-400 bg-emerald-500/10",
-      target: "execute" as NavPage,
+      title: "Karakter",
+      desc: "Karakter utama, multi-cast, figuran & intro 5s.",
+      icon: Users,
+      accent: "text-purple-400 bg-purple-500/10",
+      target: "characters" as NavPage,
     },
     {
       step: "4",
-      title: "Hasil & Biaya",
-      desc: "Lihat grafik views, follower & total biaya AI.",
-      icon: BarChart3,
-      accent: "text-purple-400 bg-purple-500/10",
-      target: "results" as NavPage,
+      title: "Content Plan",
+      desc: "Auto-buat script + Prompt Image & Video.",
+      icon: FileSpreadsheet,
+      accent: "text-emerald-400 bg-emerald-500/10",
+      target: "plan" as NavPage,
+    },
+    {
+      step: "5",
+      title: "Produksi & Tayang",
+      desc: "Render video, buat manual & publish ke IG.",
+      icon: Clapperboard,
+      accent: "text-rose-400 bg-rose-500/10",
+      target: "execute" as NavPage,
     },
   ];
 
@@ -86,7 +95,7 @@ export function CommandCenterView({
           <h2 className="text-sm font-bold text-slate-300">Alur Kerja Cepat</h2>
           <span className="text-xs text-slate-500">Klik langkah mana saja untuk langsung mulai</span>
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {quickSteps.map((s) => {
             const Icon = s.icon;
             return (
@@ -218,21 +227,21 @@ export function CommandCenterView({
                     type="button"
                     onClick={() => {
                       onSelectWorkspace(c.id);
-                      onNavigate("plan");
+                      onNavigate("ideas");
                     }}
                     className="flex-1 rounded-xl bg-emerald-500/15 py-2 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500/25"
                   >
-                    Buka Ide &amp; Pool
+                    Buka Ide &amp; Berita
                   </button>
                   <button
                     type="button"
                     onClick={() => {
                       onSelectWorkspace(c.id);
-                      onNavigate("brand");
+                      onNavigate("plan");
                     }}
-                    className="rounded-xl border border-slate-700/80 px-4 py-2 text-xs font-semibold text-slate-300 transition hover:bg-slate-800 hover:text-white"
+                    className="rounded-xl border border-slate-700/80 px-3.5 py-2 text-xs font-semibold text-slate-300 transition hover:bg-slate-800 hover:text-white"
                   >
-                    Setup
+                    Content Plan
                   </button>
                 </div>
               </div>

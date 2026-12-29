@@ -632,7 +632,8 @@ export interface AiUsageLogEntry {
     | "topic_pool_research"
     | "topic_score_manual"
     | "character_pool_suggest"
-    | "bulk_pool_script";
+    | "bulk_pool_script"
+    | "content_plan_sheet";
   model: string;
   inputTokens: number;
   outputTokens: number;
@@ -825,12 +826,36 @@ export interface AccountBriefConfig {
 export interface PlanningCharacter {
   id: string;
   name: string;
-  role: "host" | "icon" | "co-host" | "customer" | "antagonist";
+  role: "host" | "icon" | "co-host" | "customer" | "antagonist" | "figuran";
   emoji: string;
   voice: "id-ID-ArdiNeural" | "id-ID-GadisNeural";
   visualSignature: string;
   personality: string;
+  introLine?: string;
+  isMain?: boolean;
   active: boolean;
+}
+
+export interface ContentPlanSheetItem {
+  id: string;
+  no: number;
+  format: string;
+  judul: string;
+  hook: string;
+  problemPain: string;
+  solutionRtb: string;
+  cta: string;
+  produkTopik: string;
+  promptImage: string;
+  promptVideo: string;
+  captionHashtags: string;
+  mainCharacterName?: string;
+  castNames?: string[];
+  usesRandomFiguran?: boolean;
+  sourceTopicId?: string;
+  sourceRefNote?: string;
+  status: "planned" | "sent_to_production";
+  createdAt: string;
 }
 
 export interface TopicScoreBreakdown {
@@ -872,7 +897,10 @@ export interface BrandKitJson {
   accountBrief?: AccountBriefConfig;
   selectedViralNicheIds?: string[];
   characterPool?: PlanningCharacter[];
+  allowRandomFiguran?: boolean;
+  figuranNotes?: string;
   topicPool?: TopicPoolItem[];
+  contentPlanSheet?: ContentPlanSheetItem[];
   aiUsage?: AiUsageSummary;
   colors?: {
     bgDark?: string;
@@ -941,4 +969,11 @@ export interface EpisodeRow {
   created_at: string;
 }
 
-export type NavPage = "command" | "brand" | "plan" | "execute" | "results";
+export type NavPage =
+  | "command"
+  | "brand"
+  | "ideas"
+  | "characters"
+  | "plan"
+  | "execute"
+  | "results";

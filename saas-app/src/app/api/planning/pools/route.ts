@@ -364,42 +364,51 @@ Niche: ${client.niche}
 Brief: ${briefCfg.brief}
 Format Mode: ${mode} (${mode === "cartoon-conversation" ? "MUST include 1 Main Human role='host' + 1 Cute Icon/Mascot role='icon' + 1 optional co-host/customer" : "Include 1 Main Host role='host' + 1 Cute Icon/Sidekick role='icon' + 1 Relatable Customer/Audience role='customer'"})
 
-Design 3 consistent reusable characters in Indonesian so every episode feels recognizable and builds loyal followers:
+Design 3 consistent reusable characters in Indonesian so every episode feels recognizable and builds loyal followers.
+For EACH character, also write a catchy 5-second Indonesian introduction line ("introLine", max 16 words, e.g. "Halo, aku Mas Digi! Host utama UMKM Menuju Digital, siap bongkar rahasia cuan tiap hari!").
 Return ONLY JSON:
-{"characters":[{"name":"...","role":"host","emoji":"🧑‍💻","voice":"id-ID-ArdiNeural","visualSignature":"Consistent appearance, outfit, glasses, props, brand colors","personality":"Speaking vibe, catchphrase, attitude","active":true}]}
-Allowed roles: "host","icon","co-host","customer","antagonist".
-Allowed voices: "id-ID-ArdiNeural" (Pria Jakarta) or "id-ID-GadisNeural" (Wanita Jakarta). Make host & icon have DIFFERENT voices!`,
-        maxTokens: 1100,
+{"characters":[{"name":"...","role":"host","emoji":"🧑‍💻","voice":"id-ID-ArdiNeural","visualSignature":"Consistent appearance, outfit, glasses, props, brand colors","personality":"Speaking vibe, catchphrase, attitude","introLine":"Halo, aku ...","isMain":true,"active":true}]}
+Allowed roles: "host","icon","co-host","customer","antagonist","figuran".
+Allowed voices: "id-ID-ArdiNeural" (Pria Jakarta) or "id-ID-GadisNeural" (Wanita Jakarta). Make host & icon have DIFFERENT voices! Set isMain=true on the FIRST main character only.`,
+        maxTokens: 1300,
         timeoutMs: 30_000,
         preferFast: true,
       });
       await recordClientAiUsage(client.id, "character_pool_suggest", model, usage);
 
       const parsed = parseClaudeJson<{ characters?: Array<Record<string, unknown>> }>(text);
+      const prevChars = Array.isArray(bk.characterPool) ? bk.characterPool : [];
+      const alreadyHasMain = prevChars.some((p) => p.isMain);
       const suggested: PlanningCharacter[] = (parsed.characters || []).map((c, idx) => {
         const rawRole = String(c.role || "host");
         const role: PlanningCharacter["role"] =
           rawRole === "icon" ||
           rawRole === "co-host" ||
           rawRole === "customer" ||
-          rawRole === "antagonist"
+          rawRole === "antagonist" ||
+          rawRole === "figuran"
             ? rawRole
             : "host";
         const voice: PlanningCharacter["voice"] =
           String(c.voice || "").includes("Gadis") ? "id-ID-GadisNeural" : "id-ID-ArdiNeural";
+        const nameStr = String(c.name || `Karakter ${idx + 1}`).trim();
         return {
           id: `char-${Date.now()}-${idx}`,
-          name: String(c.name || `Karakter ${idx + 1}`).trim(),
+          name: nameStr,
           role,
           emoji: String(c.emoji || (role === "icon" ? "✨" : "🧑‍💻")),
           voice,
           visualSignature: String(c.visualSignature || "").trim(),
           personality: String(c.personality || "").trim(),
+          introLine: String(
+            c.introLine ||
+              `Halo, saya ${nameStr}! Siap menemani konten ${client.name} biar makin seru dan gampang dipahami.`
+          ).trim(),
+          isMain: !alreadyHasMain && idx === 0,
           active: idx < 2,
         };
       });
 
-      const prevChars = Array.isArray(bk.characterPool) ? bk.characterPool : [];
       const merged = [...prevChars, ...suggested].slice(0, 12);
 
       await sb

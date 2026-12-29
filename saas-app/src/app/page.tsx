@@ -11,6 +11,8 @@ import {
 } from "@/lib/studio-types";
 import { StudioSidebar } from "@/components/StudioSidebar";
 import { CommandCenterView } from "@/components/CommandCenterView";
+import { PlanningPoolsPanel } from "@/components/PlanningPoolsPanel";
+import { ContentPlanSheetView } from "@/components/ContentPlanSheetView";
 import { ModularPlanningView } from "@/components/ModularPlanningView";
 import { ExecutionPipelineView } from "@/components/ExecutionPipelineView";
 import { MassiveEcommerceStudio } from "@/components/MassiveEcommerceStudio";
@@ -24,22 +26,30 @@ import { ScriptEditorModal } from "@/components/ScriptEditorModal";
 const PAGE_META: Record<NavPage, { title: string; subtitle: string }> = {
   command: {
     title: "Beranda",
-    subtitle: "Ringkasan semua akun dan langkah cepat",
+    subtitle: "Ringkasan semua akun dan alur produksi",
   },
   brand: {
     title: "1. Setup Akun",
     subtitle: "Hubungkan IG, target, paket bulanan, gaya video & warna brand",
   },
+  ideas: {
+    title: "2. Ide & Berita",
+    subtitle: "Pool Niche Viral Dunia + Brief Akun + Riset Berita Indonesia ber-skor",
+  },
+  characters: {
+    title: "3. Karakter",
+    subtitle: "Karakter Utama, Multi-Karakter, Random Figuran & Sample Intro 5 Detik",
+  },
   plan: {
-    title: "2. Ide & Pool",
-    subtitle: "Riset berita Indonesia, topik ber-skor, karakter tetap & niche viral dunia",
+    title: "4. Content Plan",
+    subtitle: "Gabungkan Ide + Karakter → Auto-Script, Prompt Image 4-Frame, Prompt Video & Export Excel",
   },
   execute: {
-    title: "3. Produksi & Tayang",
-    subtitle: "Antrian render & publish, atau buat konten manual",
+    title: "5. Produksi & Tayang",
+    subtitle: "Antrian render & publish ke IG, atau buat konten manual",
   },
   results: {
-    title: "4. Hasil & Biaya",
+    title: "6. Hasil & Biaya",
     subtitle: "Grafik views, followers, dan total biaya AI",
   },
 };
@@ -54,6 +64,7 @@ export default function ReelsStudioApp() {
   const [publishingId, setPublishingId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [planViewMode, setPlanViewMode] = useState<"sheet" | "matrix">("sheet");
   const [executeSubTab, setExecuteSubTab] = useState<"queue" | "manual">("queue");
   const [manualFormat, setManualFormat] = useState<"influencer" | "graphics" | "reality">("influencer");
 
@@ -378,23 +389,109 @@ export default function ReelsStudioApp() {
             </div>
           )}
 
-          {/* 2. IDE & POOL (SINGLE CLEAN LEVEL OF TABS — ZERO NESTING!) */}
-          {activePage === "plan" && activeClient && (
-            <ModularPlanningView
-              key={activeClient.id}
+          {/* 2. IDE & BERITA (UNIFIED: GLOBAL VIRAL NICHE POOL + BRIEF + LIVE NEWS + TOPIC POOL) */}
+          {activePage === "ideas" && activeClient && (
+            <PlanningPoolsPanel
+              key={`ideas-${activeClient.id}`}
               client={activeClient}
+              activeView="ideas"
+              onNavigate={setActivePage}
               onClientUpdated={() => loadData(selectedWorkspace)}
               onWorkspaceCreated={(newId) => {
                 setSelectedWorkspace(newId);
                 loadData(newId);
               }}
               onToast={setToast}
-              onEpisodeDrafted={() => {
+              onEpisodesDrafted={() => {
                 loadData(selectedWorkspace);
                 setExecuteSubTab("queue");
                 setActivePage("execute");
               }}
             />
+          )}
+
+          {/* 3. KARAKTER (DEDICATED: MULTI-CHARACTER + MAIN CHARACTER + RANDOM FIGURAN + 5s INTRO) */}
+          {activePage === "characters" && activeClient && (
+            <PlanningPoolsPanel
+              key={`chars-${activeClient.id}`}
+              client={activeClient}
+              activeView="characters"
+              onNavigate={setActivePage}
+              onClientUpdated={() => loadData(selectedWorkspace)}
+              onWorkspaceCreated={(newId) => {
+                setSelectedWorkspace(newId);
+                loadData(newId);
+              }}
+              onToast={setToast}
+              onEpisodesDrafted={() => {
+                loadData(selectedWorkspace);
+                setExecuteSubTab("queue");
+                setActivePage("execute");
+              }}
+            />
+          )}
+
+          {/* 4. CONTENT PLAN (PULLS ALL POOLS -> 11-COL PRODUCTION SHEET + SCRIPT + PROMPTS) */}
+          {activePage === "plan" && activeClient && (
+            <div className="space-y-5">
+              <div className="flex items-center gap-1 border-b border-slate-800/90">
+                <button
+                  type="button"
+                  onClick={() => setPlanViewMode("sheet")}
+                  className={`relative px-4 py-2.5 text-xs font-bold transition sm:text-[13px] ${
+                    planViewMode === "sheet" ? "text-white" : "text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  📋 Tabel Content Plan &amp; Prompt
+                  {planViewMode === "sheet" && (
+                    <span className="absolute bottom-0 left-3 right-3 h-0.5 rounded-full bg-emerald-400" />
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPlanViewMode("matrix")}
+                  className={`relative px-4 py-2.5 text-xs font-bold transition sm:text-[13px] ${
+                    planViewMode === "matrix" ? "text-white" : "text-slate-400 hover:text-slate-200"
+                  }`}
+                >
+                  🧠 Review Data AI (First Plan vs Auto-Plan)
+                  {planViewMode === "matrix" && (
+                    <span className="absolute bottom-0 left-3 right-3 h-0.5 rounded-full bg-emerald-400" />
+                  )}
+                </button>
+              </div>
+
+              {planViewMode === "sheet" ? (
+                <ContentPlanSheetView
+                  key={`sheet-${activeClient.id}`}
+                  client={activeClient}
+                  onClientUpdated={() => loadData(selectedWorkspace)}
+                  onNavigate={setActivePage}
+                  onToast={setToast}
+                  onSentToProduction={() => {
+                    loadData(selectedWorkspace);
+                    setExecuteSubTab("queue");
+                    setActivePage("execute");
+                  }}
+                />
+              ) : (
+                <ModularPlanningView
+                  key={`matrix-${activeClient.id}`}
+                  client={activeClient}
+                  onClientUpdated={() => loadData(selectedWorkspace)}
+                  onWorkspaceCreated={(newId) => {
+                    setSelectedWorkspace(newId);
+                    loadData(newId);
+                  }}
+                  onToast={setToast}
+                  onEpisodeDrafted={() => {
+                    loadData(selectedWorkspace);
+                    setExecuteSubTab("queue");
+                    setActivePage("execute");
+                  }}
+                />
+              )}
+            </div>
           )}
 
           {/* 3. PRODUKSI & TAYANG — Clean 2-tab view: Antrian Konten vs Buat Manual */}
