@@ -20,6 +20,9 @@ import {
   ChevronDown,
   Rocket,
   FolderPlus,
+  Check,
+  X,
+  ArrowRight,
 } from "lucide-react";
 import {
   AccountBriefConfig,
@@ -57,6 +60,7 @@ function sourceBadge(type: TopicPoolItem["sourceType"]) {
 export function PlanningPoolsPanel({
   client,
   activeView,
+  onSwitchTab,
   onClientUpdated,
   onWorkspaceCreated,
   onToast,
@@ -64,6 +68,7 @@ export function PlanningPoolsPanel({
 }: {
   client: ClientRow;
   activeView: PlanningPoolSubTab;
+  onSwitchTab?: (tab: PlanningPoolSubTab) => void;
   onClientUpdated: () => void;
   onWorkspaceCreated?: (newClientId: string) => void;
   onToast: (msg: string) => void;
@@ -125,10 +130,19 @@ export function PlanningPoolsPanel({
   const [cVisual, setCVisual] = useState("");
   const [cPersonality, setCPersonality] = useState("");
 
-  // === 4. Global Viral Niche Pool State ===
+  // === 4. Global Viral Niche Pool State (Multi-Select Pool + Clear Apply Flow) ===
   const [nicheCategory, setNicheCategory] = useState<string>("Semua");
   const [nicheSort, setNicheSort] = useState<"rank" | "views" | "rpm">("rank");
-  const [applyingNicheId, setApplyingNicheId] = useState<string | null>(null);
+  const [selectedNicheIds, setSelectedNicheIds] = useState<string[]>(() => {
+    if (Array.isArray(bk.selectedViralNicheIds) && bk.selectedViralNicheIds.length > 0) {
+      return bk.selectedViralNicheIds;
+    }
+    const matched = VIRAL_NICHE_POOL.find(
+      (n) => n.name.toLowerCase() === (client.niche || "").toLowerCase()
+    );
+    return matched ? [matched.id] : [];
+  });
+  const [applyingNiches, setApplyingNiches] = useState(false);
   const [creatingNicheId, setCreatingNicheId] = useState<string | null>(null);
 
   const currentBriefPayload: AccountBriefConfig = {
@@ -345,33 +359,74 @@ export function PlanningPoolsPanel({
     await persistBrandKitPatch({ characterPool: next });
   }
 
-  // === Apply Global Viral Niche ===
-  async function handleApplyViralNiche(niche: ViralNichePoolItem) {
-    setApplyingNicheId(niche.id);
+  // === Toggle & Apply Global Viral Niches (Multi-select + Explicit Apply) ===
+  async function handleToggleNiche(nicheId: string) {
+    const nextIds = selectedNicheIds.includes(nicheId)
+      ? selectedNicheIds.filter((id) => id !== nicheId)
+      : [...selectedNicheIds, nicheId];
+    setSelectedNicheIds(nextIds);
     try {
+      await persistBrandKitPatch({ selectedViralNicheIds: nextIds });
+    } catch {
+      // keep optimistic UI
+    }
+  }
+
+  async function handleApplySelectedNiches(andJumpToIdeas = true) {
+    const chosen = VIRAL_NICHE_POOL.filter((n) => selectedNicheIds.includes(n.id));
+    if (chosen.length === 0) {
+      onToast("Pilih minimal 1 niche di daftar bawah terlebih dahulu.");
+      return;
+    }
+    setApplyingNiches(true);
+    try {
+      const combinedBrief = chosen.map((n) => `[${n.name}] ${n.sampleBrief}`).join(" ");
+      const combinedKeywords = Array.from(
+        new Set(
+          chosen.flatMap((n) =>
+            n.sampleNewsKeywords
+              .split(",")
+              .map((k) => k.trim())
+              .filter(Boolean)
+          )
+        )
+      )
+        .slice(0, 6)
+        .join(", ");
+      const combinedPillars = Array.from(
+        new Set(chosen.flatMap((n) => n.samplePillars))
+      ).slice(0, 6);
+      const combinedNicheLabel =
+        chosen.length === 1
+          ? chosen[0].name
+          : chosen.map((n) => n.name.split(",")[0].trim()).join(" + ");
+
       const nextBrief: AccountBriefConfig = {
-        brief: niche.sampleBrief,
-        newsKeywords: niche.sampleNewsKeywords,
+        brief: combinedBrief,
+        newsKeywords: combinedKeywords,
         includeIndonesiaNews: true,
         includeHistoryEvergreen: true,
         regionFocus: "Indonesia",
         tone: "Edukatif cepat, retensi tinggi, cocok audiens Indonesia",
       };
-      const seededChars: PlanningCharacter[] = niche.starterCharacters.map((c, idx) => ({
-        ...c,
-        id: `char-niche-${Date.now()}-${idx}`,
-      }));
+
+      const seededChars: PlanningCharacter[] =
+        characters.length > 0
+          ? characters
+          : chosen[0].starterCharacters.map((c, idx) => ({
+              ...c,
+              id: `char-niche-${Date.now()}-${idx}`,
+            }));
 
       await persistBrandKitPatch(
         {
+          selectedViralNicheIds: selectedNicheIds,
           accountBrief: nextBrief,
-          videoFormatMode: niche.recommendedMode,
-          stylePreset: niche.recommendedStyle,
-          characterPool: characters.length > 0 ? characters : seededChars,
+          characterPool: seededChars,
         },
         {
-          niche: niche.name,
-          pillars: niche.samplePillars,
+          niche: combinedNicheLabel.slice(0, 140),
+          pillars: combinedPillars,
         }
       );
 
@@ -379,12 +434,15 @@ export function PlanningPoolsPanel({
       setNewsKeywords(nextBrief.newsKeywords);
       if (characters.length === 0) setCharacters(seededChars);
       onToast(
-        `Niche #${niche.rank} "${niche.name}" diterapkan ke ${client.name}! Klik "Riset Berita ID + Sejarah" untuk langsung isi Topic Pool.`
+        `✅ ${chosen.length} Niche diterapkan ke Brief & Keyword Berita ${client.name}! Sekarang klik "Riset Berita ID + Sejarah" untuk menghasilkan judul.`
       );
+      if (andJumpToIdeas) {
+        onSwitchTab?.("topics");
+      }
     } catch (e) {
       onToast(`Error: ${e instanceof Error ? e.message : "gagal menerapkan niche"}`);
     } finally {
-      setApplyingNicheId(null);
+      setApplyingNiches(false);
     }
   }
 
@@ -489,13 +547,26 @@ export function PlanningPoolsPanel({
             className="flex w-full items-center justify-between gap-3 px-5 py-4 text-left hover:bg-slate-900/50"
           >
             <div className="min-w-0">
-              <div className="flex items-center gap-2 text-sm font-extrabold text-white">
+              <div className="flex flex-wrap items-center gap-2 text-sm font-extrabold text-white">
                 <Newspaper className="h-4 w-4 text-emerald-400" />
                 Brief Akun &amp; Sumber Riset Berita Indonesia — {client.name}
               </div>
               <p className="mt-0.5 truncate text-xs text-slate-400">
                 {brief || "Atur arah konten, niche, dan kata kunci berita Indonesia hari ini."}
               </p>
+              {selectedNicheIds.length > 0 && (
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10px] font-bold text-slate-500">Niche Aktif:</span>
+                  {VIRAL_NICHE_POOL.filter((n) => selectedNicheIds.includes(n.id)).map((n) => (
+                    <span
+                      key={n.id}
+                      className="rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-300"
+                    >
+                      #{n.rank} {n.name}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
             <div className="flex shrink-0 items-center gap-2">
               {includeIndonesiaNews && (
@@ -1053,27 +1124,98 @@ export function PlanningPoolsPanel({
   }
 
   // =========================================================================
-  // VIEW 3: GLOBAL VIRAL NICHE POOL (RANK, VOLUME, SCORE & 1-CLICK LAUNCH)
+  // VIEW 3: GLOBAL VIRAL NICHE POOL (MULTI-SELECT + CLEAR APPLIED SUMMARY)
   // =========================================================================
+  const chosenNiches = VIRAL_NICHE_POOL.filter((n) => selectedNicheIds.includes(n.id));
+
   return (
-    <section className="rounded-2xl border border-slate-800 bg-[#0D1524] p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h3 className="flex items-center gap-2 text-base font-extrabold text-white">
-            <Globe2 className="h-4 w-4 text-amber-400" />
-            Global Viral Niche Pool — Top {VIRAL_NICHE_POOL.length} Dunia &amp; Indonesia
-          </h3>
-          <p className="mt-0.5 text-xs text-slate-400">
-            Kumpulan niche akun konten paling viral di dunia lengkap dengan <strong>Rank</strong>, <strong>Monthly Volume</strong>, <strong>Viral Score (0–100)</strong>, dan estimasi nilai sponsor per 1,000,000 views.
-          </p>
+    <section className="space-y-4">
+      {/* CLEAR STICKY SUMMARY BAR: SHOWS EXACTLY WHICH NICHES ARE CHOSEN & WHAT HAPPENS NEXT */}
+      <div className="rounded-2xl border border-emerald-500/30 bg-[#0F1A2B] p-5 space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2 text-sm font-extrabold text-white">
+              <Globe2 className="h-4 w-4 text-emerald-400" />
+              Niche Terpilih untuk {client.name} ({chosenNiches.length})
+            </div>
+            <p className="mt-0.5 text-xs text-slate-400">
+              1) Pilih 1 atau lebih niche di bawah → 2) Klik{" "}
+              <strong className="text-emerald-300">Terapkan ke Brief &amp; Buka Ide</strong>{" "}
+              untuk otomatis mengisi <strong>Brief Akun</strong>,{" "}
+              <strong>Keyword Berita ID</strong>, dan <strong>Pilar Konten</strong> (gaya video kamu tetap aman).
+            </p>
+          </div>
+
+          <button
+            type="button"
+            disabled={applyingNiches || chosenNiches.length === 0}
+            onClick={() => handleApplySelectedNiches(true)}
+            className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-extrabold text-slate-950 shadow-lg shadow-emerald-500/15 transition hover:bg-emerald-400 disabled:opacity-40"
+          >
+            {applyingNiches ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Rocket className="h-4 w-4" />
+            )}
+            {applyingNiches
+              ? "Menerapkan..."
+              : `Terapkan ${chosenNiches.length > 0 ? chosenNiches.length : ""} Niche ke Brief & Buka Ide`}
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
         </div>
 
-        <div className="flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-950/70 p-1 text-[11px] font-bold">
+        {chosenNiches.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-slate-700/80 bg-slate-950/40 px-4 py-3 text-xs text-slate-400">
+            Belum ada niche dipilih. Klik tombol <strong className="text-white">+ Pilih</strong> pada niche di daftar bawah untuk menandainya.
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2">
+            {chosenNiches.map((n) => (
+              <span
+                key={n.id}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-200"
+              >
+                <span className="text-amber-300">#{n.rank}</span>
+                <span>{n.name}</span>
+                <button
+                  type="button"
+                  onClick={() => handleToggleNiche(n.id)}
+                  className="ml-0.5 rounded-full p-0.5 text-emerald-300 hover:bg-emerald-500/20 hover:text-white"
+                  title="Hapus pilihan"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </span>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* FILTER & SORT TOOLBAR */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {nicheCategories.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setNicheCategory(cat)}
+              className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition ${
+                nicheCategory === cat
+                  ? "border-amber-400/50 bg-amber-500/15 text-amber-200"
+                  : "border-slate-800 bg-slate-900/60 text-slate-400 hover:text-white"
+              }`}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+
+        <div className="flex items-center gap-1 rounded-xl border border-slate-800 bg-[#0F172A] p-1 text-xs font-semibold">
           {(
             [
-              ["rank", "🏆 Rank & Score"],
-              ["views", "👁️ Volume Views"],
-              ["rpm", "💰 Nilai Rp"],
+              ["rank", "Rank"],
+              ["views", "Views"],
+              ["rpm", "Nilai Rp"],
             ] as const
           ).map(([key, label]) => (
             <button
@@ -1082,7 +1224,7 @@ export function PlanningPoolsPanel({
               onClick={() => setNicheSort(key)}
               className={`rounded-lg px-2.5 py-1 transition ${
                 nicheSort === key
-                  ? "bg-amber-400 text-slate-950"
+                  ? "bg-amber-400 text-slate-950 font-bold"
                   : "text-slate-400 hover:text-white"
               }`}
             >
@@ -1092,101 +1234,101 @@ export function PlanningPoolsPanel({
         </div>
       </div>
 
-      {/* Category Filter */}
-      <div className="flex flex-wrap items-center gap-1.5">
-        {nicheCategories.map((cat) => (
-          <button
-            key={cat}
-            type="button"
-            onClick={() => setNicheCategory(cat)}
-            className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
-              nicheCategory === cat
-                ? "border-amber-400/50 bg-amber-500/15 text-amber-200"
-                : "border-slate-800 bg-slate-900/60 text-slate-400 hover:text-white"
-            }`}
-          >
-            {cat}
-          </button>
-        ))}
-      </div>
-
       {/* Clean Ranked Leaderboard Table/List */}
       <div className="divide-y divide-slate-800/70 overflow-hidden rounded-2xl border border-slate-800/80 bg-[#0B1221]">
-        {sortedNiches.map((n) => (
-          <div
-            key={n.id}
-            className="flex flex-col gap-3 p-4 sm:p-5 transition hover:bg-slate-900/50 lg:flex-row lg:items-center lg:justify-between"
-          >
-            <div className="flex items-start gap-3.5 min-w-0 flex-1">
-              <div className="flex shrink-0 flex-col items-center gap-1 pt-0.5">
-                <span className="text-sm font-black text-amber-300">#{n.rank}</span>
-                <span
-                  className={`rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${scoreColor(
-                    n.viralScore
-                  )}`}
-                >
-                  {n.viralScore}
-                </span>
-              </div>
-
-              <div className="min-w-0 flex-1 space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-bold text-white sm:text-[15px]">{n.name}</span>
-                  <span className="text-[11px] font-medium text-slate-400">· {n.category}</span>
-                </div>
-                <p className="text-xs text-slate-400">{n.whyItWorks}</p>
-
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-xs text-slate-400">
-                  <span>
-                    <TrendingUp className="mr-1 inline h-3.5 w-3.5 text-emerald-400" />
-                    <strong className="text-white">{formatNum(n.monthlyViewsVolume)}</strong> views/bln
-                  </span>
-                  <span>
-                    <strong className="text-amber-300">{formatRupiah(n.monetizationRpmIdr)}</strong> / 1M views
-                  </span>
-                  <span>
-                    Kompetisi <strong className="text-slate-200">{n.competition}</strong>
-                  </span>
-                  <span className="hidden sm:inline text-slate-500">
-                    Ref: {n.worldReferences.slice(0, 3).join(", ")}
+        {sortedNiches.map((n) => {
+          const isSelected = selectedNicheIds.includes(n.id);
+          return (
+            <div
+              key={n.id}
+              className={`flex flex-col gap-3 p-4 sm:p-5 transition lg:flex-row lg:items-center lg:justify-between ${
+                isSelected ? "bg-emerald-500/[0.07]" : "hover:bg-slate-900/50"
+              }`}
+            >
+              <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                <div className="flex shrink-0 flex-col items-center gap-1 pt-0.5">
+                  <span className="text-sm font-black text-amber-300">#{n.rank}</span>
+                  <span
+                    className={`rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${scoreColor(
+                      n.viralScore
+                    )}`}
+                  >
+                    {n.viralScore}
                   </span>
                 </div>
-              </div>
-            </div>
 
-            <div className="flex shrink-0 items-center gap-2">
-              <button
-                type="button"
-                disabled={applyingNicheId === n.id}
-                onClick={() => handleApplyViralNiche(n)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
-              >
-                {applyingNicheId === n.id ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
-                  <Rocket className="h-3.5 w-3.5" />
-                )}
-                Pakai
-              </button>
-              {onWorkspaceCreated && (
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-bold text-white sm:text-[15px]">{n.name}</span>
+                    {isSelected && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                        <Check className="h-3 w-3" /> Dipilih
+                      </span>
+                    )}
+                    <span className="text-[11px] font-medium text-slate-400">· {n.category}</span>
+                  </div>
+                  <p className="text-xs text-slate-400">{n.whyItWorks}</p>
+
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1 text-xs text-slate-400">
+                    <span>
+                      <TrendingUp className="mr-1 inline h-3.5 w-3.5 text-emerald-400" />
+                      <strong className="text-white">{formatNum(n.monthlyViewsVolume)}</strong> views/bln
+                    </span>
+                    <span>
+                      <strong className="text-amber-300">{formatRupiah(n.monetizationRpmIdr)}</strong> / 1M views
+                    </span>
+                    <span>
+                      Kompetisi <strong className="text-slate-200">{n.competition}</strong>
+                    </span>
+                    <span className="hidden sm:inline text-slate-500">
+                      Ref: {n.worldReferences.slice(0, 3).join(", ")}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-2">
                 <button
                   type="button"
-                  disabled={creatingNicheId === n.id}
-                  onClick={() => handleCreateWorkspaceFromNiche(n)}
-                  className="inline-flex items-center gap-1 rounded-xl border border-slate-700/80 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:bg-slate-800 hover:text-white disabled:opacity-50"
-                  title="Buat akun baru dari niche ini"
+                  onClick={() => handleToggleNiche(n.id)}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                    isSelected
+                      ? "border border-emerald-400/60 bg-emerald-500/20 text-emerald-200 hover:bg-emerald-500/30"
+                      : "bg-emerald-500 text-slate-950 hover:bg-emerald-400"
+                  }`}
                 >
-                  {creatingNicheId === n.id ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  {isSelected ? (
+                    <>
+                      <Check className="h-3.5 w-3.5" />
+                      Dipilih
+                    </>
                   ) : (
-                    <FolderPlus className="h-3.5 w-3.5 text-amber-400" />
+                    <>
+                      <Plus className="h-3.5 w-3.5" />
+                      Pilih
+                    </>
                   )}
-                  Akun Baru
                 </button>
-              )}
+                {onWorkspaceCreated && (
+                  <button
+                    type="button"
+                    disabled={creatingNicheId === n.id}
+                    onClick={() => handleCreateWorkspaceFromNiche(n)}
+                    className="inline-flex items-center gap-1 rounded-xl border border-slate-700/80 px-3 py-2 text-xs font-semibold text-slate-300 transition hover:bg-slate-800 hover:text-white disabled:opacity-50"
+                    title="Buat akun baru khusus untuk niche ini"
+                  >
+                    {creatingNicheId === n.id ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <FolderPlus className="h-3.5 w-3.5 text-amber-400" />
+                    )}
+                    Akun Baru
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </section>
   );

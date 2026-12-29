@@ -870,6 +870,7 @@ export interface BrandKitJson {
   contentPackage?: ContentPackageConfig;
   consistentCharacter?: ConsistentCharacterConfig;
   accountBrief?: AccountBriefConfig;
+  selectedViralNicheIds?: string[];
   characterPool?: PlanningCharacter[];
   topicPool?: TopicPoolItem[];
   aiUsage?: AiUsageSummary;

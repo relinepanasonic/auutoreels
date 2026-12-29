@@ -386,6 +386,7 @@ export function ModularPlanningView({
           key={`${client.id}-${planningTab}`}
           client={client}
           activeView={planningTab}
+          onSwitchTab={(t) => setPlanningTab(t)}
           onClientUpdated={() => onClientUpdated?.()}
           onWorkspaceCreated={onWorkspaceCreated}
           onToast={onToast}
