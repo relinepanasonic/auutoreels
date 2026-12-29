@@ -47,7 +47,7 @@ async function fetchIndonesiaGoogleNews(keywords: string[]): Promise<LiveNewsHea
           q
         )}&hl=id&gl=ID&ceid=ID:id`;
         const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 6500);
+        const timer = setTimeout(() => ctrl.abort(), 4000);
         const res = await fetch(url, {
           signal: ctrl.signal,
           headers: { "User-Agent": "Mozilla/5.0 (compatible; AutomationCartoonReels/1.0)" },
@@ -230,8 +230,9 @@ Return ONLY JSON:
       const { text, model, usage } = await createClaudeText({
         system,
         userPrompt,
-        maxTokens: 2800,
-        timeoutMs: 65_000,
+        maxTokens: 2400,
+        timeoutMs: 40_000,
+        preferFast: true,
       });
       await recordClientAiUsage(client.id, "topic_pool_research", model, usage);
 
@@ -309,7 +310,8 @@ Notes: "${manualFact || "-"}"
 Evaluate this title critically (0-100 each) and write a sharper 3-second Indonesian hookIdea:
 {"hookIdea":"...","factSummary":"...","score":{"hookPower":85,"trendFreshness":78,"dopaminePotential":84,"brandFit":90,"rationale":"1-sentence Indonesian feedback"}}`,
         maxTokens: 600,
-        timeoutMs: 35_000,
+        timeoutMs: 25_000,
+        preferFast: true,
       });
       await recordClientAiUsage(client.id, "topic_score_manual", model, usage);
 
@@ -368,7 +370,8 @@ Return ONLY JSON:
 Allowed roles: "host","icon","co-host","customer","antagonist".
 Allowed voices: "id-ID-ArdiNeural" (Pria Jakarta) or "id-ID-GadisNeural" (Wanita Jakarta). Make host & icon have DIFFERENT voices!`,
         maxTokens: 1100,
-        timeoutMs: 40_000,
+        timeoutMs: 30_000,
+        preferFast: true,
       });
       await recordClientAiUsage(client.id, "character_pool_suggest", model, usage);
 
