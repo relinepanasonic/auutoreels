@@ -857,7 +857,7 @@ export function PlanningPoolsPanel({
                         <button
                           type="button"
                           onClick={() => handleToggleNiche(n.id)}
-                          className={`inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-bold transition ${
+                          className={`inline-flex w-24 items-center justify-center gap-1 rounded-xl py-1.5 text-xs font-bold transition ${
                             isSelected
                               ? "border border-emerald-400/60 bg-emerald-500/20 text-emerald-200"
                               : "bg-emerald-500 text-slate-950 hover:bg-emerald-400"
@@ -871,7 +871,7 @@ export function PlanningPoolsPanel({
                             type="button"
                             disabled={creatingNicheId === n.id}
                             onClick={() => handleCreateWorkspaceFromNiche(n)}
-                            className="inline-flex items-center gap-1 rounded-xl border border-slate-700/80 px-2.5 py-1.5 text-[11px] font-semibold text-slate-300 hover:bg-slate-800 hover:text-white disabled:opacity-50"
+                            className="inline-flex w-28 items-center justify-center gap-1 rounded-xl border border-slate-700/80 py-1.5 text-[11px] font-semibold text-slate-300 hover:bg-slate-800 hover:text-white disabled:opacity-50"
                           >
                             {creatingNicheId === n.id ? (
                               <Loader2 className="h-3 w-3 animate-spin" />
@@ -1115,15 +1115,24 @@ export function PlanningPoolsPanel({
             </div>
 
             {selectedTopicIds.length > 0 && (
-              <button
-                type="button"
-                disabled={bulkGenerating}
-                onClick={() => handleBulkGenerate()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-amber-400 px-4 py-2 text-xs font-black text-slate-950 hover:bg-amber-300 disabled:opacity-50"
-              >
-                {bulkGenerating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Zap className="h-3.5 w-3.5" />}
-                Buat {selectedTopicIds.length} Script Langsung
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSelectedTopicIds([])}
+                  className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-400 hover:text-white"
+                >
+                  Batal ({selectedTopicIds.length})
+                </button>
+                <button
+                  type="button"
+                  disabled={bulkGenerating}
+                  onClick={() => handleBulkGenerate()}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-extrabold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+                >
+                  {bulkGenerating ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Zap className="h-3.5 w-3.5" />}
+                  Buat {selectedTopicIds.length} Script → Produksi
+                </button>
+              </div>
             )}
           </div>
 
@@ -1151,18 +1160,18 @@ export function PlanningPoolsPanel({
                 return (
                   <div
                     key={item.id}
-                    className={`p-4 sm:p-5 transition ${
-                      checked ? "bg-amber-500/[0.06]" : "hover:bg-slate-900/50"
+                    className={`group p-4 sm:px-5 sm:py-4 transition ${
+                      checked ? "bg-emerald-500/[0.06]" : "hover:bg-slate-900/50"
                     }`}
                   >
-                    <div className="flex items-start gap-3.5">
+                    <div className="flex items-center gap-3.5">
                       <button
                         type="button"
                         onClick={() => toggleSelectTopic(item.id)}
-                        className="mt-1 text-slate-500 hover:text-amber-300"
+                        className="shrink-0 text-slate-500 transition hover:text-emerald-300"
                       >
                         {checked ? (
-                          <CheckSquare className="h-4 w-4 text-amber-400" />
+                          <CheckSquare className="h-4 w-4 text-emerald-400" />
                         ) : (
                           <Square className="h-4 w-4" />
                         )}
@@ -1178,15 +1187,28 @@ export function PlanningPoolsPanel({
                       </div>
 
                       <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-400">
                           <span className="font-semibold text-slate-300">{badge.label}</span>
                           {item.sourceName && (
                             <>
-                              <span>·</span>
-                              <span>
-                                {item.sourceName}
-                                {item.sourceDate ? ` (${item.sourceDate})` : ""}
-                              </span>
+                              <span className="text-slate-600">·</span>
+                              {item.sourceUrl && item.sourceUrl.startsWith("http") ? (
+                                <a
+                                  href={item.sourceUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="inline-flex items-center gap-1 text-slate-400 underline-offset-2 hover:text-sky-300 hover:underline"
+                                >
+                                  {item.sourceName}
+                                  {item.sourceDate ? ` (${item.sourceDate})` : ""}
+                                  <ExternalLink className="h-3 w-3" />
+                                </a>
+                              ) : (
+                                <span>
+                                  {item.sourceName}
+                                  {item.sourceDate ? ` (${item.sourceDate})` : ""}
+                                </span>
+                              )}
                             </>
                           )}
                           {item.status !== "pool" && (
@@ -1201,10 +1223,12 @@ export function PlanningPoolsPanel({
                         </div>
 
                         {item.hookIdea && (
-                          <div className="text-xs text-slate-300">&ldquo;{item.hookIdea}&rdquo;</div>
+                          <div className="line-clamp-1 text-xs text-slate-400">
+                            &ldquo;{item.hookIdea}&rdquo;
+                          </div>
                         )}
 
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1 text-[11px] text-slate-500">
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 pt-0.5 text-[11px] text-slate-500">
                           <span>Hook {sc.hookPower}</span>
                           <span>·</span>
                           <span>Trend {sc.trendFreshness}</span>
@@ -1215,30 +1239,22 @@ export function PlanningPoolsPanel({
                         </div>
                       </div>
 
-                      <div className="flex shrink-0 items-center gap-1.5">
+                      {/* Pixel-Aligned Right Action Column (Zero Zig-Zag!) */}
+                      <div className="flex shrink-0 items-center gap-2">
                         <button
                           type="button"
                           disabled={bulkGenerating}
                           onClick={() => handleBulkGenerate([item.id])}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+                          className="inline-flex w-24 items-center justify-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-500/12 py-2 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500 hover:text-slate-950 disabled:opacity-50"
                         >
                           <Zap className="h-3.5 w-3.5" />
                           Buat
                         </button>
-                        {item.sourceUrl && item.sourceUrl.startsWith("http") && (
-                          <a
-                            href={item.sourceUrl}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="rounded-lg p-2 text-slate-500 hover:bg-slate-800 hover:text-white"
-                          >
-                            <ExternalLink className="h-3.5 w-3.5" />
-                          </a>
-                        )}
                         <button
                           type="button"
                           onClick={() => handleDeleteTopic(item.id)}
-                          className="rounded-lg p-2 text-slate-500 hover:bg-rose-500/10 hover:text-rose-400"
+                          className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 opacity-50 transition hover:bg-rose-500/10 hover:text-rose-400 group-hover:opacity-100"
+                          title="Hapus ide"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>

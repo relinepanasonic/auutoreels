@@ -467,9 +467,9 @@ export function ContentPlanSheetView({
                       <button
                         type="button"
                         onClick={() => setExpandedId(isOpen ? null : row.id)}
-                        className="inline-flex items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-800"
+                        className="inline-flex w-36 items-center justify-center gap-1.5 rounded-xl border border-slate-700/80 bg-slate-900 py-2 text-xs font-semibold text-slate-200 transition hover:bg-slate-800"
                       >
-                        {isOpen ? "Tutup" : "Lihat Script & Prompt"}
+                        {isOpen ? "Tutup Detail" : "Prompt & Script"}
                         {isOpen ? (
                           <ChevronUp className="h-3.5 w-3.5" />
                         ) : (
@@ -480,19 +480,19 @@ export function ContentPlanSheetView({
                         type="button"
                         disabled={sendingId === row.id}
                         onClick={() => handleSendToProduction(row)}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
+                        className="inline-flex w-36 items-center justify-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 py-2 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500 hover:text-slate-950 disabled:opacity-50"
                       >
                         {sendingId === row.id ? (
                           <Loader2 className="h-3.5 w-3.5 animate-spin" />
                         ) : (
                           <Send className="h-3.5 w-3.5" />
                         )}
-                        Kirim ke Produksi
+                        Kirim Produksi
                       </button>
                       <button
                         type="button"
                         onClick={() => handleDeleteRow(row.id)}
-                        className="rounded-lg p-2 text-slate-500 hover:bg-rose-500/10 hover:text-rose-400"
+                        className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-500 opacity-50 transition hover:bg-rose-500/10 hover:text-rose-400 hover:opacity-100"
                         title="Hapus baris"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
