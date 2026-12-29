@@ -64,6 +64,17 @@ export async function POST(req: Request) {
       videoFormatMode?: string;
       stylePreset?: string;
       styleNotes?: string;
+      accountBrief?: { brief?: string };
+      characterPool?: Array<{
+        id: string;
+        name: string;
+        role: "host" | "icon" | "co-host" | "customer" | "antagonist";
+        emoji: string;
+        voice: "id-ID-ArdiNeural" | "id-ID-GadisNeural";
+        visualSignature: string;
+        personality: string;
+        active: boolean;
+      }>;
       growthGoal?: Record<string, unknown>;
     };
     const generated = await generateEpisodeWithClaude({
@@ -77,6 +88,8 @@ export async function POST(req: Request) {
       videoFormatMode: bk.videoFormatMode,
       stylePreset: bk.stylePreset,
       styleNotes: bk.styleNotes,
+      accountBrief: bk.accountBrief?.brief,
+      characterPool: bk.characterPool,
       growthGoal: bk.growthGoal,
       analyticsContext,
     });

@@ -5,9 +5,11 @@ import { dispatchCloudRender } from "@/lib/github-dispatch";
 import { createClaudeText, parseClaudeJson, recordClientAiUsage } from "@/lib/claude";
 import { renderGraphicSlidePng } from "@/lib/graphic-renderer";
 import {
+  BrandKitJson,
   ContentPackageConfig,
   GraphicProjectData,
   GraphicSlideSpec,
+  TopicPoolItem,
   normalizeContentPackage,
 } from "@/lib/studio-types";
 
@@ -167,13 +169,33 @@ export async function GET(req: Request) {
       const body = sourceBlock?.bodies?.[dayIdx % Math.max(1, sourceBlock.bodies.length)];
       const cta = sourceBlock?.ctas?.[0];
 
+      const bkFull = (c.brand_kit || {}) as BrandKitJson;
+      const unusedPoolTopics = (bkFull.topicPool || [])
+        .filter((t) => t.status === "pool")
+        .sort((a, b) => (b.score?.total || 0) - (a.score?.total || 0));
+      const pickedPoolTopic: TopicPoolItem | undefined = unusedPoolTopics[0];
+
       const pillars: string[] =
         Array.isArray(c.pillars) && c.pillars.length > 0 ? c.pillars : ["ARSIP DIGITAL"];
-      const pillar = pillars[dayIdx % pillars.length];
-      const topic =
-        hook && body
-          ? `[DAILY AUTOLOOP] HOOK: "${hook.text}" | BODY (${body.format}): ${body.title} — ${body.outline} | CTA: ${cta?.whatToDo || "Follow & Save"}`
-          : `[DAILY AUTOLOOP] Topik viral terbaru untuk ${c.niche} (${pillar})`;
+      const pillar = pickedPoolTopic?.pillar || pillars[dayIdx % pillars.length];
+      const topic = pickedPoolTopic
+        ? `[TOPIC POOL SCORE ${pickedPoolTopic.score?.total || 85}/100] ${pickedPoolTopic.title}${
+            pickedPoolTopic.hookIdea ? ` | HOOK: ${pickedPoolTopic.hookIdea}` : ""
+          }${pickedPoolTopic.factSummary ? ` | FACTS: ${pickedPoolTopic.factSummary}` : ""}`
+        : hook && body
+        ? `[DAILY AUTOLOOP] HOOK: "${hook.text}" | BODY (${body.format}): ${body.title} — ${body.outline} | CTA: ${cta?.whatToDo || "Follow & Save"}`
+        : `[DAILY AUTOLOOP] Topik viral terbaru untuk ${c.niche} (${pillar})`;
+
+      const markPickedTopicUsed = async () => {
+        if (!pickedPoolTopic || !Array.isArray(bkFull.topicPool)) return;
+        const nextPool = bkFull.topicPool.map((t) =>
+          t.id === pickedPoolTopic.id ? { ...t, status: "used" as const } : t
+        );
+        await sb
+          .from("clients")
+          .update({ brand_kit: { ...bkFull, topicPool: nextPool } })
+          .eq("id", c.id);
+      };
 
       // ── BRANCH A: Automatic 4:5 Feed or Multi-Slide Carousel (Rp0 render!) ──
       if (todayFormat === "feed" || todayFormat === "carousel") {
@@ -296,6 +318,7 @@ Return EXACT JSON with "title", "hookText", "caption", and "slides" array of EXA
           throw new Error(gErr?.message || "Graphic queue insert failed");
         }
 
+        await markPickedTopicUsed();
         summary.push({
           client: c.client_slug,
           status,
@@ -310,12 +333,7 @@ Return EXACT JSON with "title", "hookText", "caption", and "slides" array of EXA
 
       // ── BRANCH B: Automatic 9:16 Cartoon Reel (Claude + GitHub Actions Cloud Render) ──
       const epSlug = `auto-${Date.now().toString().slice(-6)}`;
-      const bk = (c.brand_kit || {}) as {
-        videoFormatMode?: string;
-        stylePreset?: string;
-        styleNotes?: string;
-        growthGoal?: Record<string, unknown>;
-      };
+      const bk = bkFull;
 
       const generated = await generateEpisodeWithClaude({
         clientSlug: c.client_slug,
@@ -328,9 +346,13 @@ Return EXACT JSON with "title", "hookText", "caption", and "slides" array of EXA
         videoFormatMode: bk.videoFormatMode,
         stylePreset: bk.stylePreset,
         styleNotes: bk.styleNotes,
+        accountBrief: bk.accountBrief?.brief,
+        characterPool: bk.characterPool,
+        sourceContext: pickedPoolTopic?.factSummary,
         growthGoal: bk.growthGoal,
         analyticsContext,
       });
+      await markPickedTopicUsed();
 
       const { _aiMeta, ...episodePayload } = generated;
       if (_aiMeta) {

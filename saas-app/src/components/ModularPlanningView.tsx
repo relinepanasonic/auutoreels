@@ -25,6 +25,7 @@ import {
   formatNum,
   formatRupiah,
 } from "@/lib/studio-types";
+import { PlanningPoolsPanel, PlanningPoolSubTab } from "@/components/PlanningPoolsPanel";
 
 const HOOK_SOURCES: HookSource[] = [
   "Best Organic",
@@ -51,13 +52,18 @@ const BODY_FORMATS: BodyFormat[] = [
 
 export function ModularPlanningView({
   client,
+  onClientUpdated,
+  onWorkspaceCreated,
   onToast,
   onEpisodeDrafted,
 }: {
   client: ClientRow;
+  onClientUpdated?: () => void;
+  onWorkspaceCreated?: (newClientId: string) => void;
   onToast: (msg: string) => void;
   onEpisodeDrafted: () => void;
 }) {
+  const [planningTab, setPlanningTab] = useState<PlanningPoolSubTab | "matrix">("topics");
   const [plan, setPlan] = useState<ContentPlanRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -328,8 +334,58 @@ export function ModularPlanningView({
     Math.max(1, plan.auto_plan.bodies.length) *
     Math.max(1, plan.auto_plan.ctas.length);
 
+  const topicCount = Array.isArray(client.brand_kit?.topicPool)
+    ? client.brand_kit!.topicPool!.length
+    : 0;
+  const charCount = Array.isArray(client.brand_kit?.characterPool)
+    ? client.brand_kit!.characterPool!.filter((c) => c.active).length
+    : 0;
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
+      {/* CLEAN 4-PILL PLANNING POOL NAVIGATION */}
+      <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-slate-800 bg-[#0D1524] p-1.5">
+        {(
+          [
+            ["topics", `📰 Brief & Topic Pool (${topicCount})`],
+            ["characters", `🎭 Character Pool (${charCount})`],
+            ["niches", "🌍 Viral Niche Pool (Top 15)"],
+            ["matrix", "📋 Hook × Body × CTA Plan"],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setPlanningTab(key)}
+            className={`rounded-xl px-3.5 py-2 text-xs font-extrabold transition ${
+              planningTab === key
+                ? key === "topics"
+                  ? "bg-emerald-500 text-slate-950"
+                  : key === "characters"
+                  ? "bg-purple-500 text-slate-950"
+                  : key === "niches"
+                  ? "bg-amber-400 text-slate-950"
+                  : "bg-sky-500 text-slate-950"
+                : "text-slate-400 hover:bg-slate-900 hover:text-white"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {planningTab !== "matrix" ? (
+        <PlanningPoolsPanel
+          key={`${client.id}-${planningTab}`}
+          client={client}
+          activeView={planningTab}
+          onClientUpdated={() => onClientUpdated?.()}
+          onWorkspaceCreated={onWorkspaceCreated}
+          onToast={onToast}
+          onEpisodesDrafted={onEpisodeDrafted}
+        />
+      ) : (
+        <div className="space-y-5">
       {/* 1. COMPACT TOP SUMMARY BAR (Single calm row) */}
       <div className="rounded-2xl border border-slate-800 bg-[#0D1524] p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -945,6 +1001,8 @@ export function ModularPlanningView({
           </button>
         </section>
       </div>
+        </div>
+      )}
     </div>
   );
 }

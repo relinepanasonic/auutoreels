@@ -1,5 +1,9 @@
 import { createClaudeText, parseClaudeJson } from "@/lib/claude";
-import { GrowthGoalConfig, computeGrowthBlueprint } from "@/lib/studio-types";
+import {
+  GrowthGoalConfig,
+  PlanningCharacter,
+  computeGrowthBlueprint,
+} from "@/lib/studio-types";
 
 export interface GenerateScriptInput {
   clientSlug: string;
@@ -12,6 +16,9 @@ export interface GenerateScriptInput {
   videoFormatMode?: "motion-graphic" | "cartoon-conversation" | "human-ai" | string;
   stylePreset?: string;
   styleNotes?: string;
+  accountBrief?: string;
+  characterPool?: PlanningCharacter[];
+  sourceContext?: string;
   growthGoal?: Partial<GrowthGoalConfig>;
   analyticsContext?: string;
 }
@@ -46,13 +53,24 @@ export async function generateEpisodeWithClaude(input: GenerateScriptInput) {
 - 1 single clear narrator voice telling a gripping educational / business / life story with rich visual motion graphics (cards, charts, checklists, numbers).
 - Include "conversationMode": false at root of JSON.`;
 
+  const activeChars = (input.characterPool || []).filter((c) => c.active !== false);
+  const charPoolBlock =
+    activeChars.length > 0
+      ? `CONSISTENT CHARACTER POOL (MUST reuse these exact recurring characters & personalities for channel consistency):\n${activeChars
+          .map(
+            (c) =>
+              `- ${c.name} [role=${c.role}, voice=${c.voice}]: Visual=${c.visualSignature} | Personality=${c.personality}`
+          )
+          .join("\n")}\n`
+      : "";
+
   const userPrompt = `Generate compact EpisodeSpec JSON:
 Client: ${input.clientName} (${input.handle}) | Niche: ${input.niche} | Pillar: ${input.pillar}
-Style: ${input.stylePreset || "dark-studio"}${input.styleNotes ? ` | Notes: ${input.styleNotes}` : ""}
-${modeInstruction}
+${input.accountBrief ? `Account Editorial Brief: ${input.accountBrief}\n` : ""}Style: ${input.stylePreset || "dark-studio"}${input.styleNotes ? ` | Notes: ${input.styleNotes}` : ""}
+${charPoolBlock}${modeInstruction}
 Step 0 Goal: ${bp.goal.targetValue.toLocaleString("en-US")} ${bp.meta.label} (${bp.strategyMode})
 Topic: ${input.topic}
-${input.analyticsContext ? `Past Winners:\n${input.analyticsContext}\n` : ""}
+${input.sourceContext ? `Verified News/History Facts: ${input.sourceContext}\n` : ""}${input.analyticsContext ? `Past Winners:\n${input.analyticsContext}\n` : ""}
 Output ONLY valid JSON matching this exact compact shape:
 {"episodeId":"${input.episodeId}","clientId":"${input.clientSlug}","conversationMode":${isConversation ? "true" : "false"},"pillar":"${input.pillar}","title":"...","hookText":"...","socialCaption":"... #UMKM","fps":30,"beats":[{"id":"b1","label":"STAKES","dopaminePhase":"stakes","sfx":"whoosh","highlights":["word1"],"sentences":[{"speaker":"${isConversation ? "human" : "narrator"}","tts":"...","display":"...","pause":0.1},{"speaker":"${isConversation ? "icon" : "narrator"}","tts":"...","display":"...","pause":0.1}],"scenes":[{"type":"question","tone":"gold","headline":"...","sub":"..."},{"type":"kinetic_reveal","tone":"primary","headline":"...","sub":"..."}]}]}
 Generate all 5 beats (b1..b5). Keep total JSON under 2,200 tokens.`;

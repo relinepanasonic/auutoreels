@@ -433,6 +433,11 @@ export default function ReelsStudioApp() {
                 <ModularPlanningView
                   key={activeClient.id}
                   client={activeClient}
+                  onClientUpdated={() => loadData(selectedWorkspace)}
+                  onWorkspaceCreated={(newId) => {
+                    setSelectedWorkspace(newId);
+                    loadData(newId);
+                  }}
                   onToast={setToast}
                   onEpisodeDrafted={() => {
                     loadData(selectedWorkspace);

@@ -624,7 +624,15 @@ export function computeGrowthBlueprint(rawGoal: Partial<GrowthGoalConfig>) {
 
 export interface AiUsageLogEntry {
   at: string;
-  action: "first_plan" | "auto_plan" | "episode_script" | "daily_autoloop";
+  action:
+    | "first_plan"
+    | "auto_plan"
+    | "episode_script"
+    | "daily_autoloop"
+    | "topic_pool_research"
+    | "topic_score_manual"
+    | "character_pool_suggest"
+    | "bulk_pool_script";
   model: string;
   inputTokens: number;
   outputTokens: number;
@@ -805,6 +813,51 @@ export function normalizeContentPackage(
   };
 }
 
+export interface AccountBriefConfig {
+  brief: string;
+  newsKeywords: string;
+  includeIndonesiaNews: boolean;
+  includeHistoryEvergreen: boolean;
+  regionFocus: "Indonesia" | "Global" | "Indonesia & Global";
+  tone: string;
+}
+
+export interface PlanningCharacter {
+  id: string;
+  name: string;
+  role: "host" | "icon" | "co-host" | "customer" | "antagonist";
+  emoji: string;
+  voice: "id-ID-ArdiNeural" | "id-ID-GadisNeural";
+  visualSignature: string;
+  personality: string;
+  active: boolean;
+}
+
+export interface TopicScoreBreakdown {
+  total: number; // 0-100
+  hookPower: number; // 0-100
+  trendFreshness: number; // 0-100
+  dopaminePotential: number; // 0-100
+  brandFit: number; // 0-100
+  tier: "S" | "A" | "B" | "C";
+  rationale: string;
+}
+
+export interface TopicPoolItem {
+  id: string;
+  title: string;
+  hookIdea: string;
+  pillar: string;
+  sourceType: "indonesia-news" | "history-archive" | "evergreen-viral" | "manual";
+  sourceName?: string;
+  sourceUrl?: string;
+  sourceDate?: string; // DD/MM/YYYY
+  factSummary: string;
+  score: TopicScoreBreakdown;
+  status: "pool" | "queued" | "used";
+  createdAt: string;
+}
+
 export interface BrandKitJson {
   clientId?: string;
   name?: string;
@@ -816,6 +869,9 @@ export interface BrandKitJson {
   growthGoal?: GrowthGoalConfig;
   contentPackage?: ContentPackageConfig;
   consistentCharacter?: ConsistentCharacterConfig;
+  accountBrief?: AccountBriefConfig;
+  characterPool?: PlanningCharacter[];
+  topicPool?: TopicPoolItem[];
   aiUsage?: AiUsageSummary;
   colors?: {
     bgDark?: string;
