@@ -185,53 +185,48 @@ export async function POST(req: Request) {
     const newsBlock =
       liveNews.length > 0
         ? liveNews
-            .map((h, i) => `${i + 1}. [${h.dateId} | ${h.source}] ${h.title} (URL: ${h.url})`)
+            .map((h, i) => `${i + 1}. [${h.dateId} | ${h.source}] ${h.title}`)
             .join("\n")
         : "Tidak ada headline RSS spesifik — gunakan isu aktual terkini & sejarah nyata yang terverifikasi.";
 
     const existingTitles = (bk.topicPool || [])
-      .slice(0, 20)
+      .slice(0, 15)
       .map((t) => `- ${t.title}`)
       .join("\n");
 
     const system = `You are a Chief Indonesian Viral Content Strategist & News Researcher.
-Return ONLY valid compact JSON (no markdown fences, no commentary).
+Return ONLY valid compact JSON (no markdown fences, no commentary, never use unescaped double quotes inside string values).
 Write strictly in natural Indonesian. Use Rp + comma thousands (e.g. Rp500,000) for money, and DD/MM/YYYY for dates.`;
 
     const userPrompt = `Today (WIB): ${todayStr}
-Workspace: ${client.name} (${client.handle})
-Niche: ${client.niche}
+Workspace: ${client.name} (${client.handle}) | Niche: ${client.niche}
 Account Brief: ${briefCfg.brief}
 Pillars: ${(client.pillars || []).join(", ") || "EDUKASI, BERITA, CERITA"}
 Target Goal (Step 0): ${bp.goal.targetValue.toLocaleString("en-US")} ${bp.meta.label} (${bp.strategyMode})
-Format Mode: ${bk.videoFormatMode || "motion-graphic"}
-Tone: ${briefCfg.tone}
+Format Mode: ${bk.videoFormatMode || "motion-graphic"} | Tone: ${briefCfg.tone}
 
 LIVE INDONESIA NEWS HEADLINES FETCHED RIGHT NOW (${liveNews.length} articles):
 ${newsBlock}
 
 ${existingTitles ? `ALREADY IN POOL (DO NOT DUPLICATE):\n${existingTitles}\n` : ""}
 TASK:
-Create 8 ultra-clickable, high-retention content title ideas for this account's Topic Pool:
-${briefCfg.includeIndonesiaNews && liveNews.length > 0 ? "- 4 topics based directly on the LIVE INDONESIA NEWS headlines above (set sourceType=\"indonesia-news\", keep real sourceName, sourceDate DD/MM/YYYY, and sourceUrl from the list above!)" : "- 4 topics on current trending Indonesian issues (sourceType=\"indonesia-news\")"}
+Create 8 crisp, high-retention content title ideas for this account's Topic Pool:
+${briefCfg.includeIndonesiaNews && liveNews.length > 0 ? "- 4 topics based directly on the LIVE INDONESIA NEWS headlines above (set sourceType=\"indonesia-news\" and newsIndex=1..N matching the headline number above!)" : "- 4 topics on current trending Indonesian issues (sourceType=\"indonesia-news\")"}
 ${briefCfg.includeHistoryEvergreen ? "- 4 topics on iconic Indonesian history / behind-the-scenes archive / evergreen viral angles matching the Account Brief (set sourceType=\"history-archive\" or \"evergreen-viral\")" : "- 4 high-leverage evergreen viral angles (sourceType=\"evergreen-viral\")"}
 
-Score EVERY topic honestly & critically (0-100) across 4 dimensions:
-- hookPower (curiosity gap in first 3 seconds)
-- trendFreshness (timeliness & search demand right now)
-- dopaminePotential (stakes + plot twist A->B + Save/Share urge)
-- brandFit (exact alignment with Account Brief & Step 0 Goal)
-Do NOT give all topics 95 — differentiate clearly between S-tier (90-97), A-tier (80-89), and B-tier (72-79)!
+Score EVERY topic honestly & critically (0-100) across 4 dimensions (differentiate S-tier 90-96, A-tier 80-89, B-tier 72-79):
+- hookPower, trendFreshness, dopaminePotential, brandFit
+Keep factSummary and rationale concise (max 18 words each).
 
 Return ONLY JSON:
-{"topics":[{"title":"...","hookIdea":"...","pillar":"...","sourceType":"indonesia-news","sourceName":"...","sourceUrl":"...","sourceDate":"${todayStr}","factSummary":"1-2 sentence accurate context for scriptwriter","score":{"hookPower":92,"trendFreshness":95,"dopaminePotential":88,"brandFit":94,"rationale":"..."}}]}`;
+{"topics":[{"title":"...","hookIdea":"...","pillar":"...","sourceType":"indonesia-news","newsIndex":1,"sourceName":"...","sourceDate":"${todayStr}","factSummary":"...","score":{"hookPower":92,"trendFreshness":95,"dopaminePotential":88,"brandFit":94,"rationale":"..."}}]}`;
 
     try {
       const { text, model, usage } = await createClaudeText({
         system,
         userPrompt,
-        maxTokens: 2400,
-        timeoutMs: 40_000,
+        maxTokens: 3200,
+        timeoutMs: 45_000,
         preferFast: true,
       });
       await recordClientAiUsage(client.id, "topic_pool_research", model, usage);
@@ -244,15 +239,20 @@ Return ONLY JSON:
           st === "indonesia-news" || st === "history-archive" || st === "evergreen-viral"
             ? st
             : "evergreen-viral";
+        const nIdx = Number(raw.newsIndex);
+        const matchedNews =
+          Number.isInteger(nIdx) && nIdx >= 1 && nIdx <= liveNews.length
+            ? liveNews[nIdx - 1]
+            : undefined;
         return {
           id: `tp-${Date.now()}-${idx}`,
           title: String(raw.title || "Ide Konten Baru").trim(),
           hookIdea: String(raw.hookIdea || "").trim(),
           pillar: String(raw.pillar || client.pillars?.[0] || "EDUKASI").trim(),
           sourceType,
-          sourceName: raw.sourceName ? String(raw.sourceName) : undefined,
-          sourceUrl: raw.sourceUrl ? String(raw.sourceUrl) : undefined,
-          sourceDate: raw.sourceDate ? String(raw.sourceDate) : todayStr,
+          sourceName: matchedNews?.source || (raw.sourceName ? String(raw.sourceName) : undefined),
+          sourceUrl: matchedNews?.url || (raw.sourceUrl ? String(raw.sourceUrl) : undefined),
+          sourceDate: matchedNews?.dateId || (raw.sourceDate ? String(raw.sourceDate) : todayStr),
           factSummary: String(raw.factSummary || "").trim(),
           score: normalizeScore(raw.score as Partial<TopicScoreBreakdown>),
           status: "pool",
