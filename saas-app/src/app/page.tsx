@@ -361,16 +361,10 @@ export default function ReelsStudioApp() {
             />
           )}
 
-          {/* STEP 0: UNIFIED FLOW — 1. PLATFORM ACCOUNTS -> 2. TARGET GOAL -> 3. CONTENT PACKAGE -> 4. VIDEO STYLE -> 5. BRAND KIT */}
+          {/* 1. SETUP AKUN: 1. Accounts & Platform -> 2. Goals -> 3. Package -> 4. Brand ID -> 5. Character -> 6. Video Style */}
           {activePage === "brand" && activeClient && (
-            <div className="space-y-6">
-              {selectedWorkspace === "all" && (
-                <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-2.5 text-xs text-sky-200">
-                  Configuring Step 0 for <strong>{activeClient.name}</strong>. Pick another workspace in the left sidebar to switch.
-                </div>
-              )}
-
-              {/* 1. Platform Accounts FIRST (before Target, Package, Style & Brand Kit) */}
+            <div className="space-y-3">
+              {/* 1. Accounts & Platform */}
               <SocialTab
                 key={`social-${activeClient.id}`}
                 client={activeClient}
@@ -378,10 +372,11 @@ export default function ReelsStudioApp() {
                 onToast={setToast}
               />
 
-              {/* 2. Target Goal -> 3. Monthly Content Package -> 4. Video Style -> 5. Brand Identity */}
+              {/* 2. Goals -> 3. Package -> 4. Brand ID -> 5. Character -> 6. Video Style */}
               <BrandKitTab
                 key={`brand-${activeClient.id}`}
                 client={activeClient}
+                onNavigate={setActivePage}
                 onSaved={() => loadData(selectedWorkspace)}
                 onToast={setToast}
               />

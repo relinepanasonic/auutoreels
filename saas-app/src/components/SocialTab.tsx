@@ -122,7 +122,7 @@ export function SocialTab({
     if (res.ok) {
       onToast(
         !client.auto_publish
-          ? "Auto-Publish ENABLED! Daily Vercel Cron (11:00 WIB) will post ready Reels."
+          ? "Auto-Publish ENABLED! Daily Vercel Cron (19:00 WIB) will post ready Reels."
           : "Auto-Publish paused (manual Publish Now still works)."
       );
       onClientUpdated();
@@ -130,46 +130,46 @@ export function SocialTab({
   }
 
   return (
-    <section className="rounded-2xl border border-slate-800 bg-[#0D1524] overflow-hidden">
+    <section className="overflow-hidden rounded-xl border border-white/[0.07] bg-[#0C1220]">
       {/* Collapsible Card Header */}
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="flex w-full items-center justify-between gap-3 px-6 py-4 text-left transition hover:bg-slate-900/50"
+        className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-white/[0.02]"
       >
         <div className="min-w-0">
-          <div className="flex items-center gap-2 text-base font-extrabold text-white">
+          <div className="flex items-center gap-2 text-[13px] font-semibold text-white">
             <Share2 className="h-4 w-4 text-sky-400" />
-            1. Platform Accounts &amp; Channels
+            1. Accounts &amp; Platform
           </div>
-          <p className="mt-0.5 text-xs text-slate-400">
+          <p className="mt-0.5 text-[11px] text-slate-400">
             Hubungkan Instagram Business (Prof Business Meta Suite), YouTube, TikTok &amp; Auto-Publish.
           </p>
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
           <span
-            className={`rounded-full border px-3 py-1 text-[11px] font-bold ${
+            className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${
               accounts.length > 0
-                ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
-                : "border-amber-500/35 bg-amber-500/10 text-amber-300"
+                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+                : "border-amber-500/30 bg-amber-500/10 text-amber-300"
             }`}
           >
             {accounts.length > 0
-              ? `✅ ${accounts.length} Akun Aktif`
+              ? `${accounts.length} Akun Aktif`
               : "Belum Terhubung"}
           </span>
           <span
-            className={`hidden rounded-full border px-2.5 py-1 text-[10px] font-bold sm:inline-block ${
+            className={`hidden rounded-md border px-2 py-0.5 text-[10px] font-medium sm:inline-block ${
               client.auto_publish
-                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-                : "border-slate-700 bg-slate-900 text-slate-400"
+                ? "border-emerald-500/25 bg-emerald-500/10 text-emerald-300"
+                : "border-white/[0.08] bg-white/[0.03] text-slate-400"
             }`}
           >
             {client.auto_publish ? "Auto-Publish ON" : "Auto-Publish OFF"}
           </span>
           <ChevronDown
-            className={`h-5 w-5 text-slate-400 transition-transform ${
+            className={`h-4 w-4 text-slate-400 transition-transform ${
               expanded ? "rotate-180" : ""
             }`}
           />
@@ -177,7 +177,7 @@ export function SocialTab({
       </button>
 
       {expanded && (
-        <div className="space-y-6 border-t border-slate-800 p-6">
+        <div className="space-y-5 border-t border-white/[0.06] p-5">
           {/* Top Banner: Direct Publishing */}
           <div className="rounded-2xl border border-sky-500/30 bg-gradient-to-r from-sky-950/40 via-[#0D1524] to-emerald-950/20 p-5">
             <div className="flex flex-wrap items-center justify-between gap-4">
