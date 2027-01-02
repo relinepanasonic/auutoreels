@@ -398,33 +398,33 @@ export function CommandCenterView({
   ];
 
   return (
-    <div className="space-y-6">
-      {/* ROW 1: 5 EXECUTIVE KPI CARDS (NUMBERS FIRST!) */}
+    <div className="space-y-4">
+      {/* ROW 1: 5 COMPACT PRO SAAS KPI CARDS */}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <div className="rounded-2xl border border-slate-800/90 bg-[#0F172A]/90 p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-400">
+        <div className="rounded-xl border border-white/[0.07] bg-[#0C1220] p-3.5">
+          <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
             <span>Total Views</span>
-            <Eye className="h-4 w-4 text-emerald-400" />
+            <Eye className="h-3.5 w-3.5 text-emerald-400" />
           </div>
-          <div className="mt-2 text-2xl font-black tracking-tight text-white">
+          <div className="mt-1.5 text-xl font-bold tabular-nums tracking-tight text-white">
             {formatNum(summary.totalViews)}
           </div>
-          <div className="mt-1 text-[11px] text-slate-400">
-            Rata-rata <strong className="text-slate-200">{formatNum(avgViewsPerPost)}</strong> / post
+          <div className="mt-0.5 text-[10.5px] text-slate-500">
+            Rata-rata <strong className="text-slate-300">{formatNum(avgViewsPerPost)}</strong> / post
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-800/90 bg-[#0F172A]/90 p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-400">
+        <div className="rounded-xl border border-white/[0.07] bg-[#0C1220] p-3.5">
+          <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
             <span>Watch &amp; Completion</span>
-            <Clock className="h-4 w-4 text-amber-400" />
+            <Clock className="h-3.5 w-3.5 text-amber-400" />
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-black tracking-tight text-white">
+          <div className="mt-1.5 flex items-baseline gap-1.5">
+            <span className="text-xl font-bold tabular-nums tracking-tight text-white">
               {summary.avgWatchSeconds}s
             </span>
             <span
-              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+              className={`rounded px-1.5 py-0.5 text-[9.5px] font-semibold tabular-nums ${
                 avgCompletionPct >= 50
                   ? "bg-emerald-500/15 text-emerald-300"
                   : avgCompletionPct >= 30
@@ -432,49 +432,49 @@ export function CommandCenterView({
                   : "bg-rose-500/15 text-rose-300"
               }`}
             >
-              {avgCompletionPct > 0 ? `${avgCompletionPct}% selesai` : "Belum ada"}
+              {avgCompletionPct > 0 ? `${avgCompletionPct}% selesai` : "—"}
             </span>
           </div>
-          <div className="mt-1 text-[11px] text-slate-400">Target Reels 20s: &gt;50% selesai</div>
+          <div className="mt-0.5 text-[10.5px] text-slate-500">Target Reels 20s: &gt;50%</div>
         </div>
 
-        <div className="rounded-2xl border border-slate-800/90 bg-[#0F172A]/90 p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-400">
+        <div className="rounded-xl border border-white/[0.07] bg-[#0C1220] p-3.5">
+          <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
             <span>Engagement Rate</span>
-            <Heart className="h-4 w-4 text-rose-400" />
+            <Heart className="h-3.5 w-3.5 text-rose-400" />
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-black tracking-tight text-white">
+          <div className="mt-1.5 flex items-baseline gap-1.5">
+            <span className="text-xl font-bold tabular-nums tracking-tight text-white">
               {engagementRate.toFixed(1)}%
             </span>
             <span
-              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+              className={`rounded px-1.5 py-0.5 text-[9.5px] font-semibold ${
                 engagementRate >= 5
                   ? "bg-emerald-500/15 text-emerald-300"
                   : engagementRate >= 2.5
                   ? "bg-amber-500/15 text-amber-300"
-                  : "bg-slate-800 text-slate-400"
+                  : "bg-white/[0.06] text-slate-400"
               }`}
             >
               {engagementRate >= 5 ? "Tinggi" : engagementRate >= 2.5 ? "Normal" : "Rendah"}
             </span>
           </div>
-          <div className="mt-1 text-[11px] text-slate-400">
+          <div className="mt-0.5 text-[10.5px] text-slate-500">
             {formatNum(summary.totalLikes)} like · {formatNum(summary.totalComments)} komen
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-800/90 bg-[#0F172A]/90 p-4">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-400">
+        <div className="rounded-xl border border-white/[0.07] bg-[#0C1220] p-3.5">
+          <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
             <span>Sinyal Viral (Save+Share)</span>
-            <Share2 className="h-4 w-4 text-sky-400" />
+            <Share2 className="h-3.5 w-3.5 text-sky-400" />
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-black tracking-tight text-white">
+          <div className="mt-1.5 flex items-baseline gap-1.5">
+            <span className="text-xl font-bold tabular-nums tracking-tight text-white">
               {viralSignalRate.toFixed(1)}%
             </span>
             <span
-              className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+              className={`rounded px-1.5 py-0.5 text-[9.5px] font-semibold ${
                 viralSignalRate >= 2.5
                   ? "bg-emerald-500/15 text-emerald-300"
                   : viralSignalRate >= 1
@@ -485,33 +485,33 @@ export function CommandCenterView({
               {viralSignalRate >= 2.5 ? "Viral" : viralSignalRate >= 1 ? "Mulai" : "0 Sinyal"}
             </span>
           </div>
-          <div className="mt-1 text-[11px] text-slate-400">
+          <div className="mt-0.5 text-[10.5px] text-slate-500">
             {formatNum(summary.totalSaves)} save · {formatNum(summary.totalShares)} share
           </div>
         </div>
 
-        <div className="col-span-2 rounded-2xl border border-slate-800/90 bg-[#0F172A]/90 p-4 lg:col-span-1">
-          <div className="flex items-center justify-between text-xs font-medium text-slate-400">
+        <div className="col-span-2 rounded-xl border border-white/[0.07] bg-[#0C1220] p-3.5 lg:col-span-1">
+          <div className="flex items-center justify-between text-[11px] font-medium text-slate-400">
             <span>Status Produksi</span>
-            <Clapperboard className="h-4 w-4 text-purple-400" />
+            <Clapperboard className="h-3.5 w-3.5 text-purple-400" />
           </div>
-          <div className="mt-2 flex items-baseline gap-2">
-            <span className="text-2xl font-black tracking-tight text-emerald-400">
+          <div className="mt-1.5 flex items-baseline gap-1.5">
+            <span className="text-xl font-bold tabular-nums tracking-tight text-emerald-400">
               {postCount}
             </span>
-            <span className="text-xs font-semibold text-slate-400">Live</span>
+            <span className="text-[11px] font-medium text-slate-400">Live</span>
           </div>
-          <div className="mt-1 text-[11px] text-slate-400">
-            <strong className="text-white">{readyCount}</strong> siap ·{" "}
+          <div className="mt-0.5 text-[10.5px] text-slate-500">
+            <strong className="text-slate-300">{readyCount}</strong> siap ·{" "}
             <strong className="text-amber-300">{renderingCount}</strong> render
           </div>
         </div>
       </section>
 
       {/* ROW 2: TREND CHART (7 cols) + CONSULTANT HEALTH VERDICT SCORECARD (5 cols) */}
-      <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* LEFT: Interactive Performance Trend Chart */}
-        <div className="rounded-2xl border border-slate-800/90 bg-[#0F172A]/90 p-5 lg:col-span-7 flex flex-col justify-between">
+        <div className="flex flex-col justify-between rounded-xl border border-white/[0.07] bg-[#0C1220] p-4 lg:col-span-7">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <h2 className="flex flex-wrap items-center gap-2 text-sm font-extrabold text-white">
@@ -706,7 +706,7 @@ export function CommandCenterView({
         </div>
 
         {/* RIGHT: SOCIAL MEDIA CONSULTANT VERDICT ("APAKAH KONTEN BERHASIL?") */}
-        <div className="rounded-2xl border border-slate-800/90 bg-[#0F172A]/90 p-5 lg:col-span-5 flex flex-col justify-between space-y-4">
+        <div className="flex flex-col justify-between space-y-3 rounded-xl border border-white/[0.07] bg-[#0C1220] p-4 lg:col-span-5">
           <div className="flex items-start justify-between gap-3">
             <div>
               <div className="text-xs font-bold uppercase tracking-wider text-slate-400">
@@ -814,9 +814,9 @@ export function CommandCenterView({
       </section>
 
       {/* ROW 3: CONTENT VERDICT TABLE (7 cols) + PILLAR PERFORMANCE CHART (5 cols) */}
-      <section className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* LEFT: Which Content Worked vs Failed */}
-        <div className="rounded-2xl border border-slate-800/90 bg-[#0F172A]/90 p-5 lg:col-span-7 space-y-4">
+        <div className="space-y-3 rounded-xl border border-white/[0.07] bg-[#0C1220] p-4 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 className="flex items-center gap-2 text-sm font-extrabold text-white">
@@ -914,10 +914,10 @@ export function CommandCenterView({
         </div>
 
         {/* RIGHT: Format A/B Comparison + Pillar Performance + Goal Progress */}
-        <div className="space-y-5 lg:col-span-5">
+        <div className="space-y-4 lg:col-span-5">
           {/* Format A/B Test Comparison (Reels 2 Karakter vs Reels Motion vs Carousel vs Feed) */}
           {byFormat.length > 0 && (
-            <div className="rounded-2xl border border-slate-800/90 bg-[#0F172A]/90 p-5 space-y-3.5">
+            <div className="space-y-3 rounded-xl border border-white/[0.07] bg-[#0C1220] p-4">
               <div>
                 <h3 className="text-sm font-extrabold text-white">
                   A/B Test Format (Mana Paling Menang?)
@@ -966,7 +966,7 @@ export function CommandCenterView({
           )}
 
           {/* Pillar Bar Chart */}
-          <div className="rounded-2xl border border-slate-800/90 bg-[#0F172A]/90 p-5 space-y-4">
+          <div className="space-y-3 rounded-xl border border-white/[0.07] bg-[#0C1220] p-4">
             <div>
               <h3 className="text-sm font-extrabold text-white">
                 Pilar Konten Terkuat (Avg Views / Post)
@@ -1018,7 +1018,7 @@ export function CommandCenterView({
 
           {/* Target Goal Progress Bar (when viewing a single account) */}
           {goalBp && activeClient && (
-            <div className="rounded-2xl border border-slate-800/90 bg-[#0F172A]/90 p-5 space-y-3">
+            <div className="space-y-2.5 rounded-xl border border-white/[0.07] bg-[#0C1220] p-4">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-300">
                   Target {goalBp.meta.label} ({goalBp.goal.timeframeDays} Hari)
@@ -1068,7 +1068,7 @@ export function CommandCenterView({
       </section>
 
       {/* ROW 4: COMPACT WORKFLOW & ACCOUNTS BAR (FULL-WIDTH, ZERO AWKWARD EMPTY SPACE!) */}
-      <section className="rounded-2xl border border-slate-800/90 bg-[#0F172A]/90 p-5 space-y-4">
+      <section className="space-y-3 rounded-xl border border-white/[0.07] bg-[#0C1220] p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             {quickNav.map((q) => {

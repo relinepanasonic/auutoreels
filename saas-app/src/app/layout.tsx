@@ -1,5 +1,12 @@
 import type { Metadata } from "next";
+import { Inter } from "next/font/google";
 import "./globals.css";
+
+const inter = Inter({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-inter",
+});
 
 export const metadata: Metadata = {
   title: "Pabrik Sosmed — AI Social Media Studio",
@@ -26,8 +33,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="id">
-      <body className="min-h-screen bg-[#080D18] text-slate-100 antialiased">
+    <html lang="id" className={inter.variable}>
+      <body className="min-h-screen bg-[#070B14] font-sans text-[13px] text-slate-200 antialiased">
         {children}
       </body>
     </html>

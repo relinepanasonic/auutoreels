@@ -214,7 +214,7 @@ export default function ReelsStudioApp() {
       : `📁 ${activeClient?.name || "Workspace"}`;
 
   return (
-    <div className="flex min-h-screen bg-[#080D18] text-slate-100">
+    <div className="flex min-h-screen bg-[#070B14] text-slate-200">
       {/* Desktop Left Sidebar */}
       <div className="hidden md:flex">
         <StudioSidebar
@@ -262,40 +262,39 @@ export default function ReelsStudioApp() {
 
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/70 bg-[#080D18]/90 px-6 py-3.5 backdrop-blur">
-          <div className="flex items-center gap-3">
+        <header className="sticky top-0 z-20 flex h-12 items-center justify-between gap-3 border-b border-white/[0.07] bg-[#070B14]/90 px-5 backdrop-blur">
+          <div className="flex min-w-0 items-center gap-2.5">
             <button
               onClick={() => setMobileMenuOpen(true)}
-              className="rounded-lg border border-slate-700 p-2 text-slate-300 md:hidden"
+              className="rounded-md border border-white/[0.1] p-1.5 text-slate-300 md:hidden"
             >
-              <Menu className="h-4 w-4" />
+              <Menu className="h-3.5 w-3.5" />
             </button>
-            <div>
-              <div className="flex items-center gap-2.5">
-                <h1 className="text-base font-extrabold tracking-tight text-white sm:text-lg">
-                  {PAGE_META[activePage].title}
-                </h1>
-                {selectedWorkspace !== "all" && activeClient && (
-                  <span className="rounded-full bg-slate-800/90 px-2.5 py-0.5 text-[11px] font-semibold text-slate-300">
-                    {activeClient.name}
-                  </span>
-                )}
-              </div>
-              <p className="hidden text-xs text-slate-400 sm:block">
-                {PAGE_META[activePage].subtitle}
-              </p>
-            </div>
+            <h1 className="truncate text-[13.5px] font-semibold tracking-tight text-white">
+              {PAGE_META[activePage].title}
+            </h1>
+            {selectedWorkspace !== "all" && activeClient && (
+              <>
+                <span className="text-slate-700">/</span>
+                <span className="truncate rounded-md bg-white/[0.05] px-2 py-0.5 text-[11px] font-medium text-slate-300">
+                  {activeClient.name}
+                </span>
+              </>
+            )}
+            <span className="hidden truncate text-[11px] text-slate-500 lg:inline">
+              — {PAGE_META[activePage].subtitle}
+            </span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             {selectedWorkspace !== "all" && activeClient && (() => {
               const isAuto = getEffectiveAutomationStatus(activeClient) === "active";
               return (
                 <div
-                  className="inline-flex items-center rounded-xl border border-slate-800 bg-[#0F172A] p-0.5"
+                  className="inline-flex items-center rounded-lg border border-white/[0.08] bg-[#0C1220] p-0.5"
                   title={
                     isAuto
-                      ? "Auto ON: Produksi 09:00 WIB & Publish 11:00 WIB setiap hari"
+                      ? "Auto ON: Produksi 09:00 WIB & Publish 19:00 WIB setiap hari"
                       : "Manual: Autopilot mati, produksi & publish dilakukan manual"
                   }
                 >
@@ -304,7 +303,7 @@ export default function ReelsStudioApp() {
                     onClick={() => {
                       if (!isAuto) handleChangeAutomationStatus(activeClient.id, "active");
                     }}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                    className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
                       isAuto
                         ? "bg-emerald-500 text-slate-950"
                         : "text-slate-400 hover:text-emerald-300"
@@ -317,7 +316,7 @@ export default function ReelsStudioApp() {
                     onClick={() => {
                       if (isAuto) handleChangeAutomationStatus(activeClient.id, "suspended");
                     }}
-                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                    className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
                       !isAuto
                         ? "bg-orange-500 text-slate-950"
                         : "text-slate-400 hover:text-orange-300"
@@ -331,16 +330,16 @@ export default function ReelsStudioApp() {
 
             <button
               onClick={() => loadData(selectedWorkspace)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-800 bg-[#0F172A] px-3 py-2 text-xs font-semibold text-slate-300 transition hover:bg-slate-800 hover:text-white"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#0C1220] px-2.5 py-1.5 text-[11px] font-medium text-slate-300 transition hover:border-white/[0.15] hover:text-white"
               title="Refresh data"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+              <RefreshCw className={`h-3 w-3 ${loading ? "animate-spin" : ""}`} />
               <span className="hidden sm:inline">Refresh</span>
             </button>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 space-y-6 px-5 py-6 sm:px-8">
+        <main className="mx-auto w-full max-w-[1380px] flex-1 space-y-4 px-5 py-4">
           {toast && (
             <div className="flex items-center justify-between rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs font-semibold text-amber-200">
               <span>{toast}</span>
