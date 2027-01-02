@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { CharacterBoardBuilder } from "@/components/CharacterBoardBuilder";
 import { StarterCharacterGallery } from "@/components/StarterCharacterGallery";
+import { INDONESIAN_VOICE_PROFILES, resolveVoiceProfile } from "@/lib/voice-profiles";
 import {
   BrandKitJson,
   CharacterBoardItem,
@@ -755,16 +756,56 @@ export function BrandKitTab({
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-              <label className="text-xs font-semibold text-slate-400">Voiceover (+0Hz Clean)</label>
-              <select
-                value={voice}
-                onChange={(e) => setVoice(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-white/[0.08] bg-slate-950/70 px-3 py-2 text-xs text-white outline-none"
-              >
-                <option value="id-ID-ArdiNeural">Ardi (Indonesian Male)</option>
-                <option value="id-ID-GadisNeural">Gadis (Indonesian Female)</option>
-                <option value="en-US-AndrewNeural">Andrew (English Global)</option>
-              </select>
+              <label className="text-xs font-semibold text-slate-400">
+                Suara Default (Google Gemini • Indonesia Lokal)
+              </label>
+              <div className="mt-1 flex items-center gap-1.5">
+                <select
+                  value={resolveVoiceProfile(voice).id}
+                  onChange={(e) => setVoice(e.target.value)}
+                  className="w-full rounded-lg border border-white/[0.08] bg-slate-950/70 px-2.5 py-2 text-xs text-white outline-none"
+                >
+                  <optgroup label="Suara Pria (Indonesia Lokal)" className="bg-slate-900">
+                    {INDONESIAN_VOICE_PROFILES.filter((v) => v.gender === "man").map((v) => (
+                      <option key={v.id} value={v.id} className="bg-slate-900 text-white">
+                        {v.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                  <optgroup label="Suara Wanita (Indonesia Lokal)" className="bg-slate-900">
+                    {INDONESIAN_VOICE_PROFILES.filter((v) => v.gender === "woman").map((v) => (
+                      <option key={v.id} value={v.id} className="bg-slate-900 text-white">
+                        {v.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                </select>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const vp = resolveVoiceProfile(voice);
+                    try {
+                      const res = await fetch("/api/planning/character-intro", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ voice: vp.id, text: vp.sampleLine }),
+                      });
+                      if (!res.ok) return onToast("Gagal memuat sample suara.");
+                      const blob = await res.blob();
+                      const url = URL.createObjectURL(blob);
+                      const a = new Audio(url);
+                      a.onended = () => URL.revokeObjectURL(url);
+                      await a.play();
+                    } catch {
+                      onToast("Gagal memutar sample suara.");
+                    }
+                  }}
+                  title="Test Suara"
+                  className="shrink-0 rounded-lg border border-emerald-500/35 bg-emerald-500/15 px-2.5 py-2 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/25"
+                >
+                  <Volume2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
             <div>
               <label className="text-xs font-semibold text-slate-400">Voice Pace</label>

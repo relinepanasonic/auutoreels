@@ -94,24 +94,86 @@ def _clean_indonesian_tts_text(raw: str) -> str:
     return s
 
 
+GEMINI_INDONESIAN_VOICES = {
+    "puck": (
+        "Puck",
+        "id-ID-ArdiNeural",
+        "+4Hz",
+        "Berbicara sebagai konten kreator pria Indonesia asli Jakarta usia 26 tahun. Logat Bahasa Indonesia lokal yang 100% asli, "
+        "ramah, ceria, santai, ekspresif seperti YouTuber edukasi bisnis Indonesia. Sama sekali bukan aksen bule atau Inggris, bukan logat Melayu, bukan robot.",
+    ),
+    "charon": (
+        "Charon",
+        "id-ID-ArdiNeural",
+        "-8Hz",
+        "Berbicara sebagai mentor bisnis dan profesor pria Indonesia asli Jakarta dengan suara bariton dalam, tenang, berwibawa, dan meyakinkan. "
+        "Logat Bahasa Indonesia lokal 100% asli. Sama sekali bukan aksen bule atau Inggris, bukan logat Melayu.",
+    ),
+    "fenrir": (
+        "Fenrir",
+        "id-ID-ArdiNeural",
+        "-3Hz",
+        "Berbicara sebagai narator storytelling pria Indonesia asli Jakarta yang tegas, dramatis, cepat, dan bikin penasaran. "
+        "Logat Bahasa Indonesia lokal 100% asli. Sama sekali bukan aksen bule atau Inggris, bukan logat Melayu.",
+    ),
+    "orus": (
+        "Orus",
+        "id-ID-ArdiNeural",
+        "+0Hz",
+        "Berbicara sebagai sahabat pria Indonesia asli Jakarta yang hangat, lembut, santai, dan menenangkan seperti obrolan akrab di meja malam hari. "
+        "Logat Bahasa Indonesia lokal 100% asli. Sama sekali bukan aksen bule atau Inggris, bukan logat Melayu.",
+    ),
+    "aoede": (
+        "Aoede",
+        "id-ID-GadisNeural",
+        "+3Hz",
+        "Berbicara sebagai konten kreator wanita Indonesia asli Jakarta usia 25 tahun. Logat Bahasa Indonesia lokal yang 100% asli, "
+        "ramah, natural, santai, dan meyakinkan seperti review jujur di Instagram Indonesia. Sama sekali bukan aksen bule atau Inggris, bukan logat Melayu.",
+    ),
+    "kore": (
+        "Kore",
+        "id-ID-GadisNeural",
+        "-4Hz",
+        "Berbicara sebagai konsultan brand dan presenter wanita Indonesia asli Jakarta usia 30 tahun. Suara elegan, tegas, cerdas, dan terpercaya. "
+        "Logat Bahasa Indonesia lokal 100% asli. Sama sekali bukan aksen bule atau Inggris, bukan logat Melayu.",
+    ),
+    "leda": (
+        "Leda",
+        "id-ID-GadisNeural",
+        "-2Hz",
+        "Berbicara sebagai pendongeng wanita Indonesia asli Jakarta yang lembut, tulus, empatik, dan menenangkan hati. "
+        "Logat Bahasa Indonesia lokal 100% asli. Sama sekali bukan aksen bule atau Inggris, bukan logat Melayu.",
+    ),
+    "zephyr": (
+        "Zephyr",
+        "id-ID-GadisNeural",
+        "+6Hz",
+        "Berbicara sebagai kreator Reels wanita Indonesia asli Jakarta usia 23 tahun yang enerjik, antusias, cepat, dan ekspresif. "
+        "Logat Bahasa Indonesia lokal 100% asli. Sama sekali bukan aksen bule atau Inggris, bukan logat Melayu.",
+    ),
+}
+
+
+def _resolve_gemini_voice(voice: str):
+    raw = (voice or "").strip().lower()
+    if raw.startswith("gemini:"):
+        key = raw.split(":", 1)[1].strip()
+        if key in GEMINI_INDONESIAN_VOICES:
+            return GEMINI_INDONESIAN_VOICES[key]
+    if raw in GEMINI_INDONESIAN_VOICES:
+        return GEMINI_INDONESIAN_VOICES[raw]
+    is_female = any(k in raw for k in ("gadis", "female", "girl", "woman", "wanita"))
+    return GEMINI_INDONESIAN_VOICES["aoede" if is_female else "puck"]
+
+
 def _fal_gemini_indonesian_tts_sync(text: str, voice: str, rate: str, raw_mp3: str, fal_key: str) -> bool:
     """
     Generate 100% authentic native Jakarta Indonesian creator speech via Fal.ai Google Gemini 3.8 Flash TTS.
+    Supports all 8 Indonesian local-accent character voices (4 Male + 4 Female).
     Zero 'bule' English accent, zero Malay drift, zero robotic intonation!
     """
-    is_female = any(k in (voice or "").lower() for k in ("gadis", "female", "girl", "woman"))
-    gemini_voice = "Aoede" if is_female else "Puck"
+    gemini_voice, _edge_voice, _edge_pitch, style_instructions = _resolve_gemini_voice(voice)
     clean_text = _clean_indonesian_tts_text(text)
-
-    style_instructions = (
-        "Berbicara sebagai konten kreator wanita Indonesia asli Jakarta. Logat Bahasa Indonesia lokal yang 100% asli, "
-        "ramah, santai, natural, dan meyakinkan seperti review jujur di TikTok/Instagram Indonesia. "
-        "Sama sekali bukan aksen bule atau Inggris, bukan logat Melayu, dan bukan suara robot."
-        if is_female
-        else "Berbicara sebagai konten kreator pria Indonesia asli Jakarta. Logat Bahasa Indonesia lokal yang 100% asli, "
-        "hangat, ekspresif, bertenaga, dan jelas seperti YouTuber edukasi bisnis Indonesia. "
-        "Sama sekali bukan aksen bule atau Inggris, bukan logat Melayu, dan bukan suara robot."
-    )
 
     payload = {
         "prompt": clean_text,
@@ -193,8 +255,9 @@ async def generate_sentence_tts(tag: str, sent: dict, voice: str, default_rate: 
         if used_gemini_tts:
             print(f"  [{tag}] Generated Native Jakarta Indonesian voice via Google Gemini 3.8 Flash TTS!")
 
-    # 2. Fallback to Edge-TTS (strict id-ID locale, gentler +6% rate for less robotic formants)
+    # 2. Fallback to Edge-TTS (strict id-ID locale, exact gender + pitch resolved from 8 voice profiles)
     if not used_gemini_tts:
+        _gv, edge_voice, edge_pitch, _st = _resolve_gemini_voice(voice)
         last_err = None
         safe_rate = "+6%" if rate == "+12%" else rate
         for attempt in range(4):
@@ -202,9 +265,9 @@ async def generate_sentence_tts(tag: str, sent: dict, voice: str, default_rate: 
                 words = []
                 communicate = edge_tts.Communicate(
                     _clean_indonesian_tts_text(sent["tts"]),
-                    voice,
+                    edge_voice,
                     rate=safe_rate,
-                    pitch="+0Hz",
+                    pitch=edge_pitch,
                     boundary="WordBoundary",
                 )
                 with open(raw_mp3, "wb") as f:

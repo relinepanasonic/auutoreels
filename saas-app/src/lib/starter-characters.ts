@@ -1,4 +1,5 @@
 import { PlanningCharacter } from "@/lib/studio-types";
+import { CharacterVoiceId } from "@/lib/voice-profiles";
 
 export type StarterStyleId =
   | "dark-studio"
@@ -36,7 +37,7 @@ export interface StarterCharacterPreset {
   title: string;
   role: PlanningCharacter["role"];
   emoji: string;
-  voice: "id-ID-ArdiNeural" | "id-ID-GadisNeural";
+  voice: CharacterVoiceId;
   avatarUrl: string;
   visualSignature: string;
   personality: string;
@@ -58,7 +59,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     title: "Strategis UMKM & Pebisnis Praktis",
     role: "host",
     emoji: "💼",
-    voice: "id-ID-ArdiNeural",
+    voice: "gemini:Puck",
     avatarUrl: "/characters/dark-studio/mas-dimas.jpg",
     visualSignature:
       "Warm 2.5D diorama cartoon Indonesian man late 20s, neat dark hair, thin square glasses, rolled-up navy plaid flannel shirt, confident friendly smile",
@@ -75,7 +76,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     title: "Mentor Bisnis & Pemilik Toko Senior",
     role: "co-host",
     emoji: "☕",
-    voice: "id-ID-ArdiNeural",
+    voice: "gemini:Charon",
     avatarUrl: "/characters/dark-studio/pak-hendra.jpg",
     visualSignature:
       "Warm 2.5D diorama cartoon Indonesian man early 40s, neat short mustache, brown knit vest over crisp white shirt, wise welcoming fatherly smile",
@@ -92,7 +93,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     title: "Manajer Operasional & Pakar Omzet",
     role: "host",
     emoji: "📋",
-    voice: "id-ID-GadisNeural",
+    voice: "gemini:Aoede",
     avatarUrl: "/characters/dark-studio/mbak-sari.jpg",
     visualSignature:
       "Warm 2.5D diorama cartoon Indonesian woman mid 20s wearing soft cream hijab, casual mustard yellow blazer over white top, warm cheerful smile",
@@ -109,7 +110,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     title: "Digital Marketer & Analis Tren",
     role: "co-host",
     emoji: "📈",
-    voice: "id-ID-GadisNeural",
+    voice: "gemini:Zephyr",
     avatarUrl: "/characters/dark-studio/nadia.jpg",
     visualSignature:
       "Warm 2.5D diorama cartoon Indonesian woman mid 20s with sleek black bob hair, sage green turtleneck sweater, sharp enthusiastic expression",
@@ -130,7 +131,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     title: "Pencerita Sejarah & Drama Bisnis",
     role: "host",
     emoji: "🔥",
-    voice: "id-ID-ArdiNeural",
+    voice: "gemini:Fenrir",
     avatarUrl: "/characters/stickman-lore/raka-lore.jpg",
     visualSignature:
       "Anime-styled white round-head stickman male character, sharp determined anime eyes, black hoodie with gold batik collar trim, energetic grin",
@@ -147,7 +148,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     title: "Analis Rivalitas & Taktik Pasar",
     role: "co-host",
     emoji: "♟️",
-    voice: "id-ID-ArdiNeural",
+    voice: "gemini:Charon",
     avatarUrl: "/characters/stickman-lore/bima-strategi.jpg",
     visualSignature:
       "Anime-styled white round-head stickman male character, glowing rectangular anime glasses, dark navy strategist trench coat with popped collar, clever smirk",
@@ -164,7 +165,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     title: "Pengungkap Fakta Cepat & Plot Twist",
     role: "host",
     emoji: "⚡",
-    voice: "id-ID-GadisNeural",
+    voice: "gemini:Zephyr",
     avatarUrl: "/characters/stickman-lore/tara-sparks.jpg",
     visualSignature:
       "Anime-styled white round-head stickman female character, bright expressive anime eyes, high maroon ponytail ribbon, cream bomber jacket, excited smile",
@@ -181,7 +182,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     title: "Penanya Kritis & Pembaca Data Viral",
     role: "co-host",
     emoji: "💡",
-    voice: "id-ID-GadisNeural",
+    voice: "gemini:Aoede",
     avatarUrl: "/characters/stickman-lore/kiki-insight.jpg",
     visualSignature:
       "Anime-styled white round-head stickman female character, curious sparkling anime eyes, yellow headband, crimson scarf over dark sweater",
@@ -202,7 +203,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     title: "Pendongeng Hangat & Reflektif",
     role: "host",
     emoji: "📖",
-    voice: "id-ID-ArdiNeural",
+    voice: "gemini:Orus",
     avatarUrl: "/characters/sketchbook-fable/kang-aris.jpg",
     visualSignature:
       "Hand-drawn watercolor and fine ink storybook illustration of warm Indonesian man late 20s, wavy dark hair, earthy brown knit cardigan over cream shirt, gentle storyteller smile",
@@ -219,7 +220,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     title: "Penutur Hikmah & Kisah Hidup",
     role: "co-host",
     emoji: "🌿",
-    voice: "id-ID-ArdiNeural",
+    voice: "gemini:Charon",
     avatarUrl: "/characters/sketchbook-fable/kakek-darma.jpg",
     visualSignature:
       "Hand-drawn watercolor and ink storybook illustration of kind Indonesian grandfather in 60s, soft white beard, round classic spectacles, moss-green wool vest",
@@ -236,7 +237,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     title: "Pencerita Empati & Self-Growth",
     role: "host",
     emoji: "🌸",
-    voice: "id-ID-GadisNeural",
+    voice: "gemini:Leda",
     avatarUrl: "/characters/sketchbook-fable/laras.jpg",
     visualSignature:
       "Hand-drawn watercolor and ink storybook illustration of graceful Indonesian woman mid 20s, long dark hair with tiny wildflower clip, warm cream linen blouse",
@@ -253,7 +254,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     title: "Kisah Keluarga, Ketekunan & Makna",
     role: "co-host",
     emoji: "🫖",
-    voice: "id-ID-GadisNeural",
+    voice: "gemini:Leda",
     avatarUrl: "/characters/sketchbook-fable/ibu-maya.jpg",
     visualSignature:
       "Hand-drawn watercolor and ink storybook illustration of gentle Indonesian woman 30s, soft pastel blue hijab, warm knitted shawl, comforting smile",
@@ -274,7 +275,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     title: "Profesor Bisnis & Edukator Berwibawa",
     role: "host",
     emoji: "🎓",
-    voice: "id-ID-ArdiNeural",
+    voice: "gemini:Charon",
     avatarUrl: "/characters/pixar-3d-story/prof-arya.jpg",
     visualSignature:
       "Cinematic Pixar-style 3D animated Indonesian man early 30s, sleek modern glasses, tailored navy blazer with gold tie, warm authoritative professor smile",
@@ -291,7 +292,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     title: "Founder Muda & Kreator Startup",
     role: "co-host",
     emoji: "🚀",
-    voice: "id-ID-ArdiNeural",
+    voice: "gemini:Puck",
     avatarUrl: "/characters/pixar-3d-story/reza-founder.jpg",
     visualSignature:
       "Cinematic Pixar-style 3D animated Indonesian man mid 20s, modern fade haircut, emerald green varsity jacket over white tee, confident charismatic grin",
@@ -308,7 +309,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     title: "Konsultan Brand & Psikologi Pasar",
     role: "host",
     emoji: "✨",
-    voice: "id-ID-GadisNeural",
+    voice: "gemini:Kore",
     avatarUrl: "/characters/pixar-3d-story/dr-clara.jpg",
     visualSignature:
       "Cinematic Pixar-style 3D animated Indonesian woman early 30s, soft wavy dark brown hair, tailored white blazer with subtle gold lapel pin, intelligent warm smile",
@@ -325,7 +326,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     title: "Kreator Konten & Visual Strategist",
     role: "co-host",
     emoji: "🎬",
-    voice: "id-ID-GadisNeural",
+    voice: "gemini:Aoede",
     avatarUrl: "/characters/pixar-3d-story/dinda-creative.jpg",
     visualSignature:
       "Cinematic Pixar-style 3D animated Indonesian woman mid 20s, chic dusty-rose hijab, trendy round gold glasses, cozy cream sweater, joyful creative expression",
@@ -346,7 +347,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     title: "Presenter Data & Infografis Tajam",
     role: "host",
     emoji: "📊",
-    voice: "id-ID-ArdiNeural",
+    voice: "gemini:Puck",
     avatarUrl: "/characters/kurzgesagt-vector/adi-data.jpg",
     visualSignature:
       "Modern flat geometric vector illustration of Indonesian young man, neat dark hair, round glasses, teal blazer over crisp white t-shirt, friendly presenter smile",
@@ -363,7 +364,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     title: "Pembahas AI, Tech & Ekonomi Digital",
     role: "co-host",
     emoji: "💻",
-    voice: "id-ID-ArdiNeural",
+    voice: "gemini:Fenrir",
     avatarUrl: "/characters/kurzgesagt-vector/bayu-tech.jpg",
     visualSignature:
       "Modern flat geometric vector illustration of Indonesian young man, modern styled dark hair, electric blue hoodie with bright yellow drawstrings, enthusiastic smile",
@@ -380,7 +381,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     title: "Edukator Sains, Fakta & Finansial",
     role: "host",
     emoji: "🧠",
-    voice: "id-ID-GadisNeural",
+    voice: "gemini:Kore",
     avatarUrl: "/characters/kurzgesagt-vector/sinta-edu.jpg",
     visualSignature:
       "Modern flat geometric vector illustration of Indonesian young woman, sleek dark bob hair, thin stylish glasses, warm coral-orange sweater, bright educator smile",
@@ -397,7 +398,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     title: "Kurator Riset & Step-by-Step Explainer",
     role: "co-host",
     emoji: "🎯",
-    voice: "id-ID-GadisNeural",
+    voice: "gemini:Aoede",
     avatarUrl: "/characters/kurzgesagt-vector/hana-visual.jpg",
     visualSignature:
       "Modern flat geometric vector illustration of Indonesian young woman, clean navy hijab, modern mustard-yellow outer jacket, poised warm expression",
@@ -418,7 +419,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     title: "Teman Ngobrol Malam yang Jujur",
     role: "host",
     emoji: "🌙",
-    voice: "id-ID-ArdiNeural",
+    voice: "gemini:Orus",
     avatarUrl: "/characters/dialog-3d/fajar-cozy.jpg",
     visualSignature:
       "Cozy indie stylized 3D miniature young man 20s, tousled dark brown hair, round thin glasses, comfy cream oversized hoodie, warm amber desk-lamp lighting",
@@ -435,7 +436,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     title: "Partner Debat & Suara Logika Kocak",
     role: "co-host",
     emoji: "🧢",
-    voice: "id-ID-ArdiNeural",
+    voice: "gemini:Puck",
     avatarUrl: "/characters/dialog-3d/gio-santai.jpg",
     visualSignature:
       "Cozy indie stylized 3D miniature young man 20s, heather-grey knit beanie, relaxed blue denim jacket over grey tee, playful curious expression",
@@ -452,7 +453,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     title: "Teman Curhat Cerdas & Reflektif",
     role: "host",
     emoji: "🎧",
-    voice: "id-ID-GadisNeural",
+    voice: "gemini:Leda",
     avatarUrl: "/characters/dialog-3d/alya-night.jpg",
     visualSignature:
       "Cozy indie stylized 3D miniature young woman 20s, shoulder-length dark hair with tiny hair clip, soft lavender knit sweater, warm bedroom lamp glow",
@@ -469,7 +470,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     title: "Teman Diskusi UMKM & Keseharian",
     role: "co-host",
     emoji: "☕",
-    voice: "id-ID-GadisNeural",
+    voice: "gemini:Aoede",
     avatarUrl: "/characters/dialog-3d/nisa-chill.jpg",
     visualSignature:
       "Cozy indie stylized 3D miniature young woman 20s, relaxed sage-green hijab, oversized round glasses, warm charcoal cardigan, friendly thoughtful expression",
@@ -487,7 +488,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     title: "Maskot Ikonik Ruang Iman • Dialog 3D",
     role: "icon",
     emoji: "✨",
-    voice: "id-ID-ArdiNeural",
+    voice: "gemini:Orus",
     avatarUrl: "/characters/dialog-3d/ruang-iman-mascot.jpg",
     visualSignature:
       "Cozy indie low-poly faceted 3D clay miniature mascot inspired by Ruang Iman emblem: warm luminous matte gold sunburst-rays body with midnight-navy circular ring and tiny golden cross forehead crest, cute dark blocky vertical eyes, friendly open talking mouth, two stubby golden 3D arms (one holding a miniature open white-and-gold scripture book, one gesturing warmly while speaking), and two stubby low-poly feet standing on a warm wooden desk at night with navy bokeh lights",
@@ -511,7 +512,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     title: "Host UGC Tech, Bisnis & Review Jujur",
     role: "host",
     emoji: "🎙️",
-    voice: "id-ID-ArdiNeural",
+    voice: "gemini:Puck",
     avatarUrl: "/characters/human-ai/kevin-pratama.jpg",
     visualSignature:
       "Photorealistic 85mm DSLR portrait of Indonesian young man age 26, clean friendly face, neat short black hair, crisp black polo shirt, natural unretouched skin texture, warm modern studio daylight",
@@ -528,7 +529,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     title: "Founder Lifestyle & Produk Premium",
     role: "co-host",
     emoji: "🥂",
-    voice: "id-ID-ArdiNeural",
+    voice: "gemini:Charon",
     avatarUrl: "/characters/human-ai/radit-santoso.jpg",
     visualSignature:
       "Photorealistic 85mm DSLR portrait of charismatic Indonesian man age 32, neatly trimmed hair, relaxed cream linen shirt, sunlit upscale cafe daylight, authentic skin texture",
@@ -545,7 +546,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     title: "Beauty, Skincare & Lifestyle Creator",
     role: "host",
     emoji: "💄",
-    voice: "id-ID-GadisNeural",
+    voice: "gemini:Aoede",
     avatarUrl: "/characters/human-ai/cinta-maharani.jpg",
     visualSignature:
       "Photorealistic 85mm DSLR portrait of Indonesian young woman age 24, natural light makeup, authentic unretouched skin texture, soft wavy dark brown hair, chic cream knit top, warm daylight",
@@ -562,7 +563,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     title: "Modest Fashion, Skincare & Home UGC",
     role: "co-host",
     emoji: "🧕",
-    voice: "id-ID-GadisNeural",
+    voice: "gemini:Leda",
     avatarUrl: "/characters/human-ai/zahra-putri.jpg",
     visualSignature:
       "Photorealistic 85mm DSLR portrait of Indonesian young woman age 25, elegant soft beige pashmina hijab, natural radiant makeup, clean ivory blouse, warm approachable daylight",

@@ -831,7 +831,7 @@ export interface PlanningCharacter {
   styleId?: string;
   avatarUrl?: string;
   emoji: string;
-  voice: "id-ID-ArdiNeural" | "id-ID-GadisNeural";
+  voice: string;
   visualSignature: string;
   personality: string;
   introLine?: string;

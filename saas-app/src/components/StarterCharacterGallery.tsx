@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useRef, useState } from "react";
-import { Check, Play, Plus, Square, Star, Users } from "lucide-react";
+import { Check, Play, Plus, Square, Star, Users, Volume2 } from "lucide-react";
 import {
   STARTER_STYLES,
   StarterCharacterPreset,
@@ -10,6 +10,7 @@ import {
   starterToPlanningCharacter,
 } from "@/lib/starter-characters";
 import { PlanningCharacter } from "@/lib/studio-types";
+import { INDONESIAN_VOICE_PROFILES, resolveVoiceProfile } from "@/lib/voice-profiles";
 
 function resolveInitialStyle(stylePreset?: string, styleCategory?: string): StarterStyleId {
   if (styleCategory === "human-ai" || stylePreset?.startsWith("massive-ecommerce-")) {
@@ -43,8 +44,28 @@ export function StarterCharacterGallery({
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [progress, setProgress] = useState<number>(0);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [voiceOverrides, setVoiceOverrides] = useState<Record<string, string>>({});
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  function getSelectedVoice(preset: StarterCharacterPreset, poolEntry?: PlanningCharacter): string {
+    return voiceOverrides[preset.id] || poolEntry?.voice || preset.voice;
+  }
+
+  async function handleSelectVoice(
+    preset: StarterCharacterPreset,
+    newVoice: string,
+    poolEntry?: PlanningCharacter
+  ) {
+    setVoiceOverrides((prev) => ({ ...prev, [preset.id]: newVoice }));
+    if (poolEntry) {
+      const next = currentPool.map((c) =>
+        c.id === poolEntry.id ? { ...c, voice: newVoice } : c
+      );
+      const vp = resolveVoiceProfile(newVoice);
+      await onUpdatePool(next, `🎙️ Suara "${preset.name}" diubah ke ${vp.label}`);
+    }
+  }
 
   const availableCharacters = useMemo(
     () => getStarterCharactersForClient(clientSlug),
@@ -87,7 +108,7 @@ export function StarterCharacterGallery({
     setProgress(0);
   }
 
-  async function handlePlayIntro(preset: StarterCharacterPreset) {
+  async function handlePlayIntro(preset: StarterCharacterPreset, selectedVoice: string) {
     if (playingId === preset.id) {
       stopAudio();
       return;
@@ -101,7 +122,8 @@ export function StarterCharacterGallery({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name: preset.name,
-          voice: preset.voice,
+          voice: selectedVoice,
+          slug: preset.slug,
           introLine: preset.introLine,
         }),
       });
@@ -146,7 +168,11 @@ export function StarterCharacterGallery({
         );
         await onUpdatePool(next, `"${preset.name}" dihapus dari Pool karakter.`);
       } else {
-        const nextChar = starterToPlanningCharacter(preset, currentPool.length === 0);
+        const chosenVoice = voiceOverrides[preset.id] || preset.voice;
+        const nextChar = {
+          ...starterToPlanningCharacter(preset, currentPool.length === 0),
+          voice: chosenVoice,
+        };
         const next = [...currentPool, nextChar];
         await onUpdatePool(
           next,
@@ -178,8 +204,9 @@ export function StarterCharacterGallery({
           };
         });
       } else {
+        const chosenVoice = voiceOverrides[preset.id] || preset.voice;
         const demoted = currentPool.map((c) => ({ ...c, isMain: false }));
-        next = [starterToPlanningCharacter(preset, true), ...demoted];
+        next = [{ ...starterToPlanningCharacter(preset, true), voice: chosenVoice }, ...demoted];
       }
       await onUpdatePool(
         next,
@@ -310,6 +337,8 @@ export function StarterCharacterGallery({
           const isInPool = Boolean(poolEntry);
           const isMain = Boolean(poolEntry?.isMain);
           const isPlaying = playingId === preset.id;
+          const activeVoice = getSelectedVoice(preset, poolEntry);
+          const voiceProfile = resolveVoiceProfile(activeVoice);
 
           return (
             <div
@@ -363,7 +392,7 @@ export function StarterCharacterGallery({
                 {/* Bottom Overlay Play 5s Intro Button */}
                 <button
                   type="button"
-                  onClick={() => handlePlayIntro(preset)}
+                  onClick={() => handlePlayIntro(preset, activeVoice)}
                   className={`absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-semibold backdrop-blur-md transition ${
                     isPlaying
                       ? "border-emerald-400 bg-emerald-500 text-slate-950"
@@ -394,18 +423,14 @@ export function StarterCharacterGallery({
               </div>
 
               {/* Card Body */}
-              <div className="flex flex-1 flex-col justify-between p-3 space-y-2.5">
+              <div className="flex flex-1 flex-col justify-between p-3 space-y-2">
                 <div>
                   <div className="flex items-center justify-between gap-1">
                     <span className="truncate text-[13px] font-semibold text-white">
                       {preset.name}
                     </span>
-                    <span className="text-[10px] text-slate-500">
-                      {preset.gender === "icon"
-                        ? "Ikon 3D"
-                        : preset.gender === "man"
-                        ? "Ardi ID"
-                        : "Gadis ID"}
+                    <span className="shrink-0 text-[10px] text-slate-400">
+                      {voiceProfile.shortLabel}
                     </span>
                   </div>
                   <div className="mt-0.5 line-clamp-1 text-[11px] font-medium text-slate-400">
@@ -414,6 +439,32 @@ export function StarterCharacterGallery({
                   <p className="mt-1 line-clamp-2 text-[10px] leading-relaxed text-slate-500">
                     {preset.personality}
                   </p>
+                </div>
+
+                {/* Built-in Native Indonesian Voice Selector (Google Gemini TTS) */}
+                <div className="flex items-center gap-1 rounded-lg border border-white/[0.07] bg-slate-950/70 px-2 py-1">
+                  <Volume2 className="h-3 w-3 shrink-0 text-emerald-400" />
+                  <select
+                    aria-label={`Pilih suara ${preset.name}`}
+                    value={voiceProfile.id}
+                    onChange={(e) => handleSelectVoice(preset, e.target.value, poolEntry)}
+                    className="w-full bg-transparent text-[10px] font-medium text-slate-200 outline-none cursor-pointer"
+                  >
+                    <optgroup label="Suara Pria (Indonesia Lokal)" className="bg-slate-900 text-slate-200">
+                      {INDONESIAN_VOICE_PROFILES.filter((v) => v.gender === "man").map((v) => (
+                        <option key={v.id} value={v.id} className="bg-slate-900 text-white">
+                          {v.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                    <optgroup label="Suara Wanita (Indonesia Lokal)" className="bg-slate-900 text-slate-200">
+                      {INDONESIAN_VOICE_PROFILES.filter((v) => v.gender === "woman").map((v) => (
+                        <option key={v.id} value={v.id} className="bg-slate-900 text-white">
+                          {v.label}
+                        </option>
+                      ))}
+                    </optgroup>
+                  </select>
                 </div>
 
                 {/* Action Buttons */}

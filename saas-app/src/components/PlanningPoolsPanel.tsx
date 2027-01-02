@@ -41,6 +41,7 @@ import {
 } from "@/lib/studio-types";
 import { VIRAL_NICHE_POOL, ViralNichePoolItem } from "@/lib/viral-niche-pool";
 import { StarterCharacterGallery } from "@/components/StarterCharacterGallery";
+import { INDONESIAN_VOICE_PROFILES, resolveVoiceProfile } from "@/lib/voice-profiles";
 
 export type PlanningPoolSubTab = "ideas" | "characters";
 
@@ -163,7 +164,7 @@ export function PlanningPoolsPanel({
   const [cName, setCName] = useState("");
   const [cRole, setCRole] = useState<PlanningCharacter["role"]>("host");
   const [cEmoji, setCEmoji] = useState("🧑‍💻");
-  const [cVoice, setCVoice] = useState<PlanningCharacter["voice"]>("id-ID-ArdiNeural");
+  const [cVoice, setCVoice] = useState<string>("gemini:Puck");
   const [cVisual, setCVisual] = useState("");
   const [cPersonality, setCPersonality] = useState("");
   const [cIntroLine, setCIntroLine] = useState("");
@@ -203,7 +204,7 @@ export function PlanningPoolsPanel({
     setIntroProgress(0);
   }
 
-  function handlePlayIntro5s(ch: PlanningCharacter) {
+  async function handlePlayIntro5s(ch: PlanningCharacter) {
     if (playingIntroId === ch.id) {
       stopIntroSample();
       return;
@@ -215,51 +216,57 @@ export function PlanningPoolsPanel({
       `Halo, aku ${ch.name}! Siap nemenin konten ${client.name} tiap hari biar makin seru dan mudah dipahami.`;
 
     setPlayingIntroId(ch.id);
-    setIntroProgress(4);
+    setIntroProgress(8);
 
-    // Smooth 5-second visual intro timer (0 -> 100%)
-    const startMs = Date.now();
-    timerRef.current = setInterval(() => {
-      const elapsed = Date.now() - startMs;
-      const pct = Math.min(100, Math.round((elapsed / 5000) * 100));
-      setIntroProgress(pct);
-      if (elapsed >= 5200) {
+    try {
+      const slug = ch.id === "exclusive-ruang-iman-lumen" ? "ruang-iman-mascot" : "";
+      const res = await fetch("/api/planning/character-intro", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          text: line,
+          voice: ch.voice,
+          slug,
+        }),
+      });
+      if (!res.ok) {
         stopIntroSample();
+        onToast("Gagal memuat audio suara karakter.");
+        return;
       }
-    }, 80);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      audioRef.current = audio;
 
-    // Stream real Indonesian voice intro MP3 with instant browser speechSynthesis fallback
-    const url = `/api/planning/character-intro?text=${encodeURIComponent(
-      line
-    )}&voice=${encodeURIComponent(ch.voice)}`;
-    const audio = new Audio(url);
-    audio.playbackRate = ch.voice.includes("Gadis") ? 1.06 : 0.96;
-    audioRef.current = audio;
+      timerRef.current = setInterval(() => {
+        if (audio.duration && Number.isFinite(audio.duration)) {
+          setIntroProgress(Math.min(100, Math.round((audio.currentTime / audio.duration) * 100)));
+        }
+      }, 100);
 
-    audio.onended = () => {
-      setIntroProgress(100);
-      setTimeout(() => stopIntroSample(), 350);
-    };
-    audio.onerror = () => {
-      // Fallback to browser Indonesian SpeechSynthesis if network/codec blocked
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        const utter = new SpeechSynthesisUtterance(line);
-        utter.lang = "id-ID";
-        utter.pitch = ch.voice.includes("Gadis") ? 1.15 : 0.85;
-        utter.rate = 1.05;
-        utter.onend = () => stopIntroSample();
-        window.speechSynthesis.speak(utter);
-      }
-    };
-    audio.play().catch(() => {
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        const utter = new SpeechSynthesisUtterance(line);
-        utter.lang = "id-ID";
-        utter.pitch = ch.voice.includes("Gadis") ? 1.15 : 0.85;
-        utter.onend = () => stopIntroSample();
-        window.speechSynthesis.speak(utter);
-      }
-    });
+      audio.onended = () => {
+        URL.revokeObjectURL(url);
+        setIntroProgress(100);
+        setTimeout(() => stopIntroSample(), 250);
+      };
+      audio.onerror = () => {
+        URL.revokeObjectURL(url);
+        stopIntroSample();
+      };
+      await audio.play();
+    } catch {
+      stopIntroSample();
+      onToast("Gagal memutar suara karakter.");
+    }
+  }
+
+  async function handleChangeCharVoice(charId: string, newVoice: string) {
+    const next = characters.map((c) => (c.id === charId ? { ...c, voice: newVoice } : c));
+    setCharacters(next);
+    await persistBrandKitPatch({ characterPool: next });
+    const vp = resolveVoiceProfile(newVoice);
+    onToast(`🎙️ Suara diubah ke ${vp.label} (Google Gemini TTS — Logat Indonesia Lokal)`);
   }
 
   const currentBriefPayload: AccountBriefConfig = {
@@ -1430,11 +1437,23 @@ export function PlanningPoolsPanel({
               </select>
               <select
                 value={cVoice}
-                onChange={(e) => setCVoice(e.target.value as PlanningCharacter["voice"])}
+                onChange={(e) => setCVoice(e.target.value)}
                 className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white outline-none"
               >
-                <option value="id-ID-ArdiNeural">🎙️ Ardi (Pria ID)</option>
-                <option value="id-ID-GadisNeural">🎙️ Gadis (Wanita ID)</option>
+                <optgroup label="Suara Pria (Indonesia Lokal)">
+                  {INDONESIAN_VOICE_PROFILES.filter((v) => v.gender === "man").map((v) => (
+                    <option key={v.id} value={v.id}>
+                      🎙️ {v.label}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label="Suara Wanita (Indonesia Lokal)">
+                  {INDONESIAN_VOICE_PROFILES.filter((v) => v.gender === "woman").map((v) => (
+                    <option key={v.id} value={v.id}>
+                      🎙️ {v.label}
+                    </option>
+                  ))}
+                </optgroup>
               </select>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-6">
@@ -1545,8 +1564,7 @@ export function PlanningPoolsPanel({
                             )}
                           </div>
                           <div className="mt-0.5 text-[11px] text-slate-400">
-                            {ch.role.toUpperCase()} ·{" "}
-                            {ch.voice.includes("Gadis") ? "Suara Wanita ID" : "Suara Pria ID"}
+                            {ch.role.toUpperCase()} · {resolveVoiceProfile(ch.voice).shortLabel}
                           </div>
                         </div>
                       </div>
@@ -1571,14 +1589,39 @@ export function PlanningPoolsPanel({
                       </div>
                     </div>
 
-                    {/* 5-SECOND SAMPLE INTRODUCTION PLAYER */}
+                    {/* VOICE SELECTOR + 5-SECOND SAMPLE INTRODUCTION PLAYER */}
                     <div
-                      className={`rounded-xl border p-3 transition ${
+                      className={`rounded-xl border p-3 space-y-2.5 transition ${
                         isPlaying
                           ? "border-emerald-400/60 bg-emerald-500/10"
                           : "border-slate-800 bg-slate-950/70"
                       }`}
                     >
+                      <div className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-slate-900/90 px-2.5 py-1.5">
+                        <Volume2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
+                        <select
+                          aria-label={`Suara ${ch.name}`}
+                          value={resolveVoiceProfile(ch.voice).id}
+                          onChange={(e) => handleChangeCharVoice(ch.id, e.target.value)}
+                          className="w-full bg-transparent text-[11px] font-medium text-white outline-none cursor-pointer"
+                        >
+                          <optgroup label="Suara Pria (Google Gemini • Indonesia Lokal)" className="bg-slate-900">
+                            {INDONESIAN_VOICE_PROFILES.filter((v) => v.gender === "man").map((v) => (
+                              <option key={v.id} value={v.id} className="bg-slate-900 text-white">
+                                {v.label}
+                              </option>
+                            ))}
+                          </optgroup>
+                          <optgroup label="Suara Wanita (Google Gemini • Indonesia Lokal)" className="bg-slate-900">
+                            {INDONESIAN_VOICE_PROFILES.filter((v) => v.gender === "woman").map((v) => (
+                              <option key={v.id} value={v.id} className="bg-slate-900 text-white">
+                                {v.label}
+                              </option>
+                            ))}
+                          </optgroup>
+                        </select>
+                      </div>
+
                       <div className="flex items-center justify-between gap-2">
                         <button
                           type="button"
