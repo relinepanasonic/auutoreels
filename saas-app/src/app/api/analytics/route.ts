@@ -88,6 +88,7 @@ export async function GET(req: Request) {
         date: dateIso,
         views: r.views || 0,
         likes: r.likes || 0,
+        comments: r.comments || 0,
         saves: r.saves || 0,
         shares: r.shares || 0,
         avgWatch: r.avg_watch_seconds ?? 0,
@@ -96,20 +97,24 @@ export async function GET(req: Request) {
     .sort((a, b) => (a.date > b.date ? 1 : -1))
     .slice(-14);
 
-  const topHooks = list.slice(0, 6).map((r) => {
+  const topHooks = list.slice(0, 12).map((r) => {
     const rq = r.reels_queue as unknown as {
       id?: string;
       title?: string;
       hook_text?: string;
       pillar?: string;
+      published_at?: string;
+      created_at?: string;
     } | null;
     return {
       title: rq?.title || "Untitled",
       hook: rq?.hook_text || "",
       pillar: rq?.pillar || "GENERAL",
       platform: r.platform,
+      date: rq?.published_at || rq?.created_at || r.synced_at,
       views: r.views || 0,
       likes: r.likes || 0,
+      comments: r.comments || 0,
       saves: r.saves || 0,
       shares: r.shares || 0,
       avgWatch: r.avg_watch_seconds ?? null,
