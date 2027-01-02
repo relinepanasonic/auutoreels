@@ -915,8 +915,9 @@ export function BrandKitTab({
             )}
           </div>
 
-          {/* 28 Starter Characters Gallery (4 per Style: 2 Men + 2 Women) */}
+          {/* 28 Starter Characters Gallery (4 per Style: 2 Men + 2 Women + Workspace Exclusives) */}
           <StarterCharacterGallery
+            clientSlug={client.client_slug}
             currentPool={poolCharacters}
             activeStylePreset={stylePreset}
             activeStyleCategory={styleCategory}

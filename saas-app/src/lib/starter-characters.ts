@@ -31,7 +31,7 @@ export interface StarterCharacterPreset {
   id: string;
   slug: string;
   styleId: StarterStyleId;
-  gender: "man" | "woman";
+  gender: "man" | "woman" | "icon";
   name: string;
   title: string;
   role: PlanningCharacter["role"];
@@ -41,6 +41,8 @@ export interface StarterCharacterPreset {
   visualSignature: string;
   personality: string;
   introLine: string;
+  onlyForClientSlugs?: string[];
+  isExclusiveMascot?: boolean;
 }
 
 export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
@@ -475,6 +477,27 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     introLine:
       "Halo, aku Nisa! Sambil ngopi santai, yuk bahas masalah harian yang ternyata solusinya deket banget.",
   },
+  // EXCLUSIVE MASCOT — RUANG IMAN ONLY
+  {
+    id: "exclusive-ruang-iman-lumen",
+    slug: "ruang-iman-mascot",
+    styleId: "dialog-3d",
+    gender: "icon",
+    name: "Lumen (Ruang Iman)",
+    title: "Maskot Ikonik Ruang Iman • Dialog 3D",
+    role: "icon",
+    emoji: "✨",
+    voice: "id-ID-ArdiNeural",
+    avatarUrl: "/characters/dialog-3d/ruang-iman-mascot.jpg",
+    visualSignature:
+      "Cozy indie low-poly faceted 3D clay miniature mascot inspired by Ruang Iman emblem: warm luminous matte gold sunburst-rays body with midnight-navy circular ring and tiny golden cross forehead crest, cute dark blocky vertical eyes, friendly open talking mouth, two stubby golden 3D arms (one holding a miniature open white-and-gold scripture book, one gesturing warmly while speaking), and two stubby low-poly feet standing on a warm wooden desk at night with navy bokeh lights",
+    personality:
+      "Hangat, lembut, bijak, dan penuh pengharapan—teman dialog setia di meja belajar yang mengingatkan iman dengan cara akrab dan menyentuh hati",
+    introLine:
+      "Halo sahabat Ruang Iman, aku Lumen! Di meja ini aku siap menemani obrolan hangat, belajar firman, dan menguatkan hatimu setiap hari.",
+    onlyForClientSlugs: ["ruang-iman", "ruangiman"],
+    isExclusiveMascot: true,
+  },
 
   // =========================================================================
   // 7. HUMAN AI (human-ai — Realistis Indonesia)
@@ -548,6 +571,14 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
       "Assalamualaikum, aku Zahra! Yuk kita coba bareng produk harian yang simpel, aman, dan bikin makin pede.",
   },
 ];
+
+export function getStarterCharactersForClient(clientSlug?: string): StarterCharacterPreset[] {
+  const normalized = (clientSlug || "").trim().toLowerCase();
+  return STARTER_CHARACTERS.filter((c) => {
+    if (!c.onlyForClientSlugs || c.onlyForClientSlugs.length === 0) return true;
+    return c.onlyForClientSlugs.includes(normalized);
+  });
+}
 
 export function starterToPlanningCharacter(
   preset: StarterCharacterPreset,

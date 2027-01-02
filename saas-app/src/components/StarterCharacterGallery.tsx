@@ -3,10 +3,10 @@
 import React, { useMemo, useRef, useState } from "react";
 import { Check, Play, Plus, Square, Star, Users } from "lucide-react";
 import {
-  STARTER_CHARACTERS,
   STARTER_STYLES,
   StarterCharacterPreset,
   StarterStyleId,
+  getStarterCharactersForClient,
   starterToPlanningCharacter,
 } from "@/lib/starter-characters";
 import { PlanningCharacter } from "@/lib/studio-types";
@@ -20,6 +20,7 @@ function resolveInitialStyle(stylePreset?: string, styleCategory?: string): Star
 }
 
 export function StarterCharacterGallery({
+  clientSlug,
   currentPool,
   activeStylePreset,
   activeStyleCategory,
@@ -27,6 +28,7 @@ export function StarterCharacterGallery({
   onToast,
   compact = false,
 }: {
+  clientSlug?: string;
   currentPool: PlanningCharacter[];
   activeStylePreset?: string;
   activeStyleCategory?: string;
@@ -37,25 +39,40 @@ export function StarterCharacterGallery({
   const [selectedStyle, setSelectedStyle] = useState<StarterStyleId>(() =>
     resolveInitialStyle(activeStylePreset, activeStyleCategory)
   );
-  const [genderFilter, setGenderFilter] = useState<"all" | "man" | "woman">("all");
+  const [genderFilter, setGenderFilter] = useState<"all" | "man" | "woman" | "icon">("all");
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [progress, setProgress] = useState<number>(0);
   const [busyId, setBusyId] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  const availableCharacters = useMemo(
+    () => getStarterCharactersForClient(clientSlug),
+    [clientSlug]
+  );
+
   const styleMeta = useMemo(
     () => STARTER_STYLES.find((s) => s.id === selectedStyle) || STARTER_STYLES[0],
     [selectedStyle]
   );
 
+  const styleCharacters = useMemo(
+    () => availableCharacters.filter((c) => c.styleId === selectedStyle),
+    [availableCharacters, selectedStyle]
+  );
+
+  const hasExclusiveIconInStyle = useMemo(
+    () => styleCharacters.some((c) => c.gender === "icon"),
+    [styleCharacters]
+  );
+
   const visiblePresets = useMemo(() => {
-    return STARTER_CHARACTERS.filter(
-      (c) =>
-        c.styleId === selectedStyle &&
-        (genderFilter === "all" || c.gender === genderFilter)
+    const filtered = styleCharacters.filter(
+      (c) => genderFilter === "all" || c.gender === genderFilter
     );
-  }, [selectedStyle, genderFilter]);
+    // Put exclusive brand mascot first when viewing this workspace's style
+    return [...filtered].sort((a, b) => Number(Boolean(b.isExclusiveMascot)) - Number(Boolean(a.isExclusiveMascot)));
+  }, [styleCharacters, genderFilter]);
 
   function stopAudio() {
     if (audioRef.current) {
@@ -176,14 +193,13 @@ export function StarterCharacterGallery({
   async function handleAddAllStyle() {
     setBusyId("add-all");
     try {
-      const styleChars = STARTER_CHARACTERS.filter((c) => c.styleId === selectedStyle);
       const existingIds = new Set(currentPool.map((c) => c.id));
       const existingNames = new Set(currentPool.map((c) => c.name.toLowerCase()));
-      const toAdd = styleChars.filter(
+      const toAdd = styleCharacters.filter(
         (p) => !existingIds.has(p.id) && !existingNames.has(p.name.toLowerCase())
       );
       if (toAdd.length === 0) {
-        onToast(`Semua 4 karakter ${styleMeta.label} sudah ada di Pool.`);
+        onToast(`Semua ${styleCharacters.length} karakter ${styleMeta.label} sudah ada di Pool.`);
         return;
       }
       const hasMain = currentPool.some((c) => c.isMain);
@@ -192,7 +208,7 @@ export function StarterCharacterGallery({
       );
       await onUpdatePool(
         [...currentPool, ...converted],
-        `✅ ${converted.length} karakter ${styleMeta.label} (2 Pria + 2 Wanita) masuk ke Pool!`
+        `✅ ${converted.length} karakter ${styleMeta.label} masuk ke Pool!`
       );
     } finally {
       setBusyId(null);
@@ -206,7 +222,7 @@ export function StarterCharacterGallery({
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold text-white">
             <Users className="h-3.5 w-3.5 text-violet-400" />
-            Katalog Karakter Siap Pakai ({STARTER_CHARACTERS.length} Karakter · 7 Style)
+            Katalog Karakter Siap Pakai ({availableCharacters.length} Karakter · 7 Style)
           </div>
           <p className="mt-0.5 text-[11px] text-slate-400">
             Tiap style punya <strong className="text-slate-200">4 karakter awal (2 Pria &amp; 2 Wanita)</strong> lengkap dengan DNA visual &amp; sample suara 5 detik.
@@ -220,7 +236,7 @@ export function StarterCharacterGallery({
           className="inline-flex items-center gap-1.5 rounded-lg border border-violet-500/35 bg-violet-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-violet-200 transition hover:bg-violet-500/25 disabled:opacity-50"
         >
           <Plus className="h-3.5 w-3.5" />
-          Pakai Semua 4 ({styleMeta.label})
+          Pakai Semua {styleCharacters.length} ({styleMeta.label})
         </button>
       </div>
 
@@ -234,7 +250,10 @@ export function StarterCharacterGallery({
               <button
                 key={st.id}
                 type="button"
-                onClick={() => setSelectedStyle(st.id)}
+                onClick={() => {
+                  setSelectedStyle(st.id);
+                  setGenderFilter("all");
+                }}
                 className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
                   active
                     ? "border-violet-400/60 bg-violet-500/20 text-white"
@@ -256,9 +275,10 @@ export function StarterCharacterGallery({
         <div className="flex items-center gap-1 rounded-lg border border-white/[0.07] bg-slate-900/80 p-0.5 text-[10px] font-semibold">
           {(
             [
-              ["all", "Semua (4)"],
+              ["all", `Semua (${styleCharacters.length})`],
               ["man", "Pria (2)"],
               ["woman", "Wanita (2)"],
+              ...(hasExclusiveIconInStyle ? ([["icon", "Maskot (1)"]] as const) : []),
             ] as const
           ).map(([val, label]) => (
             <button
@@ -310,15 +330,21 @@ export function StarterCharacterGallery({
                   loading="lazy"
                   className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
                 />
-                {/* Top Left Gender Badge */}
+                {/* Top Left Gender / Exclusive Badge */}
                 <span
                   className={`absolute left-2 top-2 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold backdrop-blur-md ${
-                    preset.gender === "man"
+                    preset.isExclusiveMascot
+                      ? "border-amber-400/60 bg-amber-950/85 text-amber-200"
+                      : preset.gender === "man"
                       ? "border-sky-400/40 bg-slate-950/75 text-sky-300"
                       : "border-rose-400/40 bg-slate-950/75 text-rose-300"
                   }`}
                 >
-                  {preset.gender === "man" ? "Pria" : "Wanita"}
+                  {preset.isExclusiveMascot
+                    ? "✦ Eksklusif"
+                    : preset.gender === "man"
+                    ? "Pria"
+                    : "Wanita"}
                 </span>
 
                 {/* Top Right Active / Main Status */}
@@ -375,7 +401,11 @@ export function StarterCharacterGallery({
                       {preset.name}
                     </span>
                     <span className="text-[10px] text-slate-500">
-                      {preset.gender === "man" ? "Ardi ID" : "Gadis ID"}
+                      {preset.gender === "icon"
+                        ? "Ikon 3D"
+                        : preset.gender === "man"
+                        ? "Ardi ID"
+                        : "Gadis ID"}
                     </span>
                   </div>
                   <div className="mt-0.5 line-clamp-1 text-[11px] font-medium text-slate-400">

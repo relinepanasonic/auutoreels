@@ -1279,8 +1279,9 @@ export function PlanningPoolsPanel({
 
   return (
     <div className="space-y-4">
-      {/* STARTER CHARACTER LIBRARY: 4 CHARACTERS PER STYLE (2 MEN + 2 WOMEN) */}
+      {/* STARTER CHARACTER LIBRARY: 4 CHARACTERS PER STYLE (2 MEN + 2 WOMEN + WORKSPACE EXCLUSIVES) */}
       <StarterCharacterGallery
+        clientSlug={client.client_slug}
         currentPool={characters}
         activeStylePreset={client.brand_kit?.stylePreset}
         activeStyleCategory={client.brand_kit?.videoFormatMode}
