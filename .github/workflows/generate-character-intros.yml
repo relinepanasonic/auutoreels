@@ -1,0 +1,37 @@
+name: Generate Character Talking Intro Videos (Veo 3.1 Lite)
+
+on:
+  workflow_dispatch:
+    inputs:
+      slugs:
+        description: "Comma-separated character slugs"
+        required: false
+        default: "ruang-iman-mascot,fajar-cozy,gio-santai,alya-night,nisa-chill"
+  push:
+    branches: [main]
+    paths:
+      - "scripts/generate_character_intro_videos.py"
+
+jobs:
+  render-intros:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Render Talking Intro MP4s via Google Veo 3.1 Lite
+        env:
+          FAL_KEY: ${{ secrets.FAL_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          python scripts/generate_character_intro_videos.py --slugs "${{ github.event.inputs.slugs || 'ruang-iman-mascot,fajar-cozy,gio-santai,alya-night,nisa-chill' }}"

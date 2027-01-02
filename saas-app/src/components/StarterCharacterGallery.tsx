@@ -394,31 +394,42 @@ export function StarterCharacterGallery({
                   : "border-white/[0.07] bg-[#0C1220] hover:border-white/[0.15]"
               }`}
             >
-              {/* Portrait Image — Transforms into Live Video Introduction Stage when Playing! */}
+              {/* Portrait Image OR Real Veo 3.1 Lite Talking Intro Video when Playing! */}
               <div
                 className={`relative aspect-square w-full overflow-hidden bg-slate-900 ${
                   isPlaying ? "ring-2 ring-inset ring-emerald-400/80" : ""
                 }`}
               >
-                <img
-                  src={preset.avatarUrl}
-                  alt={preset.name}
-                  loading="lazy"
-                  className={`h-full w-full object-cover transition duration-300 ${
-                    isPlaying ? "animate-char-talk brightness-105" : "group-hover:scale-[1.03]"
-                  }`}
-                />
+                {isPlaying && preset.introVideoUrl ? (
+                  <video
+                    key={`${preset.id}-${activeVoice}`}
+                    src={preset.introVideoUrl}
+                    poster={preset.avatarUrl}
+                    autoPlay
+                    muted
+                    loop
+                    playsInline
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <img
+                    src={preset.avatarUrl}
+                    alt={preset.name}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                  />
+                )}
 
-                {/* Subtle cinematic studio vignette + bottom gradient during video intro playback */}
+                {/* Subtle bottom gradient for subtitle legibility during playback */}
                 {isPlaying && (
-                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-slate-950/30" />
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-slate-950/90 via-slate-950/35 to-transparent" />
                 )}
 
                 {/* Top Left Gender / Exclusive Badge OR Live Intro Video Indicator */}
                 {isPlaying ? (
                   <span className="absolute left-2 top-2 inline-flex items-center gap-1.5 rounded-md border border-emerald-400/60 bg-slate-950/85 px-2 py-0.5 text-[10px] font-semibold text-emerald-300 backdrop-blur-md">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping" />
-                    INTRO 0:0{Math.min(9, elapsedSec)} / 0:0{Math.min(9, totalSec)}
+                    {preset.introVideoUrl ? "VEO LIVE" : "INTRO"} 0:0{Math.min(9, elapsedSec)} / 0:0{Math.min(9, totalSec)}
                   </span>
                 ) : (
                   <span
