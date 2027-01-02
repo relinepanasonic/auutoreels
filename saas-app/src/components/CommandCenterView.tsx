@@ -38,19 +38,24 @@ interface AnalyticsSummary {
   totalSaves: number;
   totalShares: number;
   avgWatchSeconds: number;
+  avgCompletionPct?: number;
+  trendDeltaPct?: number;
   publishedCount: number;
 }
 
 interface TimelinePoint {
   title: string;
   pillar: string;
+  format?: string;
   date: string;
   views: number;
   likes: number;
   comments?: number;
   saves: number;
   shares: number;
+  durationSeconds?: number | null;
   avgWatch: number;
+  completionPct?: number | null;
 }
 
 interface PillarStat {
@@ -62,10 +67,20 @@ interface PillarStat {
   count: number;
 }
 
+interface FormatStat {
+  format: string;
+  count: number;
+  totalViews: number;
+  avgViews: number;
+  avgCompletionPct: number | null;
+  viralRatePct: number;
+}
+
 interface HookRow {
   title: string;
   hook: string;
   pillar: string;
+  format?: string;
   platform: string;
   date?: string;
   views: number;
@@ -73,13 +88,16 @@ interface HookRow {
   comments?: number;
   saves: number;
   shares: number;
+  durationSeconds?: number | null;
   avgWatch: number | null;
+  completionPct?: number | null;
 }
 
 interface AnalyticsPayload {
   summary: AnalyticsSummary;
   timeline: TimelinePoint[];
   byPillar: PillarStat[];
+  byFormat?: FormatStat[];
   topHooks: HookRow[];
 }
 
@@ -211,11 +229,16 @@ export function CommandCenterView({
     totalSaves: 0,
     totalShares: 0,
     avgWatchSeconds: 0,
+    avgCompletionPct: 0,
+    trendDeltaPct: 0,
     publishedCount,
   };
   const timeline = analytics?.timeline || [];
   const byPillar = analytics?.byPillar || [];
+  const byFormat = analytics?.byFormat || [];
   const posts = analytics?.topHooks || [];
+  const avgCompletionPct = summary.avgCompletionPct || 0;
+  const trendDeltaPct = summary.trendDeltaPct || 0;
 
   const postCount = Math.max(summary.publishedCount, timeline.length, 0);
   const avgViewsPerPost = postCount > 0 ? Math.round(summary.totalViews / postCount) : 0;
@@ -393,7 +416,7 @@ export function CommandCenterView({
 
         <div className="rounded-2xl border border-slate-800/90 bg-[#0F172A]/90 p-4">
           <div className="flex items-center justify-between text-xs font-medium text-slate-400">
-            <span>Avg Watch Time</span>
+            <span>Watch &amp; Completion</span>
             <Clock className="h-4 w-4 text-amber-400" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">
@@ -402,21 +425,17 @@ export function CommandCenterView({
             </span>
             <span
               className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                summary.avgWatchSeconds >= 10
+                avgCompletionPct >= 50
                   ? "bg-emerald-500/15 text-emerald-300"
-                  : summary.avgWatchSeconds >= 6
+                  : avgCompletionPct >= 30
                   ? "bg-amber-500/15 text-amber-300"
                   : "bg-rose-500/15 text-rose-300"
               }`}
             >
-              {summary.avgWatchSeconds >= 10
-                ? "Kuat"
-                : summary.avgWatchSeconds >= 6
-                ? "Cukup"
-                : "Bocor"}
+              {avgCompletionPct > 0 ? `${avgCompletionPct}% selesai` : "Belum ada"}
             </span>
           </div>
-          <div className="mt-1 text-[11px] text-slate-400">Benchmark Reels: &gt;10s</div>
+          <div className="mt-1 text-[11px] text-slate-400">Target Reels 20s: &gt;50% selesai</div>
         </div>
 
         <div className="rounded-2xl border border-slate-800/90 bg-[#0F172A]/90 p-4">
@@ -495,9 +514,20 @@ export function CommandCenterView({
         <div className="rounded-2xl border border-slate-800/90 bg-[#0F172A]/90 p-5 lg:col-span-7 flex flex-col justify-between">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h2 className="flex items-center gap-2 text-sm font-extrabold text-white">
+              <h2 className="flex flex-wrap items-center gap-2 text-sm font-extrabold text-white">
                 <TrendingUp className="h-4 w-4 text-emerald-400" />
                 Tren Views per Konten
+                {timeline.length >= 4 && (
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-extrabold ${
+                      trendDeltaPct >= 0
+                        ? "bg-emerald-500/15 text-emerald-300"
+                        : "bg-rose-500/15 text-rose-300"
+                    }`}
+                  >
+                    {trendDeltaPct >= 0 ? `▲ +${trendDeltaPct}%` : `▼ ${trendDeltaPct}%`} vs awal
+                  </span>
+                )}
               </h2>
               <p className="mt-0.5 text-xs text-slate-400">
                 Garis putus-putus = rata-rata akun ({formatNum(avgViewsPerPost)} views). Titik di atas garis berarti konten <strong>mengalahkan rata-rata</strong>.
@@ -832,6 +862,11 @@ export function CommandCenterView({
                         >
                           {v.label}
                         </span>
+                        {p.format && (
+                          <span className="rounded-md bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">
+                            {p.format}
+                          </span>
+                        )}
                         <span className="text-[11px] font-medium text-slate-400">{v.reason}</span>
                       </div>
                       <div className="truncate text-xs font-bold text-white sm:text-sm">
@@ -860,7 +895,9 @@ export function CommandCenterView({
                         <div className="font-bold text-amber-300">
                           {p.avgWatch !== null ? `${p.avgWatch}s` : "-"}
                         </div>
-                        <div className="text-[10px] text-slate-500">Watch</div>
+                        <div className="text-[10px] text-slate-500">
+                          {p.completionPct ? `${p.completionPct}%` : "Watch"}
+                        </div>
                       </div>
                       <div>
                         <div className="font-bold text-sky-300">
@@ -876,8 +913,58 @@ export function CommandCenterView({
           )}
         </div>
 
-        {/* RIGHT: Pillar Performance Comparison + Goal Progress */}
+        {/* RIGHT: Format A/B Comparison + Pillar Performance + Goal Progress */}
         <div className="space-y-5 lg:col-span-5">
+          {/* Format A/B Test Comparison (Reels 2 Karakter vs Reels Motion vs Carousel vs Feed) */}
+          {byFormat.length > 0 && (
+            <div className="rounded-2xl border border-slate-800/90 bg-[#0F172A]/90 p-5 space-y-3.5">
+              <div>
+                <h3 className="text-sm font-extrabold text-white">
+                  A/B Test Format (Mana Paling Menang?)
+                </h3>
+                <p className="mt-0.5 text-xs text-slate-400">
+                  Perbandingan rata-rata views &amp; completion rate antar format konten.
+                </p>
+              </div>
+              <div className="space-y-2.5">
+                {(() => {
+                  const maxFmt = Math.max(1, ...byFormat.map((f) => f.avgViews));
+                  return byFormat.map((f, idx) => {
+                    const pct = Math.max(8, Math.round((f.avgViews / maxFmt) * 100));
+                    const isWin = idx === 0;
+                    return (
+                      <div key={f.format} className="space-y-1">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="flex items-center gap-1.5 font-bold text-white">
+                            {isWin && (
+                              <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-[9px] font-black text-emerald-300">
+                                PEMENANG
+                              </span>
+                            )}
+                            {f.format}
+                          </span>
+                          <span className="text-[11px] font-semibold text-slate-300">
+                            {formatNum(f.avgViews)} views/post
+                            {f.avgCompletionPct !== null ? ` · ${f.avgCompletionPct}%` : ""}
+                            <span className="text-slate-500"> ({f.count}×)</span>
+                          </span>
+                        </div>
+                        <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800">
+                          <div
+                            className={`h-full rounded-full ${
+                              isWin ? "bg-emerald-400" : "bg-purple-400/75"
+                            }`}
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  });
+                })()}
+              </div>
+            </div>
+          )}
+
           {/* Pillar Bar Chart */}
           <div className="rounded-2xl border border-slate-800/90 bg-[#0F172A]/90 p-5 space-y-4">
             <div>

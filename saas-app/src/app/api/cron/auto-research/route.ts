@@ -179,12 +179,12 @@ export async function GET(req: Request) {
         Array.isArray(c.pillars) && c.pillars.length > 0 ? c.pillars : ["ARSIP DIGITAL"];
       const pillar = pickedPoolTopic?.pillar || pillars[dayIdx % pillars.length];
       const topic = pickedPoolTopic
-        ? `[TOPIC POOL SCORE ${pickedPoolTopic.score?.total || 85}/100] ${pickedPoolTopic.title}${
-            pickedPoolTopic.hookIdea ? ` | HOOK: ${pickedPoolTopic.hookIdea}` : ""
-          }${pickedPoolTopic.factSummary ? ` | FACTS: ${pickedPoolTopic.factSummary}` : ""}`
+        ? `${pickedPoolTopic.title}${
+            pickedPoolTopic.hookIdea ? ` — Sudut hook: ${pickedPoolTopic.hookIdea}` : ""
+          }`
         : hook && body
-        ? `[DAILY AUTOLOOP] HOOK: "${hook.text}" | BODY (${body.format}): ${body.title} — ${body.outline} | CTA: ${cta?.whatToDo || "Follow & Save"}`
-        : `[DAILY AUTOLOOP] Topik viral terbaru untuk ${c.niche} (${pillar})`;
+        ? `${body.title} — Hook: ${hook.text} | CTA: ${cta?.whatToDo || "Save & Komen"}`
+        : `Topik viral terbaru & studi kasus nyata untuk ${c.niche} (${pillar})`;
 
       const markPickedTopicUsed = async () => {
         if (!pickedPoolTopic || !Array.isArray(bkFull.topicPool)) return;
@@ -222,11 +222,12 @@ Return EXACT JSON:
     { "slideNumber": 1, "role": "cover", "eyebrow": "${pillar}", "headline": "...", "body": "..." }
   ]
 }`
-            : `Create a high-save ${slideCount}-slide Instagram Carousel (1080x1350) for ${c.name} (${c.handle}), niche: ${c.niche}, pillar: ${pillar}.
+            : `Create a high-SAVE ${slideCount}-slide Instagram Carousel (1080x1350) for ${c.name} (${c.handle}), niche: ${c.niche}, pillar: ${pillar}.
 Topic direction: ${topic}
-- Slide 1 (role: "cover"): Scroll-stopping Curiosity Hook headline + teaser.
-- Slides 2..${slideCount - 1} (mix of "content", "stat", "checklist"): concrete Indonesian insights, numbers, or crisp bullets.
-- Slide ${slideCount} (role: "cta"): Summary + CTA (${c.brand_kit?.defaultCta || `FOLLOW ${c.handle}`}).
+SAVE-BAIT FORMULA:
+- Slide 1 (role: "cover"): Scroll-stopping Indonesian Curiosity Hook + bold Rp number or controversy (NEVER use English outline text!).
+- Slides 2..${slideCount - 1} (mix of "stat", "checklist", "content"): concrete Indonesian Rupiah comparison numbers, step-by-step checklist, or hidden trap sellers MUST SAVE for later.
+- Slide ${slideCount} (role: "cta"): Explicit SAVE & SHARE CTA ("Save tabel ini sebelum jualan besok + tulis pilihanmu di komen!").
 Return EXACT JSON with "title", "hookText", "caption", and "slides" array of EXACTLY ${slideCount} slides.`;
 
         const { text, model, usage } = await createClaudeText({
@@ -331,9 +332,17 @@ Return EXACT JSON with "title", "hookText", "caption", and "slides" array of EXA
         continue;
       }
 
-      // ── BRANCH B: Automatic 9:16 Cartoon Reel (Claude + GitHub Actions Cloud Render) ──
+      // ── BRANCH B: Automatic 9:16 Short Punchy Reel (18-25s + A/B Test Conversation vs Motion) ──
       const epSlug = `auto-${Date.now().toString().slice(-6)}`;
       const bk = bkFull;
+      // Smart A/B test: alternate 2-Person Cartoon Conversation (odd days) vs 1-Way Motion Graphic (even days)
+      const baseMode = bk.videoFormatMode || "motion-graphic";
+      const abFormatMode =
+        baseMode === "motion-graphic" || baseMode === "cartoon-conversation"
+          ? dayIdx % 2 === 1
+            ? "cartoon-conversation"
+            : "motion-graphic"
+          : baseMode;
 
       const generated = await generateEpisodeWithClaude({
         clientSlug: c.client_slug,
@@ -343,8 +352,8 @@ Return EXACT JSON with "title", "hookText", "caption", and "slides" array of EXA
         pillar,
         topic,
         episodeId: epSlug,
-        videoFormatMode: bk.videoFormatMode,
-        stylePreset: bk.stylePreset,
+        videoFormatMode: abFormatMode,
+        stylePreset: abFormatMode === "cartoon-conversation" ? "dialog-3d" : bk.stylePreset,
         styleNotes: bk.styleNotes,
         accountBrief: bk.accountBrief?.brief,
         characterPool: bk.characterPool,
@@ -359,6 +368,12 @@ Return EXACT JSON with "title", "hookText", "caption", and "slides" array of EXA
         await recordClientAiUsage(c.id, "daily_autoloop", _aiMeta.model, _aiMeta.usage);
       }
 
+      const finalEpisodeJson = {
+        ...episodePayload,
+        conversationMode: abFormatMode === "cartoon-conversation",
+        abVariant: abFormatMode,
+      };
+
       const { data: saved, error: insErr } = await sb
         .from("reels_queue")
         .insert({
@@ -366,9 +381,9 @@ Return EXACT JSON with "title", "hookText", "caption", and "slides" array of EXA
           episode_id: epSlug,
           pillar,
           title: episodePayload.title || topic.slice(0, 80),
-          hook_text: episodePayload.hookText || hook?.text || topic.slice(0, 120),
+          hook_text: episodePayload.hookText || episodePayload.title || topic.slice(0, 120),
           caption: episodePayload.socialCaption || "",
-          episode_json: episodePayload,
+          episode_json: finalEpisodeJson,
           status: "rendering",
         })
         .select()

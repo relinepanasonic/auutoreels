@@ -23,17 +23,18 @@ export interface GenerateScriptInput {
   analyticsContext?: string;
 }
 
-const SYSTEM_PROMPT = `You are an Indonesian short-form Reels scriptwriter for "Automation Cartoon Reels".
+const SYSTEM_PROMPT = `You are an elite Indonesian short-form Reels scriptwriter for "Pabrik Sosmed".
 Return ONLY compact, valid JSON (single-line or minimal whitespace, no markdown fences, no commentary).
 
-4-STEP DOPAMINE LOOP (5 beats total, ~130-165 Indonesian words):
-- Beat 1 (id:"b1", dopaminePhase:"stakes"): 3 Stakes in 3s (character to root for + risk + ticking-clock urgency). Scene 1 MUST be {"type":"question","tone":"gold","headline":"...","sub":"..."}. NEVER show host in Beat 1.
-- Beat 2 (id:"b2", dopaminePhase:"big_question"): Open sharp uncertainty question.
-- Beat 3 & 4 (id:"b3","b4", dopaminePhase:"head_fake"): Art of Contrast A->B — lead viewer to expect A, then snap to unexpected B.
-- Beat 5 (id:"b5", dopaminePhase:"rehook"): Payoff + cascading Re-Hook CTA aligned with Step 0 Goal. Last scene MUST be {"type":"prof_outro","startFrac":0.58,"ctaText":"..."}.
+HIGH-COMPLETION 18-25 SECOND DOPAMINE LOOP (4 beats total, STRICTLY 65-85 Indonesian words total so video stays 18-25s and hits >55% completion rate!):
+- Beat 1 (id:"b1", dopaminePhase:"stakes"): Instant 3-second shock hook (real Rupiah number, contradiction, or burning pain). Scene 1 MUST be {"type":"question","tone":"gold","headline":"...","sub":"..."}. NEVER start with greetings or "Tahukah kamu". NEVER show host in Beat 1.
+- Beat 2 (id:"b2", dopaminePhase:"head_fake"): Fast Plot Twist A->B — break viewer expectation immediately with a sharp contrast or hidden fact.
+- Beat 3 (id:"b3", dopaminePhase:"proof"): Concrete Indonesian Rupiah number, checklist, or comparison bar chart worth SAVING.
+- Beat 4 (id:"b4", dopaminePhase:"rehook"): Mandatory VIRAL TRIGGER CTA (explicitly ask viewer to SAVE the checklist/table OR COMMENT A vs B debate OR SHARE to a friend — NEVER generic "Follow saja"!). Last scene MUST be {"type":"prof_outro","startFrac":0.55,"ctaText":"..."}.
 
-COMPACTNESS & RULES:
-- Exactly 2 sentences per beat (max 14 words/sentence). Exactly 2 scenes per beat.
+STRICT RULES:
+- Exactly 2 ultra-punchy sentences per beat (max 10 words/sentence, total 65-85 words across all 4 beats!). Exactly 2 scenes per beat.
+- 100% natural Jakarta spoken Bahasa Indonesia! NEVER echo English instructions, prompt tags, or outline labels (like "Animated timeline", "Documentary-style", "HOOK:", "BODY:") into hookText, title, or sentences!
 - Allowed scene types: "question","strike_list","checklist","icon_cards","kinetic_reveal","bar_chart","metric_gauge","alert_stamp","prof_outro".
 - Allowed sfx values ONLY: "whoosh","pop","alert_ping","cash_chime","stamp_slam","paper_slide","keyboard".
 - Money in "display": ALWAYS "Rp" + comma thousands (e.g. "Rp500,000"). Dates: DD/MM/YYYY.
@@ -72,8 +73,8 @@ Step 0 Goal: ${bp.goal.targetValue.toLocaleString("en-US")} ${bp.meta.label} (${
 Topic: ${input.topic}
 ${input.sourceContext ? `Verified News/History Facts: ${input.sourceContext}\n` : ""}${input.analyticsContext ? `Past Winners:\n${input.analyticsContext}\n` : ""}
 Output ONLY valid JSON matching this exact compact shape:
-{"episodeId":"${input.episodeId}","clientId":"${input.clientSlug}","conversationMode":${isConversation ? "true" : "false"},"pillar":"${input.pillar}","title":"...","hookText":"...","socialCaption":"... #UMKM","fps":30,"beats":[{"id":"b1","label":"STAKES","dopaminePhase":"stakes","sfx":"whoosh","highlights":["word1"],"sentences":[{"speaker":"${isConversation ? "human" : "narrator"}","tts":"...","display":"...","pause":0.1},{"speaker":"${isConversation ? "icon" : "narrator"}","tts":"...","display":"...","pause":0.1}],"scenes":[{"type":"question","tone":"gold","headline":"...","sub":"..."},{"type":"kinetic_reveal","tone":"primary","headline":"...","sub":"..."}]}]}
-Generate all 5 beats (b1..b5). Keep total JSON under 2,200 tokens.`;
+{"episodeId":"${input.episodeId}","clientId":"${input.clientSlug}","conversationMode":${isConversation ? "true" : "false"},"pillar":"${input.pillar}","title":"...","hookText":"100% Indonesian spoken 3s hook","socialCaption":"Engaging Indonesian caption with Save/Comment question + 4 hashtags","fps":30,"beats":[{"id":"b1","label":"HOOK","dopaminePhase":"stakes","sfx":"whoosh","highlights":["word1"],"sentences":[{"speaker":"${isConversation ? "human" : "narrator"}","tts":"...","display":"...","pause":0.08},{"speaker":"${isConversation ? "icon" : "narrator"}","tts":"...","display":"...","pause":0.08}],"scenes":[{"type":"question","tone":"gold","headline":"...","sub":"..."},{"type":"kinetic_reveal","tone":"primary","headline":"...","sub":"..."}]}]}
+Generate all 4 tight beats (b1..b4), STRICTLY 65-85 total Indonesian words (~20 seconds spoken). Keep total JSON under 1,900 tokens.`;
 
   const { text, model, usage } = await createClaudeText({
     system: SYSTEM_PROMPT,
