@@ -23,6 +23,7 @@ import {
   Shuffle,
 } from "lucide-react";
 import { CharacterBoardBuilder } from "@/components/CharacterBoardBuilder";
+import { StarterCharacterGallery } from "@/components/StarterCharacterGallery";
 import {
   BrandKitJson,
   CharacterBoardItem,
@@ -35,6 +36,7 @@ import {
   GoalFocus,
   GrowthGoalConfig,
   NavPage,
+  PlanningCharacter,
   STYLE_PRESETS,
   StyleCategory,
   StylePresetId,
@@ -238,6 +240,7 @@ export function BrandKitTab({
         styleNotes: styleNotes.trim(),
         growthGoal: liveGoal,
         contentPackage: liveContentPackage,
+        characterPool: poolCharacters,
         consistentCharacter: {
           enabled: charEnabled,
           name: characters[0]?.name?.trim() || "",
@@ -283,7 +286,30 @@ export function BrandKitTab({
     }
   }
 
-  const poolCharacters = bk.characterPool || [];
+  const [poolCharacters, setPoolCharacters] = useState<PlanningCharacter[]>(
+    bk.characterPool || []
+  );
+
+  async function handleUpdateStarterPool(nextPool: PlanningCharacter[], toastMsg: string) {
+    setPoolCharacters(nextPool);
+    const res = await fetch(`/api/clients/${client.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        brand_kit: {
+          ...(client.brand_kit || {}),
+          characterPool: nextPool,
+        },
+      }),
+    });
+    if (res.ok) {
+      onToast(toastMsg);
+      onSaved();
+    } else {
+      onToast("Gagal menyimpan perubahan Pool karakter.");
+    }
+  }
+
   const activePoolChars = poolCharacters.filter((c) => c.active);
   const mainPoolChar =
     activePoolChars.find((c) => c.isMain) ||
@@ -854,7 +880,7 @@ export function BrandKitTab({
                 {poolCharacters.map((ch) => (
                   <span
                     key={ch.id}
-                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium ${
+                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-medium ${
                       ch.isMain
                         ? "border-amber-400/40 bg-amber-500/10 text-amber-200"
                         : ch.active
@@ -862,7 +888,15 @@ export function BrandKitTab({
                         : "border-white/[0.06] bg-white/[0.02] text-slate-500"
                     }`}
                   >
-                    <span>{ch.emoji}</span>
+                    {ch.avatarUrl ? (
+                      <img
+                        src={ch.avatarUrl}
+                        alt={ch.name}
+                        className="h-5 w-5 rounded-md object-cover"
+                      />
+                    ) : (
+                      <span>{ch.emoji}</span>
+                    )}
                     <span>{ch.name}</span>
                     {ch.isMain && <Star className="h-3 w-3 fill-amber-400 text-amber-400" />}
                   </span>
@@ -876,10 +910,20 @@ export function BrandKitTab({
               </div>
             ) : (
               <div className="mt-3 rounded-lg border border-dashed border-white/[0.08] px-3 py-2.5 text-[11px] text-slate-400">
-                Belum ada karakter di Pool. Klik <strong className="text-slate-200">Kelola Pool &amp; Intro 5s</strong> untuk generate otomatis dengan AI.
+                Belum ada karakter di Pool. Pilih langsung dari <strong className="text-slate-200">Katalog Karakter di bawah</strong> (2 Pria &amp; 2 Wanita per style).
               </div>
             )}
           </div>
+
+          {/* 28 Starter Characters Gallery (4 per Style: 2 Men + 2 Women) */}
+          <StarterCharacterGallery
+            currentPool={poolCharacters}
+            activeStylePreset={stylePreset}
+            activeStyleCategory={styleCategory}
+            onUpdatePool={handleUpdateStarterPool}
+            onToast={onToast}
+            compact
+          />
 
           {/* Character & Story Direction Notes */}
           <div>

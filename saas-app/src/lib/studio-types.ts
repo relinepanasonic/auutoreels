@@ -827,6 +827,9 @@ export interface PlanningCharacter {
   id: string;
   name: string;
   role: "host" | "icon" | "co-host" | "customer" | "antagonist" | "figuran";
+  gender?: "man" | "woman";
+  styleId?: string;
+  avatarUrl?: string;
   emoji: string;
   voice: "id-ID-ArdiNeural" | "id-ID-GadisNeural";
   visualSignature: string;

@@ -40,6 +40,7 @@ import {
   formatRupiah,
 } from "@/lib/studio-types";
 import { VIRAL_NICHE_POOL, ViralNichePoolItem } from "@/lib/viral-niche-pool";
+import { StarterCharacterGallery } from "@/components/StarterCharacterGallery";
 
 export type PlanningPoolSubTab = "ideas" | "characters";
 
@@ -1277,7 +1278,20 @@ export function PlanningPoolsPanel({
   const mainChar = characters.find((c) => c.isMain);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
+      {/* STARTER CHARACTER LIBRARY: 4 CHARACTERS PER STYLE (2 MEN + 2 WOMEN) */}
+      <StarterCharacterGallery
+        currentPool={characters}
+        activeStylePreset={client.brand_kit?.stylePreset}
+        activeStyleCategory={client.brand_kit?.videoFormatMode}
+        onUpdatePool={async (nextPool, toastMsg) => {
+          setCharacters(nextPool);
+          await persistBrandKitPatch({ characterPool: nextPool });
+          onToast(toastMsg);
+        }}
+        onToast={onToast}
+      />
+
       {/* RANDOM FIGURAN / EXTRA ACTOR CARD */}
       <section className="rounded-2xl border border-slate-800/90 bg-[#0F172A]/90 p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -1499,15 +1513,27 @@ export function PlanningPoolsPanel({
                     {/* Header */}
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-3">
-                        <span
-                          className={`flex h-11 w-11 items-center justify-center rounded-xl text-2xl transition ${
-                            isPlaying
-                              ? "bg-emerald-500/20 ring-2 ring-emerald-400 animate-pulse"
-                              : "bg-slate-900"
-                          }`}
-                        >
-                          {ch.emoji}
-                        </span>
+                        {ch.avatarUrl ? (
+                          <img
+                            src={ch.avatarUrl}
+                            alt={ch.name}
+                            className={`h-11 w-11 rounded-xl object-cover transition ${
+                              isPlaying
+                                ? "ring-2 ring-emerald-400"
+                                : "border border-white/[0.1]"
+                            }`}
+                          />
+                        ) : (
+                          <span
+                            className={`flex h-11 w-11 items-center justify-center rounded-xl text-2xl transition ${
+                              isPlaying
+                                ? "bg-emerald-500/20 ring-2 ring-emerald-400 animate-pulse"
+                                : "bg-slate-900"
+                            }`}
+                          >
+                            {ch.emoji}
+                          </span>
+                        )}
                         <div>
                           <div className="flex items-center gap-1.5">
                             <span className="text-sm font-extrabold text-white">{ch.name}</span>

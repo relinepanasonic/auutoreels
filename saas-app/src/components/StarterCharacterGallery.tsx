@@ -1,0 +1,437 @@
+"use client";
+
+import React, { useMemo, useRef, useState } from "react";
+import { Check, Play, Plus, Square, Star, Users } from "lucide-react";
+import {
+  STARTER_CHARACTERS,
+  STARTER_STYLES,
+  StarterCharacterPreset,
+  StarterStyleId,
+  starterToPlanningCharacter,
+} from "@/lib/starter-characters";
+import { PlanningCharacter } from "@/lib/studio-types";
+
+function resolveInitialStyle(stylePreset?: string, styleCategory?: string): StarterStyleId {
+  if (styleCategory === "human-ai" || stylePreset?.startsWith("massive-ecommerce-")) {
+    return "human-ai";
+  }
+  const found = STARTER_STYLES.find((s) => s.id === stylePreset);
+  return found ? found.id : "dark-studio";
+}
+
+export function StarterCharacterGallery({
+  currentPool,
+  activeStylePreset,
+  activeStyleCategory,
+  onUpdatePool,
+  onToast,
+  compact = false,
+}: {
+  currentPool: PlanningCharacter[];
+  activeStylePreset?: string;
+  activeStyleCategory?: string;
+  onUpdatePool: (nextPool: PlanningCharacter[], toastMsg: string) => Promise<void> | void;
+  onToast: (msg: string) => void;
+  compact?: boolean;
+}) {
+  const [selectedStyle, setSelectedStyle] = useState<StarterStyleId>(() =>
+    resolveInitialStyle(activeStylePreset, activeStyleCategory)
+  );
+  const [genderFilter, setGenderFilter] = useState<"all" | "man" | "woman">("all");
+  const [playingId, setPlayingId] = useState<string | null>(null);
+  const [progress, setProgress] = useState<number>(0);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const styleMeta = useMemo(
+    () => STARTER_STYLES.find((s) => s.id === selectedStyle) || STARTER_STYLES[0],
+    [selectedStyle]
+  );
+
+  const visiblePresets = useMemo(() => {
+    return STARTER_CHARACTERS.filter(
+      (c) =>
+        c.styleId === selectedStyle &&
+        (genderFilter === "all" || c.gender === genderFilter)
+    );
+  }, [selectedStyle, genderFilter]);
+
+  function stopAudio() {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    setPlayingId(null);
+    setProgress(0);
+  }
+
+  async function handlePlayIntro(preset: StarterCharacterPreset) {
+    if (playingId === preset.id) {
+      stopAudio();
+      return;
+    }
+    stopAudio();
+    setPlayingId(preset.id);
+    setProgress(8);
+    try {
+      const res = await fetch("/api/planning/character-intro", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: preset.name,
+          voice: preset.voice,
+          introLine: preset.introLine,
+        }),
+      });
+      if (!res.ok) {
+        stopAudio();
+        onToast("Gagal memuat audio intro 5 detik.");
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      audioRef.current = audio;
+      audio.onended = () => {
+        URL.revokeObjectURL(url);
+        stopAudio();
+      };
+      audio.onerror = () => {
+        URL.revokeObjectURL(url);
+        stopAudio();
+      };
+      timerRef.current = setInterval(() => {
+        if (audio.duration && Number.isFinite(audio.duration)) {
+          setProgress(Math.min(100, Math.round((audio.currentTime / audio.duration) * 100)));
+        }
+      }, 120);
+      await audio.play();
+    } catch {
+      stopAudio();
+      onToast("Gagal memutar intro karakter.");
+    }
+  }
+
+  async function handleToggleInPool(preset: StarterCharacterPreset) {
+    setBusyId(preset.id);
+    try {
+      const exists = currentPool.some(
+        (c) => c.id === preset.id || c.name.toLowerCase() === preset.name.toLowerCase()
+      );
+      if (exists) {
+        const next = currentPool.filter(
+          (c) => c.id !== preset.id && c.name.toLowerCase() !== preset.name.toLowerCase()
+        );
+        await onUpdatePool(next, `"${preset.name}" dihapus dari Pool karakter.`);
+      } else {
+        const nextChar = starterToPlanningCharacter(preset, currentPool.length === 0);
+        const next = [...currentPool, nextChar];
+        await onUpdatePool(
+          next,
+          `✨ "${preset.name}" (${styleMeta.label}) ditambahkan ke Pool karakter!`
+        );
+      }
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleSetAsMain(preset: StarterCharacterPreset) {
+    setBusyId(`main-${preset.id}`);
+    try {
+      const exists = currentPool.some(
+        (c) => c.id === preset.id || c.name.toLowerCase() === preset.name.toLowerCase()
+      );
+      let next: PlanningCharacter[];
+      if (exists) {
+        next = currentPool.map((c) => {
+          const match = c.id === preset.id || c.name.toLowerCase() === preset.name.toLowerCase();
+          return {
+            ...c,
+            avatarUrl: match ? preset.avatarUrl : c.avatarUrl,
+            gender: match ? preset.gender : c.gender,
+            styleId: match ? preset.styleId : c.styleId,
+            isMain: match,
+            active: match ? true : c.active,
+          };
+        });
+      } else {
+        const demoted = currentPool.map((c) => ({ ...c, isMain: false }));
+        next = [starterToPlanningCharacter(preset, true), ...demoted];
+      }
+      await onUpdatePool(
+        next,
+        `⭐ "${preset.name}" (${styleMeta.label}) ditetapkan sebagai Karakter Utama!`
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  async function handleAddAllStyle() {
+    setBusyId("add-all");
+    try {
+      const styleChars = STARTER_CHARACTERS.filter((c) => c.styleId === selectedStyle);
+      const existingIds = new Set(currentPool.map((c) => c.id));
+      const existingNames = new Set(currentPool.map((c) => c.name.toLowerCase()));
+      const toAdd = styleChars.filter(
+        (p) => !existingIds.has(p.id) && !existingNames.has(p.name.toLowerCase())
+      );
+      if (toAdd.length === 0) {
+        onToast(`Semua 4 karakter ${styleMeta.label} sudah ada di Pool.`);
+        return;
+      }
+      const hasMain = currentPool.some((c) => c.isMain);
+      const converted = toAdd.map((p, idx) =>
+        starterToPlanningCharacter(p, !hasMain && idx === 0)
+      );
+      await onUpdatePool(
+        [...currentPool, ...converted],
+        `✅ ${converted.length} karakter ${styleMeta.label} (2 Pria + 2 Wanita) masuk ke Pool!`
+      );
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  return (
+    <div className="rounded-xl border border-white/[0.07] bg-slate-950/60 p-4 space-y-3.5">
+      {/* Header */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <div className="flex items-center gap-2 text-xs font-semibold text-white">
+            <Users className="h-3.5 w-3.5 text-violet-400" />
+            Katalog Karakter Siap Pakai ({STARTER_CHARACTERS.length} Karakter · 7 Style)
+          </div>
+          <p className="mt-0.5 text-[11px] text-slate-400">
+            Tiap style punya <strong className="text-slate-200">4 karakter awal (2 Pria &amp; 2 Wanita)</strong> lengkap dengan DNA visual &amp; sample suara 5 detik.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          disabled={busyId === "add-all"}
+          onClick={handleAddAllStyle}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-violet-500/35 bg-violet-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-violet-200 transition hover:bg-violet-500/25 disabled:opacity-50"
+        >
+          <Plus className="h-3.5 w-3.5" />
+          Pakai Semua 4 ({styleMeta.label})
+        </button>
+      </div>
+
+      {/* Style Filter Tabs + Gender Filter */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {STARTER_STYLES.map((st) => {
+            const active = selectedStyle === st.id;
+            const inStyleCount = currentPool.filter((c) => c.styleId === st.id).length;
+            return (
+              <button
+                key={st.id}
+                type="button"
+                onClick={() => setSelectedStyle(st.id)}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
+                  active
+                    ? "border-violet-400/60 bg-violet-500/20 text-white"
+                    : "border-white/[0.07] bg-white/[0.02] text-slate-400 hover:border-white/[0.14] hover:text-slate-200"
+                }`}
+              >
+                <span>{st.emoji}</span>
+                <span>{st.label}</span>
+                {inStyleCount > 0 && (
+                  <span className="rounded bg-emerald-500/20 px-1 py-0.2 text-[9px] font-semibold text-emerald-300">
+                    {inStyleCount}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-1 rounded-lg border border-white/[0.07] bg-slate-900/80 p-0.5 text-[10px] font-semibold">
+          {(
+            [
+              ["all", "Semua (4)"],
+              ["man", "Pria (2)"],
+              ["woman", "Wanita (2)"],
+            ] as const
+          ).map(([val, label]) => (
+            <button
+              key={val}
+              type="button"
+              onClick={() => setGenderFilter(val)}
+              className={`rounded-md px-2 py-1 transition ${
+                genderFilter === val
+                  ? "bg-white/[0.1] text-white"
+                  : "text-slate-400 hover:text-slate-200"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* 4-Character Grid (2 Men + 2 Women) */}
+      <div
+        className={`grid grid-cols-1 gap-3 sm:grid-cols-2 ${
+          compact ? "lg:grid-cols-4" : "xl:grid-cols-4"
+        }`}
+      >
+        {visiblePresets.map((preset) => {
+          const poolEntry = currentPool.find(
+            (c) => c.id === preset.id || c.name.toLowerCase() === preset.name.toLowerCase()
+          );
+          const isInPool = Boolean(poolEntry);
+          const isMain = Boolean(poolEntry?.isMain);
+          const isPlaying = playingId === preset.id;
+
+          return (
+            <div
+              key={preset.id}
+              className={`group flex flex-col overflow-hidden rounded-xl border transition ${
+                isMain
+                  ? "border-amber-400/60 bg-amber-500/[0.06]"
+                  : isInPool
+                  ? "border-emerald-500/40 bg-emerald-500/[0.04]"
+                  : "border-white/[0.07] bg-[#0C1220] hover:border-white/[0.15]"
+              }`}
+            >
+              {/* Portrait Image */}
+              <div className="relative aspect-square w-full overflow-hidden bg-slate-900">
+                <img
+                  src={preset.avatarUrl}
+                  alt={preset.name}
+                  loading="lazy"
+                  className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+                />
+                {/* Top Left Gender Badge */}
+                <span
+                  className={`absolute left-2 top-2 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold backdrop-blur-md ${
+                    preset.gender === "man"
+                      ? "border-sky-400/40 bg-slate-950/75 text-sky-300"
+                      : "border-rose-400/40 bg-slate-950/75 text-rose-300"
+                  }`}
+                >
+                  {preset.gender === "man" ? "Pria" : "Wanita"}
+                </span>
+
+                {/* Top Right Active / Main Status */}
+                {isMain ? (
+                  <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-md border border-amber-400/60 bg-amber-500/90 px-1.5 py-0.5 text-[10px] font-bold text-slate-950 shadow">
+                    <Star className="h-2.5 w-2.5 fill-slate-950" />
+                    Utama
+                  </span>
+                ) : isInPool ? (
+                  <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-md border border-emerald-400/50 bg-emerald-500/85 px-1.5 py-0.5 text-[10px] font-bold text-slate-950 shadow">
+                    <Check className="h-2.5 w-2.5" />
+                    Di Pool
+                  </span>
+                ) : null}
+
+                {/* Bottom Overlay Play 5s Intro Button */}
+                <button
+                  type="button"
+                  onClick={() => handlePlayIntro(preset)}
+                  className={`absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-semibold backdrop-blur-md transition ${
+                    isPlaying
+                      ? "border-emerald-400 bg-emerald-500 text-slate-950"
+                      : "border-white/15 bg-slate-950/80 text-white hover:bg-slate-900"
+                  }`}
+                >
+                  {isPlaying ? (
+                    <>
+                      <Square className="h-2.5 w-2.5 fill-current" />
+                      Stop
+                    </>
+                  ) : (
+                    <>
+                      <Play className="h-2.5 w-2.5 fill-current" />
+                      Intro 5s
+                    </>
+                  )}
+                </button>
+
+                {isPlaying && (
+                  <div className="absolute bottom-0 left-0 right-0 h-1 bg-slate-900/80">
+                    <div
+                      className="h-full bg-emerald-400 transition-all duration-100"
+                      style={{ width: `${progress}%` }}
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Card Body */}
+              <div className="flex flex-1 flex-col justify-between p-3 space-y-2.5">
+                <div>
+                  <div className="flex items-center justify-between gap-1">
+                    <span className="truncate text-[13px] font-semibold text-white">
+                      {preset.name}
+                    </span>
+                    <span className="text-[10px] text-slate-500">
+                      {preset.gender === "man" ? "Ardi ID" : "Gadis ID"}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 line-clamp-1 text-[11px] font-medium text-slate-400">
+                    {preset.title}
+                  </div>
+                  <p className="mt-1 line-clamp-2 text-[10px] leading-relaxed text-slate-500">
+                    {preset.personality}
+                  </p>
+                </div>
+
+                {/* Action Buttons */}
+                <div className="grid grid-cols-2 gap-1.5 pt-0.5">
+                  <button
+                    type="button"
+                    disabled={busyId === preset.id}
+                    onClick={() => handleToggleInPool(preset)}
+                    className={`inline-flex items-center justify-center gap-1 rounded-lg border py-1.5 text-[11px] font-medium transition ${
+                      isInPool
+                        ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-300 hover:bg-rose-500/15 hover:border-rose-400/40 hover:text-rose-300"
+                        : "border-white/[0.08] bg-white/[0.03] text-slate-200 hover:border-white/[0.18] hover:bg-white/[0.06]"
+                    }`}
+                  >
+                    {isInPool ? (
+                      <>
+                        <Check className="h-3 w-3" />
+                        Dipakai
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="h-3 w-3" />
+                        Tambah
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={busyId === `main-${preset.id}`}
+                    onClick={() => handleSetAsMain(preset)}
+                    className={`inline-flex items-center justify-center gap-1 rounded-lg border py-1.5 text-[11px] font-medium transition ${
+                      isMain
+                        ? "border-amber-400/60 bg-amber-400/20 text-amber-200"
+                        : "border-white/[0.08] bg-white/[0.03] text-slate-300 hover:border-amber-400/50 hover:text-amber-200"
+                    }`}
+                  >
+                    <Star
+                      className={`h-3 w-3 ${isMain ? "fill-amber-400 text-amber-400" : ""}`}
+                    />
+                    Utama
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
