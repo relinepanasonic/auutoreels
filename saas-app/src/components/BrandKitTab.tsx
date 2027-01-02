@@ -52,14 +52,17 @@ import {
 export function BrandKitTab({
   client,
   sectionMode = "all",
-  characterSlot,
+  renderCharacterSlot,
   onNavigate,
   onSaved,
   onToast,
 }: {
   client: ClientRow;
   sectionMode?: "all" | "setup" | "character-style";
-  characterSlot?: React.ReactNode;
+  renderCharacterSlot?: (
+    liveStylePreset: StylePresetId,
+    liveStyleCategory: StyleCategory
+  ) => React.ReactNode;
   onNavigate?: (page: NavPage) => void;
   onSaved: () => void;
   onToast: (msg: string) => void;
@@ -146,7 +149,7 @@ export function BrandKitTab({
     pkg: false,
     brand: false,
     character: sectionMode === "character-style",
-    style: false,
+    style: sectionMode === "character-style",
   });
 
   const allExpanded =
@@ -251,7 +254,9 @@ export function BrandKitTab({
         styleNotes: styleNotes.trim(),
         growthGoal: liveGoal,
         contentPackage: liveContentPackage,
-        characterPool: characterSlot ? client.brand_kit?.characterPool || poolCharacters : poolCharacters,
+        characterPool: renderCharacterSlot
+          ? client.brand_kit?.characterPool || poolCharacters
+          : poolCharacters,
         consistentCharacter: {
           enabled: charEnabled,
           name: characters[0]?.name?.trim() || "",
@@ -875,153 +880,7 @@ export function BrandKitTab({
       </section>
       )}
 
-      {/* CARD: CHARACTER */}
-      {showCreativeSections && (
-      <section className="overflow-hidden rounded-xl border border-white/[0.07] bg-[#0C1220]">
-        <button
-          type="button"
-          onClick={() => toggleCard("character")}
-          className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-white/[0.02]"
-        >
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 text-[13px] font-semibold text-white">
-              <UserCheck className="h-4 w-4 text-violet-400" />
-              {sectionMode === "character-style" ? "2. Character" : "5. Character"}
-            </div>
-            <p className="mt-0.5 text-[11px] text-slate-400">
-              Karakter utama, multi-cast pool, arahan gaya karakter &amp; Character Board 3-Sudut.
-            </p>
-          </div>
-          <div className="flex shrink-0 items-center gap-2">
-            <span className="rounded-md border border-violet-500/30 bg-violet-500/10 px-2 py-0.5 text-[11px] font-medium text-violet-300">
-              {mainPoolChar
-                ? `${mainPoolChar.emoji} ${mainPoolChar.name}${activePoolChars.length > 1 ? ` +${activePoolChars.length - 1}` : ""}`
-                : characters.length > 0
-                ? `${characters.length} Board Aktif`
-                : "Belum diatur"}
-            </span>
-            <ChevronDown
-              className={`h-4 w-4 text-slate-400 transition-transform ${
-                openCards.character ? "rotate-180" : ""
-              }`}
-            />
-          </div>
-        </button>
-
-        {openCards.character && (
-        <div className="space-y-4 border-t border-white/[0.06] p-5">
-          {characterSlot ? (
-            characterSlot
-          ) : (
-            <>
-              {/* Active Character Pool Summary + Direct Jump */}
-              <div className="rounded-xl border border-white/[0.07] bg-slate-950/60 p-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <div className="text-xs font-semibold text-white">
-                      Pool Karakter Akun ({activePoolChars.length} aktif dari {poolCharacters.length})
-                    </div>
-                    <p className="mt-0.5 text-[11px] text-slate-400">
-                      Pilih Karakter Utama, aktifkan multi-cast, random figuran &amp; dengar sample intro 5 detik.
-                    </p>
-                  </div>
-                  {onNavigate && (
-                    <button
-                      type="button"
-                      onClick={() => onNavigate("characters")}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-violet-500/30 bg-violet-500/15 px-3 py-1.5 text-[11px] font-semibold text-violet-200 transition hover:bg-violet-500/25"
-                    >
-                      Kelola Pool &amp; Intro 5s
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </button>
-                  )}
-                </div>
-
-                {poolCharacters.length > 0 ? (
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
-                    {poolCharacters.map((ch) => (
-                      <span
-                        key={ch.id}
-                        className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-medium ${
-                          ch.isMain
-                            ? "border-amber-400/40 bg-amber-500/10 text-amber-200"
-                            : ch.active
-                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
-                            : "border-white/[0.06] bg-white/[0.02] text-slate-500"
-                        }`}
-                      >
-                        {ch.avatarUrl ? (
-                          <img
-                            src={ch.avatarUrl}
-                            alt={ch.name}
-                            className="h-5 w-5 rounded-md object-cover"
-                          />
-                        ) : (
-                          <span>{ch.emoji}</span>
-                        )}
-                        <span>{ch.name}</span>
-                        {ch.isMain && <Star className="h-3 w-3 fill-amber-400 text-amber-400" />}
-                      </span>
-                    ))}
-                    {allowRandomFiguran && (
-                      <span className="inline-flex items-center gap-1 rounded-lg border border-sky-500/25 bg-sky-500/10 px-2.5 py-1 text-[11px] font-medium text-sky-300">
-                        <Shuffle className="h-3 w-3" />
-                        Random Figuran ON
-                      </span>
-                    )}
-                  </div>
-                ) : (
-                  <div className="mt-3 rounded-lg border border-dashed border-white/[0.08] px-3 py-2.5 text-[11px] text-slate-400">
-                    Belum ada karakter di Pool. Pilih langsung dari <strong className="text-slate-200">Katalog Karakter di bawah</strong> (2 Pria &amp; 2 Wanita per style).
-                  </div>
-                )}
-              </div>
-
-              {/* 28 Starter Characters Gallery (4 per Style: 2 Men + 2 Women + Workspace Exclusives) */}
-              <StarterCharacterGallery
-                clientSlug={client.client_slug}
-                currentPool={poolCharacters}
-                activeStylePreset={stylePreset}
-                activeStyleCategory={styleCategory}
-                onUpdatePool={handleUpdateStarterPool}
-                onToast={onToast}
-                compact
-              />
-            </>
-          )}
-
-          {/* Character & Story Direction Notes */}
-          <div>
-            <label className="text-xs font-semibold text-slate-400">
-              Arahan Karakter &amp; Gaya Cerita (Dikirim ke AI Script &amp; Scene Generator)
-            </label>
-            <textarea
-              rows={2}
-              value={styleNotes}
-              onChange={(e) => setStyleNotes(e.target.value)}
-              placeholder="Contoh: Karakter pakai hoodie batik modern, pembawaan cepat & blak-blakan, relatable dengan UMKM..."
-              className="mt-1 w-full rounded-lg border border-white/[0.08] bg-slate-950/70 px-3 py-2 text-xs text-white outline-none focus:border-violet-400"
-            />
-          </div>
-
-          {/* 3-Angle Character Board (for Human AI / Visual Consistency) */}
-          <CharacterBoardBuilder
-            clientId={client.id}
-            clientSlug={client.client_slug}
-            styleCategory={styleCategory}
-            enabled={charEnabled}
-            characters={characters}
-            onChangeEnabled={setCharEnabled}
-            onChangeCharacters={setCharacters}
-            onReloadClient={onSaved}
-            onToast={onToast}
-          />
-        </div>
-        )}
-      </section>
-      )}
-
-      {/* CARD: VIDEO STYLE */}
+      {/* CARD: VIDEO STYLE (NO. 2 IN CHARACTER & STYLE — CHOOSING A STYLE FILTERS CHARACTER BELOW) */}
       {showCreativeSections && (
       <section className="overflow-hidden rounded-xl border border-white/[0.07] bg-[#0C1220]">
         <button
@@ -1032,10 +891,10 @@ export function BrandKitTab({
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-[13px] font-semibold text-white">
               <Sparkles className="h-4 w-4 text-amber-400" />
-              {sectionMode === "character-style" ? "3. Video Style" : "6. Video Style"}
+              {sectionMode === "character-style" ? "2. Video Style" : "5. Video Style"}
             </div>
             <p className="mt-0.5 text-[11px] text-slate-400">
-              Pilih konsep video: <strong className="text-slate-200">Motion Graphic</strong>, <strong className="text-slate-200">Cartoon Conversation</strong>, atau <strong className="text-slate-200">Human AI</strong>.
+              Pilih konsep &amp; gaya visual — pilihan karakter di bawah otomatis mengikuti style yang Anda pilih.
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
@@ -1130,7 +989,7 @@ export function BrandKitTab({
                 Full Human AI • Influencer &amp; UGC
               </span>
               <p className="mt-1.5 text-[11px] leading-relaxed text-slate-400">
-                AI Influencer &amp; Video Produk Real 8s (kunci wajah di kartu 5. Character).
+                AI Influencer &amp; Video Produk Real 8s (kunci wajah di kartu 3. Character).
               </p>
             </div>
             {styleCategory === "human-ai" && (
@@ -1314,6 +1173,87 @@ export function BrandKitTab({
             })()}
           </div>
         </div>
+        </div>
+        )}
+      </section>
+      )}
+
+      {/* CARD: CHARACTER (NO. 3 IN CHARACTER & STYLE — AUTOMATICALLY SHOWS ONLY CHARACTERS OF CHOSEN STYLE!) */}
+      {showCreativeSections && (
+      <section className="overflow-hidden rounded-xl border border-white/[0.07] bg-[#0C1220]">
+        <button
+          type="button"
+          onClick={() => toggleCard("character")}
+          className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-white/[0.02]"
+        >
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-[13px] font-semibold text-white">
+              <UserCheck className="h-4 w-4 text-violet-400" />
+              {sectionMode === "character-style" ? "3. Character" : "6. Character"}
+            </div>
+            <p className="mt-0.5 text-[11px] text-slate-400">
+              Menampilkan karakter khusus style <strong className="text-slate-200">{activePreset.name}</strong>, suara lokal Indonesia, Pool &amp; Character Board.
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="rounded-md border border-violet-500/30 bg-violet-500/10 px-2 py-0.5 text-[11px] font-medium text-violet-300">
+              {mainPoolChar
+                ? `${mainPoolChar.emoji} ${mainPoolChar.name}${activePoolChars.length > 1 ? ` +${activePoolChars.length - 1}` : ""}`
+                : characters.length > 0
+                ? `${characters.length} Board Aktif`
+                : "Belum diatur"}
+            </span>
+            <ChevronDown
+              className={`h-4 w-4 text-slate-400 transition-transform ${
+                openCards.character ? "rotate-180" : ""
+              }`}
+            />
+          </div>
+        </button>
+
+        {openCards.character && (
+        <div className="space-y-4 border-t border-white/[0.06] p-5">
+          {renderCharacterSlot ? (
+            renderCharacterSlot(stylePreset, styleCategory)
+          ) : (
+            <StarterCharacterGallery
+              clientSlug={client.client_slug}
+              currentPool={poolCharacters}
+              activeStylePreset={stylePreset}
+              activeStyleCategory={styleCategory}
+              lockToActiveStyle
+              onUpdatePool={handleUpdateStarterPool}
+              onToast={onToast}
+              compact
+            />
+          )}
+
+          {/* Character & Story Direction Notes */}
+          <div>
+            <label className="text-xs font-semibold text-slate-400">
+              Arahan Karakter &amp; Gaya Cerita (Dikirim ke AI Script &amp; Scene Generator)
+            </label>
+            <textarea
+              rows={2}
+              value={styleNotes}
+              onChange={(e) => setStyleNotes(e.target.value)}
+              placeholder="Contoh: Karakter pakai hoodie batik modern, pembawaan cepat & blak-blakan, relatable dengan UMKM..."
+              className="mt-1 w-full rounded-lg border border-white/[0.08] bg-slate-950/70 px-3 py-2 text-xs text-white outline-none focus:border-violet-400"
+            />
+          </div>
+
+          {/* 3-Angle Character Board (for Human AI / Visual Consistency) */}
+          <CharacterBoardBuilder
+            clientId={client.id}
+            clientSlug={client.client_slug}
+            styleCategory={styleCategory}
+            enabled={charEnabled}
+            characters={characters}
+            onChangeEnabled={setCharEnabled}
+            onChangeCharacters={setCharacters}
+            onReloadClient={onSaved}
+            onToast={onToast}
+          />
         </div>
         )}
       </section>

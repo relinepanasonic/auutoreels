@@ -38,7 +38,7 @@ const PAGE_META: Record<NavPage, { title: string; subtitle: string }> = {
   },
   characters: {
     title: "3. Character & Style",
-    subtitle: "1. Brand ID · 2. Character (Suara & Pool) · 3. Video Style",
+    subtitle: "1. Brand ID · 2. Video Style · 3. Character (Otomatis sesuai Style)",
   },
   plan: {
     title: "4. Content Plan",
@@ -405,7 +405,7 @@ export default function ReelsStudioApp() {
             />
           )}
 
-          {/* 3. CHARACTER & STYLE: 1. Brand ID -> 2. Character -> 3. Video Style */}
+          {/* 3. CHARACTER & STYLE: 1. Brand ID -> 2. Video Style -> 3. Character */}
           {activePage === "characters" && activeClient && (
             <BrandKitTab
               key={`charstyle-${activeClient.id}`}
@@ -414,11 +414,14 @@ export default function ReelsStudioApp() {
               onNavigate={setActivePage}
               onSaved={() => loadData(selectedWorkspace)}
               onToast={setToast}
-              characterSlot={
+              renderCharacterSlot={(liveStylePreset, liveStyleCategory) => (
                 <PlanningPoolsPanel
                   key={`chars-${activeClient.id}`}
                   client={activeClient}
                   activeView="characters"
+                  overrideStylePreset={liveStylePreset}
+                  overrideStyleCategory={liveStyleCategory}
+                  lockToActiveStyle
                   onNavigate={setActivePage}
                   onClientUpdated={() => loadData(selectedWorkspace)}
                   onWorkspaceCreated={(newId) => {
@@ -432,7 +435,7 @@ export default function ReelsStudioApp() {
                     setActivePage("execute");
                   }}
                 />
-              }
+              )}
             />
           )}
 

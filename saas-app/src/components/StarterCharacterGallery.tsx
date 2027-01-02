@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Play, Plus, Square, Star, Users, Volume2 } from "lucide-react";
 import {
   STARTER_STYLES,
@@ -30,6 +30,7 @@ export function StarterCharacterGallery({
   currentPool,
   activeStylePreset,
   activeStyleCategory,
+  lockToActiveStyle = false,
   onUpdatePool,
   onToast,
   compact = false,
@@ -38,6 +39,7 @@ export function StarterCharacterGallery({
   currentPool: PlanningCharacter[];
   activeStylePreset?: string;
   activeStyleCategory?: string;
+  lockToActiveStyle?: boolean;
   onUpdatePool: (nextPool: PlanningCharacter[], toastMsg: string) => Promise<void> | void;
   onToast: (msg: string) => void;
   compact?: boolean;
@@ -49,11 +51,18 @@ export function StarterCharacterGallery({
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [progress, setProgress] = useState<number>(0);
   const [elapsedSec, setElapsedSec] = useState<number>(0);
-  const [totalSec, setTotalSec] = useState<number>(6);
+  const [totalSec, setTotalSec] = useState<number>(5);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [voiceOverrides, setVoiceOverrides] = useState<Record<string, string>>({});
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Automatically sync visible characters whenever the user switches Video Style above!
+  useEffect(() => {
+    const resolved = resolveInitialStyle(activeStylePreset, activeStyleCategory);
+    setSelectedStyle(resolved);
+    setGenderFilter("all");
+  }, [activeStylePreset, activeStyleCategory]);
 
   function getAllowedVoicesForPreset(preset: StarterCharacterPreset) {
     if (preset.gender === "man") {
@@ -145,9 +154,19 @@ export function StarterCharacterGallery({
     }
     stopAudio();
     setPlayingId(preset.id);
-    setProgress(4);
+    setProgress(2);
     setElapsedSec(0);
+
     const vp = resolveVoiceProfile(selectedVoice);
+    const defaultVp = resolveVoiceProfile(preset.voice);
+
+    // If this character has a frame-exact audio-driven lip-synced MP4 AND we're on its synced default voice,
+    // let the <video> element play its OWN embedded lip-synced Google Gemini audio track directly (0ms drift!).
+    if (preset.introVideoUrl && vp.id === defaultVp.id) {
+      setTotalSec(6);
+      return;
+    }
+
     const introScript =
       preset.slug === "ruang-iman-mascot" && vp.geminiVoice === "Orus"
         ? LUMEN_INTRO_SCRIPT
@@ -292,10 +311,20 @@ export function StarterCharacterGallery({
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold text-white">
             <Users className="h-3.5 w-3.5 text-violet-400" />
-            Katalog Karakter Siap Pakai ({availableCharacters.length} Karakter · 7 Style)
+            {lockToActiveStyle
+              ? `Karakter Style ${styleMeta.label} (${styleCharacters.length} Pilihan)`
+              : `Katalog Karakter Siap Pakai (${availableCharacters.length} Karakter · 7 Style)`}
           </div>
           <p className="mt-0.5 text-[11px] text-slate-400">
-            Tiap style punya <strong className="text-slate-200">4 karakter awal (2 Pria &amp; 2 Wanita)</strong> lengkap dengan DNA visual &amp; sample suara 5 detik.
+            {lockToActiveStyle ? (
+              <>
+                Hanya menampilkan karakter <strong className="text-slate-200">{styleMeta.label}</strong> sesuai Video Style yang dipilih di atas (2 Pria &amp; 2 Wanita{hasExclusiveIconInStyle ? " + 1 Maskot Eksklusif" : ""}).
+              </>
+            ) : (
+              <>
+                Tiap style punya <strong className="text-slate-200">4 karakter awal (2 Pria &amp; 2 Wanita)</strong> lengkap dengan DNA visual &amp; sample suara 5 detik.
+              </>
+            )}
           </p>
         </div>
 
@@ -310,37 +339,45 @@ export function StarterCharacterGallery({
         </button>
       </div>
 
-      {/* Style Filter Tabs + Gender Filter */}
+      {/* Style Badge (when locked to chosen Video Style) OR Full Style Tabs + Gender Filter */}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {STARTER_STYLES.map((st) => {
-            const active = selectedStyle === st.id;
-            const inStyleCount = currentPool.filter((c) => c.styleId === st.id).length;
-            return (
-              <button
-                key={st.id}
-                type="button"
-                onClick={() => {
-                  setSelectedStyle(st.id);
-                  setGenderFilter("all");
-                }}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
-                  active
-                    ? "border-violet-400/60 bg-violet-500/20 text-white"
-                    : "border-white/[0.07] bg-white/[0.02] text-slate-400 hover:border-white/[0.14] hover:text-slate-200"
-                }`}
-              >
-                <span>{st.emoji}</span>
-                <span>{st.label}</span>
-                {inStyleCount > 0 && (
-                  <span className="rounded bg-emerald-500/20 px-1 py-0.2 text-[9px] font-semibold text-emerald-300">
-                    {inStyleCount}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+        {lockToActiveStyle ? (
+          <div className="inline-flex items-center gap-2 rounded-lg border border-violet-400/40 bg-violet-500/15 px-3 py-1 text-[11px] font-semibold text-violet-100">
+            <span>{styleMeta.emoji}</span>
+            <span>Style Aktif: {styleMeta.label}</span>
+            <span className="text-[10px] font-normal text-violet-300/80">· {styleMeta.tag}</span>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {STARTER_STYLES.map((st) => {
+              const active = selectedStyle === st.id;
+              const inStyleCount = currentPool.filter((c) => c.styleId === st.id).length;
+              return (
+                <button
+                  key={st.id}
+                  type="button"
+                  onClick={() => {
+                    setSelectedStyle(st.id);
+                    setGenderFilter("all");
+                  }}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition ${
+                    active
+                      ? "border-violet-400/60 bg-violet-500/20 text-white"
+                      : "border-white/[0.07] bg-white/[0.02] text-slate-400 hover:border-white/[0.14] hover:text-slate-200"
+                  }`}
+                >
+                  <span>{st.emoji}</span>
+                  <span>{st.label}</span>
+                  {inStyleCount > 0 && (
+                    <span className="rounded bg-emerald-500/20 px-1 py-0.2 text-[9px] font-semibold text-emerald-300">
+                      {inStyleCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         <div className="flex items-center gap-1 rounded-lg border border-white/[0.07] bg-slate-900/80 p-0.5 text-[10px] font-semibold">
           {(
@@ -400,18 +437,40 @@ export function StarterCharacterGallery({
                   isPlaying ? "ring-2 ring-inset ring-emerald-400/80" : ""
                 }`}
               >
-                {isPlaying && preset.introVideoUrl ? (
-                  <video
-                    key={`${preset.id}-${activeVoice}`}
-                    src={preset.introVideoUrl}
-                    poster={preset.avatarUrl}
-                    autoPlay
-                    muted
-                    loop
-                    playsInline
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
+                {isPlaying && preset.introVideoUrl ? (() => {
+                  const useEmbeddedSyncedAudio =
+                    voiceProfile.id === resolveVoiceProfile(preset.voice).id;
+                  return (
+                    <video
+                      key={`${preset.id}-${activeVoice}`}
+                      src={preset.introVideoUrl}
+                      poster={preset.avatarUrl}
+                      autoPlay
+                      muted={!useEmbeddedSyncedAudio}
+                      loop={!useEmbeddedSyncedAudio}
+                      playsInline
+                      onLoadedMetadata={(e) => {
+                        if (useEmbeddedSyncedAudio) {
+                          const d = e.currentTarget.duration;
+                          if (d && Number.isFinite(d)) setTotalSec(Math.max(4, Math.round(d)));
+                        }
+                      }}
+                      onTimeUpdate={(e) => {
+                        if (useEmbeddedSyncedAudio) {
+                          const v = e.currentTarget;
+                          if (v.duration && Number.isFinite(v.duration)) {
+                            setElapsedSec(Math.floor(v.currentTime));
+                            setProgress(Math.min(100, Math.round((v.currentTime / v.duration) * 100)));
+                          }
+                        }
+                      }}
+                      onEnded={() => {
+                        if (useEmbeddedSyncedAudio) stopAudio();
+                      }}
+                      className="h-full w-full object-cover"
+                    />
+                  );
+                })() : (
                   <img
                     src={preset.avatarUrl}
                     alt={preset.name}

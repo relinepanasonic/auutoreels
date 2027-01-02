@@ -1,0 +1,38 @@
+name: Lip-Sync Character Talking Intros (Gemini Audio + PixVerse/LatentSync)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/lipsync_character_intros.py"
+
+jobs:
+  lipsync-intros:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install FFmpeg
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+
+      - name: Step 1 — Generate Fresh 5s Google Gemini Indonesian Voices
+        env:
+          FAL_KEY: ${{ secrets.FAL_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python scripts/generate_voice_samples.py
+
+      - name: Step 2 — Audio-Driven Lip-Sync All 5 Clay 3D Veo Videos
+        env:
+          FAL_KEY: ${{ secrets.FAL_KEY }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: python scripts/lipsync_character_intros.py

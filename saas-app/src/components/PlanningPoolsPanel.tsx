@@ -68,6 +68,9 @@ function sourceBadge(type: TopicPoolItem["sourceType"]) {
 export function PlanningPoolsPanel({
   client,
   activeView,
+  overrideStylePreset,
+  overrideStyleCategory,
+  lockToActiveStyle = false,
   onNavigate,
   onClientUpdated,
   onWorkspaceCreated,
@@ -76,6 +79,9 @@ export function PlanningPoolsPanel({
 }: {
   client: ClientRow;
   activeView: PlanningPoolSubTab;
+  overrideStylePreset?: string;
+  overrideStyleCategory?: string;
+  lockToActiveStyle?: boolean;
   onNavigate?: (page: NavPage) => void;
   onClientUpdated: () => void;
   onWorkspaceCreated?: (newClientId: string) => void;
@@ -1286,12 +1292,13 @@ export function PlanningPoolsPanel({
 
   return (
     <div className="space-y-4">
-      {/* STARTER CHARACTER LIBRARY: 4 CHARACTERS PER STYLE (2 MEN + 2 WOMEN + WORKSPACE EXCLUSIVES) */}
+      {/* STARTER CHARACTER LIBRARY: LOCKED TO CHOSEN VIDEO STYLE (HIDE OTHER STYLES) */}
       <StarterCharacterGallery
         clientSlug={client.client_slug}
         currentPool={characters}
-        activeStylePreset={client.brand_kit?.stylePreset}
-        activeStyleCategory={client.brand_kit?.videoFormatMode}
+        activeStylePreset={overrideStylePreset || client.brand_kit?.stylePreset}
+        activeStyleCategory={overrideStyleCategory || client.brand_kit?.videoFormatMode}
+        lockToActiveStyle={lockToActiveStyle}
         onUpdatePool={async (nextPool, toastMsg) => {
           setCharacters(nextPool);
           await persistBrandKitPatch({ characterPool: nextPool });

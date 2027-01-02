@@ -425,7 +425,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     emoji: "🌙",
     voice: "gemini:Orus",
     avatarUrl: "/characters/dialog-3d/fajar-cozy.jpg",
-    introVideoUrl: `${INTRO_VIDEO_CDN}/fajar-cozy.mp4`,
+    introVideoUrl: `${INTRO_VIDEO_CDN}/fajar-cozy.mp4?v=lipsync2`,
     visualSignature:
       "Cozy indie stylized 3D miniature young man 20s, tousled dark brown hair, round thin glasses, comfy cream oversized hoodie, warm amber desk-lamp lighting",
     personality: "Santai, jujur, cocok buat dialog 2 karakter tentang overthinking, karier & bisnis",
@@ -443,7 +443,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     emoji: "🧢",
     voice: "gemini:Puck",
     avatarUrl: "/characters/dialog-3d/gio-santai.jpg",
-    introVideoUrl: `${INTRO_VIDEO_CDN}/gio-santai.mp4`,
+    introVideoUrl: `${INTRO_VIDEO_CDN}/gio-santai.mp4?v=lipsync2`,
     visualSignature:
       "Cozy indie stylized 3D miniature young man 20s, heather-grey knit beanie, relaxed blue denim jacket over grey tee, playful curious expression",
     personality: "Ceplas-ceplos, lucu, jadi partner tektokan yang bikin dialog hidup dan gak membosankan",
@@ -461,7 +461,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     emoji: "🎧",
     voice: "gemini:Leda",
     avatarUrl: "/characters/dialog-3d/alya-night.jpg",
-    introVideoUrl: `${INTRO_VIDEO_CDN}/alya-night.mp4`,
+    introVideoUrl: `${INTRO_VIDEO_CDN}/alya-night.mp4?v=lipsync2`,
     visualSignature:
       "Cozy indie stylized 3D miniature young woman 20s, shoulder-length dark hair with tiny hair clip, soft lavender knit sweater, warm bedroom lamp glow",
     personality: "Intim, hangat, membuat penonton merasa sedang ditemani sahabat yang paham perasaannya",
@@ -479,7 +479,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     emoji: "☕",
     voice: "gemini:Aoede",
     avatarUrl: "/characters/dialog-3d/nisa-chill.jpg",
-    introVideoUrl: `${INTRO_VIDEO_CDN}/nisa-chill.mp4`,
+    introVideoUrl: `${INTRO_VIDEO_CDN}/nisa-chill.mp4?v=lipsync2`,
     visualSignature:
       "Cozy indie stylized 3D miniature young woman 20s, relaxed sage-green hijab, oversized round glasses, warm charcoal cardigan, friendly thoughtful expression",
     personality: "Ramah, realistis, pas untuk dialog relatable soal jualan, keuangan, dan rutinitas harian",
@@ -498,7 +498,7 @@ export const STARTER_CHARACTERS: StarterCharacterPreset[] = [
     emoji: "✨",
     voice: "gemini:Orus",
     avatarUrl: "/characters/dialog-3d/ruang-iman-mascot.jpg",
-    introVideoUrl: `${INTRO_VIDEO_CDN}/ruang-iman-mascot.mp4`,
+    introVideoUrl: `${INTRO_VIDEO_CDN}/ruang-iman-mascot.mp4?v=lipsync2`,
     visualSignature:
       "Cozy indie low-poly faceted 3D clay miniature mascot inspired by Ruang Iman emblem: warm luminous matte gold sunburst-rays body with midnight-navy circular ring and tiny golden cross forehead crest, cute dark blocky vertical eyes, friendly open talking mouth, two stubby golden 3D arms (one holding a miniature open white-and-gold scripture book, one gesturing warmly while speaking), and two stubby low-poly feet standing on a warm wooden desk at night with navy bokeh lights",
     personality:

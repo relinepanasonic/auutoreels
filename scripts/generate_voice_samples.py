@@ -9,8 +9,7 @@ import time
 import urllib.request
 
 UNIFORM_INTRO_SCRIPT = (
-    "Halo, salam kenal! Aku siap menemani konten harianmu dengan gaya santai, jelas, "
-    "dan bikin penonton betah nonton sampai habis."
+    "Halo, salam kenal! Aku siap menemani konten harianmu biar makin seru."
 )
 
 VOICE_SPECS = [
@@ -65,7 +64,7 @@ VOICE_SPECS = [
     (
         "lumen",
         "Orus",
-        "Halo sahabat Ruang Iman, aku Lumen! Di meja ini aku siap menemani obrolan hangat, belajar firman, dan menguatkan hatimu setiap hari.",
+        "Halo sahabat Ruang Iman, aku Lumen! Aku siap menemani obrolan hangatmu setiap hari.",
         "Berbicara sebagai maskot sahabat iman pria muda Indonesia asli Jakarta yang sangat hangat, ceria, tulus, ramah, dan membawa damai di hati. Logat Bahasa Indonesia lokal 100% asli. Sama sekali bukan aksen bule atau Inggris, bukan logat Melayu.",
     ),
 ]

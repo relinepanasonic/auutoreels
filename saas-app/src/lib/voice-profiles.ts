@@ -27,10 +27,10 @@ export interface IndonesianVoiceProfile {
 }
 
 export const UNIFORM_CHARACTER_INTRO_SCRIPT =
-  "Halo, salam kenal! Aku siap menemani konten harianmu dengan gaya santai, jelas, dan bikin penonton betah nonton sampai habis.";
+  "Halo, salam kenal! Aku siap menemani konten harianmu biar makin seru.";
 
 export const LUMEN_INTRO_SCRIPT =
-  "Halo sahabat Ruang Iman, aku Lumen! Di meja ini aku siap menemani obrolan hangat, belajar firman, dan menguatkan hatimu setiap hari.";
+  "Halo sahabat Ruang Iman, aku Lumen! Aku siap menemani obrolan hangatmu setiap hari.";
 
 export const INDONESIAN_VOICE_PROFILES: IndonesianVoiceProfile[] = [
   // === 4 SUARA PRIA INDONESIA LOKAL (JAKARTA) ===
