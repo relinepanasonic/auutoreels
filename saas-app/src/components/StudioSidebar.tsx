@@ -96,7 +96,7 @@ export function StudioSidebar({
     },
     {
       id: "characters",
-      label: "3. Karakter",
+      label: "3. Character & Style",
       icon: Users,
       badge: charCount > 0 ? String(charCount) : undefined,
       badgeCls: "bg-purple-500/15 text-purple-300",

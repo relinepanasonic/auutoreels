@@ -26,6 +26,12 @@ export interface IndonesianVoiceProfile {
   geminiStylePrompt: string;
 }
 
+export const UNIFORM_CHARACTER_INTRO_SCRIPT =
+  "Halo, salam kenal! Aku siap menemani konten harianmu dengan gaya santai, jelas, dan bikin penonton betah nonton sampai habis.";
+
+export const LUMEN_INTRO_SCRIPT =
+  "Halo sahabat Ruang Iman, aku Lumen! Di meja ini aku siap menemani obrolan hangat, belajar firman, dan menguatkan hatimu setiap hari.";
+
 export const INDONESIAN_VOICE_PROFILES: IndonesianVoiceProfile[] = [
   // === 4 SUARA PRIA INDONESIA LOKAL (JAKARTA) ===
   {
@@ -40,8 +46,7 @@ export const INDONESIAN_VOICE_PROFILES: IndonesianVoiceProfile[] = [
     edgePitch: "+4Hz",
     edgeRate: "+8%",
     sampleUrl: "/voices/puck.mp3",
-    sampleLine:
-      "Halo semuanya! Yuk kita bedah strategi konten dan bisnis yang beneran jalan di Indonesia, santai tapi ngena banget.",
+    sampleLine: UNIFORM_CHARACTER_INTRO_SCRIPT,
     geminiStylePrompt:
       "Berbicara sebagai konten kreator pria Indonesia asli Jakarta usia 26 tahun. Logat Bahasa Indonesia lokal yang 100% asli, ramah, ceria, santai, ekspresif seperti YouTuber edukasi bisnis Indonesia. Sama sekali bukan aksen bule atau Inggris, bukan logat Melayu, dan bukan suara robot.",
   },
@@ -57,8 +62,7 @@ export const INDONESIAN_VOICE_PROFILES: IndonesianVoiceProfile[] = [
     edgePitch: "-8Hz",
     edgeRate: "+0%",
     sampleUrl: "/voices/charon.mp3",
-    sampleLine:
-      "Selamat datang. Dalam membangun merek yang dipercaya pembeli, konsistensi dan kejujuran jauh lebih kuat dari sekadar viral sesaat.",
+    sampleLine: UNIFORM_CHARACTER_INTRO_SCRIPT,
     geminiStylePrompt:
       "Berbicara sebagai mentor bisnis dan profesor pria Indonesia asli Jakarta usia 38 tahun dengan suara bariton dalam, tenang, berwibawa, dan meyakinkan. Logat Bahasa Indonesia lokal yang 100% asli dan jernih. Sama sekali bukan aksen bule atau Inggris, bukan logat Melayu.",
   },
@@ -74,8 +78,7 @@ export const INDONESIAN_VOICE_PROFILES: IndonesianVoiceProfile[] = [
     edgePitch: "-3Hz",
     edgeRate: "+12%",
     sampleUrl: "/voices/fenrir.mp3",
-    sampleLine:
-      "Tahukah kamu? Di balik perang merek besar yang kita lihat tiap hari, ada satu keputusan nekat yang mengubah segalanya.",
+    sampleLine: UNIFORM_CHARACTER_INTRO_SCRIPT,
     geminiStylePrompt:
       "Berbicara sebagai narator storytelling pria Indonesia asli Jakarta yang tegas, dramatis, cepat, dan bikin penasaran seperti channel sejarah bisnis viral Indonesia. Logat Bahasa Indonesia lokal 100% asli. Sama sekali bukan aksen bule atau Inggris, bukan logat Melayu.",
   },
@@ -91,8 +94,7 @@ export const INDONESIAN_VOICE_PROFILES: IndonesianVoiceProfile[] = [
     edgePitch: "+0Hz",
     edgeRate: "+2%",
     sampleUrl: "/voices/orus.mp3",
-    sampleLine:
-      "Eh, duduk sebentar yuk. Kadang di tengah hari yang melelahkan, kita cuma butuh satu obrolan hangat biar hati lebih tenang.",
+    sampleLine: UNIFORM_CHARACTER_INTRO_SCRIPT,
     geminiStylePrompt:
       "Berbicara sebagai sahabat pria Indonesia asli Jakarta yang hangat, lembut, santai, dan menenangkan seperti obrolan akrab di meja belajar malam hari. Logat Bahasa Indonesia lokal 100% asli dan tulus. Sama sekali bukan aksen bule atau Inggris, bukan logat Melayu.",
   },
@@ -110,8 +112,7 @@ export const INDONESIAN_VOICE_PROFILES: IndonesianVoiceProfile[] = [
     edgePitch: "+3Hz",
     edgeRate: "+6%",
     sampleUrl: "/voices/aoede.mp3",
-    sampleLine:
-      "Hai semuanya! Hari ini aku mau kasih lihat cara paling simpel biar konten harianmu makin rapi dan bikin orang betah nonton.",
+    sampleLine: UNIFORM_CHARACTER_INTRO_SCRIPT,
     geminiStylePrompt:
       "Berbicara sebagai konten kreator wanita Indonesia asli Jakarta usia 25 tahun. Logat Bahasa Indonesia lokal yang 100% asli, ramah, natural, santai dan meyakinkan seperti review jujur di Instagram Indonesia. Sama sekali bukan aksen bule atau Inggris, bukan logat Melayu.",
   },
@@ -127,8 +128,7 @@ export const INDONESIAN_VOICE_PROFILES: IndonesianVoiceProfile[] = [
     edgePitch: "-4Hz",
     edgeRate: "+4%",
     sampleUrl: "/voices/kore.mp3",
-    sampleLine:
-      "Halo, saya Clara. Mari kita lihat data sebenarnya di balik keputusan pembeli sebelum kamu mengeluarkan budget iklan lebih besar.",
+    sampleLine: UNIFORM_CHARACTER_INTRO_SCRIPT,
     geminiStylePrompt:
       "Berbicara sebagai konsultan brand dan presenter berita wanita Indonesia asli Jakarta usia 30 tahun. Suara elegan, tegas, cerdas, dan terpercaya dengan logat Bahasa Indonesia lokal 100% asli. Sama sekali bukan aksen bule atau Inggris, bukan logat Melayu.",
   },
@@ -144,8 +144,7 @@ export const INDONESIAN_VOICE_PROFILES: IndonesianVoiceProfile[] = [
     edgePitch: "-2Hz",
     edgeRate: "-2%",
     sampleUrl: "/voices/leda.mp3",
-    sampleLine:
-      "Tarik napas pelan ya. Tidak semua hal harus selesai hari ini, yang penting kamu tetap melangkah dengan hati yang damai.",
+    sampleLine: UNIFORM_CHARACTER_INTRO_SCRIPT,
     geminiStylePrompt:
       "Berbicara sebagai pendongeng wanita Indonesia asli Jakarta yang lembut, tulus, empatik, dan menenangkan hati. Logat Bahasa Indonesia lokal 100% asli, intonasi halus dan hangat. Sama sekali bukan aksen bule atau Inggris, bukan logat Melayu.",
   },
@@ -161,8 +160,7 @@ export const INDONESIAN_VOICE_PROFILES: IndonesianVoiceProfile[] = [
     edgePitch: "+6Hz",
     edgeRate: "+12%",
     sampleUrl: "/voices/zephyr.mp3",
-    sampleLine:
-      "Tunggu dulu, jangan di-scroll! Ternyata ada satu rahasia tren tahun ini yang bikin penjualan naik tiga kali lipat!",
+    sampleLine: UNIFORM_CHARACTER_INTRO_SCRIPT,
     geminiStylePrompt:
       "Berbicara sebagai kreator TikTok dan Reels wanita Indonesia asli Jakarta usia 23 tahun yang enerjik, antusias, cepat, dan ekspresif. Logat Bahasa Indonesia lokal 100% asli. Sama sekali bukan aksen bule atau Inggris, bukan logat Melayu.",
   },

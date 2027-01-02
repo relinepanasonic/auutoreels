@@ -392,7 +392,7 @@ export function CommandCenterView({
   const quickNav = [
     { label: "1. Setup", icon: SlidersHorizontal, target: "brand" as NavPage },
     { label: "2. Ide & Berita", icon: Lightbulb, target: "ideas" as NavPage },
-    { label: "3. Karakter", icon: Users, target: "characters" as NavPage },
+    { label: "3. Character & Style", icon: Users, target: "characters" as NavPage },
     { label: "4. Content Plan", icon: FileSpreadsheet, target: "plan" as NavPage },
     { label: "5. Produksi", icon: Clapperboard, target: "execute" as NavPage },
   ];

@@ -37,3 +37,42 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(148, 163, 184, 0.32);
 }
+
+/* Video-style character introduction animations */
+@keyframes charTalkMotion {
+  0% {
+    transform: scale(1.04) translateY(0px) rotate(0deg);
+  }
+  22% {
+    transform: scale(1.075) translateY(-3px) rotate(-0.7deg);
+  }
+  48% {
+    transform: scale(1.055) translateY(1px) rotate(0.6deg);
+  }
+  74% {
+    transform: scale(1.08) translateY(-2.5px) rotate(-0.4deg);
+  }
+  100% {
+    transform: scale(1.04) translateY(0px) rotate(0deg);
+  }
+}
+
+@keyframes eqBarBounce {
+  0%,
+  100% {
+    transform: scaleY(0.28);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-char-talk {
+  animation: charTalkMotion 2.4s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-eq-bar {
+  transform-origin: bottom;
+  animation: eqBarBounce 0.55s ease-in-out infinite;
+}

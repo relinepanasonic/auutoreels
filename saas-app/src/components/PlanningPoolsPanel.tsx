@@ -1605,20 +1605,36 @@ export function PlanningPoolsPanel({
                           onChange={(e) => handleChangeCharVoice(ch.id, e.target.value)}
                           className="w-full bg-transparent text-[11px] font-medium text-white outline-none cursor-pointer"
                         >
-                          <optgroup label="Suara Pria (Google Gemini • Indonesia Lokal)" className="bg-slate-900">
-                            {INDONESIAN_VOICE_PROFILES.filter((v) => v.gender === "man").map((v) => (
+                          {ch.gender === "man" ? (
+                            INDONESIAN_VOICE_PROFILES.filter((v) => v.gender === "man").map((v) => (
                               <option key={v.id} value={v.id} className="bg-slate-900 text-white">
                                 {v.label}
                               </option>
-                            ))}
-                          </optgroup>
-                          <optgroup label="Suara Wanita (Google Gemini • Indonesia Lokal)" className="bg-slate-900">
-                            {INDONESIAN_VOICE_PROFILES.filter((v) => v.gender === "woman").map((v) => (
+                            ))
+                          ) : ch.gender === "woman" ? (
+                            INDONESIAN_VOICE_PROFILES.filter((v) => v.gender === "woman").map((v) => (
                               <option key={v.id} value={v.id} className="bg-slate-900 text-white">
                                 {v.label}
                               </option>
-                            ))}
-                          </optgroup>
+                            ))
+                          ) : (
+                            <>
+                              <optgroup label="Suara Pria (Google Gemini • Indonesia Lokal)" className="bg-slate-900">
+                                {INDONESIAN_VOICE_PROFILES.filter((v) => v.gender === "man").map((v) => (
+                                  <option key={v.id} value={v.id} className="bg-slate-900 text-white">
+                                    {v.label}
+                                  </option>
+                                ))}
+                              </optgroup>
+                              <optgroup label="Suara Wanita (Google Gemini • Indonesia Lokal)" className="bg-slate-900">
+                                {INDONESIAN_VOICE_PROFILES.filter((v) => v.gender === "woman").map((v) => (
+                                  <option key={v.id} value={v.id} className="bg-slate-900 text-white">
+                                    {v.label}
+                                  </option>
+                                ))}
+                              </optgroup>
+                            </>
+                          )}
                         </select>
                       </div>
 

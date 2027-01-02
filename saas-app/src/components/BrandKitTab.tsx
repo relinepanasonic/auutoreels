@@ -51,15 +51,21 @@ import {
 
 export function BrandKitTab({
   client,
+  sectionMode = "all",
+  characterSlot,
   onNavigate,
   onSaved,
   onToast,
 }: {
   client: ClientRow;
+  sectionMode?: "all" | "setup" | "character-style";
+  characterSlot?: React.ReactNode;
   onNavigate?: (page: NavPage) => void;
   onSaved: () => void;
   onToast: (msg: string) => void;
 }) {
+  const showSetupSections = sectionMode === "all" || sectionMode === "setup";
+  const showCreativeSections = sectionMode === "all" || sectionMode === "character-style";
   const bk = client.brand_kit || {};
   const [name, setName] = useState(client.name);
   const [handle, setHandle] = useState(client.handle);
@@ -139,16 +145,20 @@ export function BrandKitTab({
     goal: false,
     pkg: false,
     brand: false,
-    character: false,
+    character: sectionMode === "character-style",
     style: false,
   });
 
   const allExpanded =
-    openCards.goal &&
-    openCards.pkg &&
-    openCards.brand &&
-    openCards.character &&
-    openCards.style;
+    sectionMode === "setup"
+      ? openCards.goal && openCards.pkg
+      : sectionMode === "character-style"
+      ? openCards.brand && openCards.character && openCards.style
+      : openCards.goal &&
+        openCards.pkg &&
+        openCards.brand &&
+        openCards.character &&
+        openCards.style;
   function toggleCard(key: keyof typeof openCards) {
     setOpenCards((prev) => ({ ...prev, [key]: !prev[key] }));
   }
@@ -241,7 +251,7 @@ export function BrandKitTab({
         styleNotes: styleNotes.trim(),
         growthGoal: liveGoal,
         contentPackage: liveContentPackage,
-        characterPool: poolCharacters,
+        characterPool: characterSlot ? client.brand_kit?.characterPool || poolCharacters : poolCharacters,
         consistentCharacter: {
           enabled: charEnabled,
           name: characters[0]?.name?.trim() || "",
@@ -332,6 +342,7 @@ export function BrandKitTab({
       </div>
 
       {/* CARD 2: GOALS */}
+      {showSetupSections && (
       <section className="overflow-hidden rounded-xl border border-white/[0.07] bg-[#0C1220]">
         <button
           type="button"
@@ -514,8 +525,10 @@ export function BrandKitTab({
         </div>
         )}
       </section>
+      )}
 
       {/* CARD 3: PACKAGE */}
+      {showSetupSections && (
       <section className="overflow-hidden rounded-xl border border-white/[0.07] bg-[#0C1220]">
         <button
           type="button"
@@ -648,8 +661,10 @@ export function BrandKitTab({
         </div>
         )}
       </section>
+      )}
 
-      {/* CARD 4: BRAND ID */}
+      {/* CARD: BRAND ID */}
+      {showCreativeSections && (
       <section className="overflow-hidden rounded-xl border border-white/[0.07] bg-[#0C1220]">
         <button
           type="button"
@@ -659,7 +674,7 @@ export function BrandKitTab({
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-[13px] font-semibold text-white">
               <Palette className="h-4 w-4 text-amber-400" />
-              4. Brand ID
+              {sectionMode === "character-style" ? "1. Brand ID" : "4. Brand ID"}
             </div>
             <p className="mt-0.5 text-[11px] text-slate-400">
               Nama brand, handle, niche, pilar konten, warna 60-30-10, suara &amp; CTA penutup.
@@ -858,8 +873,10 @@ export function BrandKitTab({
         </div>
         )}
       </section>
+      )}
 
-      {/* CARD 5: CHARACTER */}
+      {/* CARD: CHARACTER */}
+      {showCreativeSections && (
       <section className="overflow-hidden rounded-xl border border-white/[0.07] bg-[#0C1220]">
         <button
           type="button"
@@ -869,7 +886,7 @@ export function BrandKitTab({
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-[13px] font-semibold text-white">
               <UserCheck className="h-4 w-4 text-violet-400" />
-              5. Character
+              {sectionMode === "character-style" ? "2. Character" : "5. Character"}
             </div>
             <p className="mt-0.5 text-[11px] text-slate-400">
               Karakter utama, multi-cast pool, arahan gaya karakter &amp; Character Board 3-Sudut.
@@ -893,79 +910,85 @@ export function BrandKitTab({
 
         {openCards.character && (
         <div className="space-y-4 border-t border-white/[0.06] p-5">
-          {/* Active Character Pool Summary + Direct Jump to Menu 3. Karakter */}
-          <div className="rounded-xl border border-white/[0.07] bg-slate-950/60 p-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div className="text-xs font-semibold text-white">
-                  Pool Karakter Akun ({activePoolChars.length} aktif dari {poolCharacters.length})
+          {characterSlot ? (
+            characterSlot
+          ) : (
+            <>
+              {/* Active Character Pool Summary + Direct Jump */}
+              <div className="rounded-xl border border-white/[0.07] bg-slate-950/60 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <div className="text-xs font-semibold text-white">
+                      Pool Karakter Akun ({activePoolChars.length} aktif dari {poolCharacters.length})
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-slate-400">
+                      Pilih Karakter Utama, aktifkan multi-cast, random figuran &amp; dengar sample intro 5 detik.
+                    </p>
+                  </div>
+                  {onNavigate && (
+                    <button
+                      type="button"
+                      onClick={() => onNavigate("characters")}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-violet-500/30 bg-violet-500/15 px-3 py-1.5 text-[11px] font-semibold text-violet-200 transition hover:bg-violet-500/25"
+                    >
+                      Kelola Pool &amp; Intro 5s
+                      <ArrowRight className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </div>
-                <p className="mt-0.5 text-[11px] text-slate-400">
-                  Pilih Karakter Utama, aktifkan multi-cast, random figuran &amp; dengar sample intro 5 detik.
-                </p>
-              </div>
-              {onNavigate && (
-                <button
-                  type="button"
-                  onClick={() => onNavigate("characters")}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-violet-500/30 bg-violet-500/15 px-3 py-1.5 text-[11px] font-semibold text-violet-200 transition hover:bg-violet-500/25"
-                >
-                  Kelola Pool &amp; Intro 5s
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
 
-            {poolCharacters.length > 0 ? (
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                {poolCharacters.map((ch) => (
-                  <span
-                    key={ch.id}
-                    className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-medium ${
-                      ch.isMain
-                        ? "border-amber-400/40 bg-amber-500/10 text-amber-200"
-                        : ch.active
-                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
-                        : "border-white/[0.06] bg-white/[0.02] text-slate-500"
-                    }`}
-                  >
-                    {ch.avatarUrl ? (
-                      <img
-                        src={ch.avatarUrl}
-                        alt={ch.name}
-                        className="h-5 w-5 rounded-md object-cover"
-                      />
-                    ) : (
-                      <span>{ch.emoji}</span>
+                {poolCharacters.length > 0 ? (
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    {poolCharacters.map((ch) => (
+                      <span
+                        key={ch.id}
+                        className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-medium ${
+                          ch.isMain
+                            ? "border-amber-400/40 bg-amber-500/10 text-amber-200"
+                            : ch.active
+                            ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
+                            : "border-white/[0.06] bg-white/[0.02] text-slate-500"
+                        }`}
+                      >
+                        {ch.avatarUrl ? (
+                          <img
+                            src={ch.avatarUrl}
+                            alt={ch.name}
+                            className="h-5 w-5 rounded-md object-cover"
+                          />
+                        ) : (
+                          <span>{ch.emoji}</span>
+                        )}
+                        <span>{ch.name}</span>
+                        {ch.isMain && <Star className="h-3 w-3 fill-amber-400 text-amber-400" />}
+                      </span>
+                    ))}
+                    {allowRandomFiguran && (
+                      <span className="inline-flex items-center gap-1 rounded-lg border border-sky-500/25 bg-sky-500/10 px-2.5 py-1 text-[11px] font-medium text-sky-300">
+                        <Shuffle className="h-3 w-3" />
+                        Random Figuran ON
+                      </span>
                     )}
-                    <span>{ch.name}</span>
-                    {ch.isMain && <Star className="h-3 w-3 fill-amber-400 text-amber-400" />}
-                  </span>
-                ))}
-                {allowRandomFiguran && (
-                  <span className="inline-flex items-center gap-1 rounded-lg border border-sky-500/25 bg-sky-500/10 px-2.5 py-1 text-[11px] font-medium text-sky-300">
-                    <Shuffle className="h-3 w-3" />
-                    Random Figuran ON
-                  </span>
+                  </div>
+                ) : (
+                  <div className="mt-3 rounded-lg border border-dashed border-white/[0.08] px-3 py-2.5 text-[11px] text-slate-400">
+                    Belum ada karakter di Pool. Pilih langsung dari <strong className="text-slate-200">Katalog Karakter di bawah</strong> (2 Pria &amp; 2 Wanita per style).
+                  </div>
                 )}
               </div>
-            ) : (
-              <div className="mt-3 rounded-lg border border-dashed border-white/[0.08] px-3 py-2.5 text-[11px] text-slate-400">
-                Belum ada karakter di Pool. Pilih langsung dari <strong className="text-slate-200">Katalog Karakter di bawah</strong> (2 Pria &amp; 2 Wanita per style).
-              </div>
-            )}
-          </div>
 
-          {/* 28 Starter Characters Gallery (4 per Style: 2 Men + 2 Women + Workspace Exclusives) */}
-          <StarterCharacterGallery
-            clientSlug={client.client_slug}
-            currentPool={poolCharacters}
-            activeStylePreset={stylePreset}
-            activeStyleCategory={styleCategory}
-            onUpdatePool={handleUpdateStarterPool}
-            onToast={onToast}
-            compact
-          />
+              {/* 28 Starter Characters Gallery (4 per Style: 2 Men + 2 Women + Workspace Exclusives) */}
+              <StarterCharacterGallery
+                clientSlug={client.client_slug}
+                currentPool={poolCharacters}
+                activeStylePreset={stylePreset}
+                activeStyleCategory={styleCategory}
+                onUpdatePool={handleUpdateStarterPool}
+                onToast={onToast}
+                compact
+              />
+            </>
+          )}
 
           {/* Character & Story Direction Notes */}
           <div>
@@ -996,8 +1019,10 @@ export function BrandKitTab({
         </div>
         )}
       </section>
+      )}
 
-      {/* CARD 6: VIDEO STYLE */}
+      {/* CARD: VIDEO STYLE */}
+      {showCreativeSections && (
       <section className="overflow-hidden rounded-xl border border-white/[0.07] bg-[#0C1220]">
         <button
           type="button"
@@ -1007,7 +1032,7 @@ export function BrandKitTab({
           <div className="min-w-0">
             <div className="flex items-center gap-2 text-[13px] font-semibold text-white">
               <Sparkles className="h-4 w-4 text-amber-400" />
-              6. Video Style
+              {sectionMode === "character-style" ? "3. Video Style" : "6. Video Style"}
             </div>
             <p className="mt-0.5 text-[11px] text-slate-400">
               Pilih konsep video: <strong className="text-slate-200">Motion Graphic</strong>, <strong className="text-slate-200">Cartoon Conversation</strong>, atau <strong className="text-slate-200">Human AI</strong>.
@@ -1292,6 +1317,7 @@ export function BrandKitTab({
         </div>
         )}
       </section>
+      )}
 
       {/* Always-visible Save Bar so you can save after editing any card */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/25 bg-[#0C1220] px-4 py-3">
@@ -1304,7 +1330,11 @@ export function BrandKitTab({
           className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 disabled:opacity-50"
         >
           <Save className="h-3.5 w-3.5" />
-          {saving ? "Menyimpan..." : "Simpan Pengaturan Akun"}
+          {saving
+            ? "Menyimpan..."
+            : sectionMode === "character-style"
+            ? "Simpan Brand ID & Style"
+            : "Simpan Pengaturan Akun"}
         </button>
       </div>
     </form>

@@ -89,7 +89,7 @@ async function fetchPrebuiltGeminiSample(sampleKey: string): Promise<ArrayBuffer
   try {
     const cdnUrl = `${sbUrl}/storage/v1/object/public/reels-videos/voices/${sampleKey}.mp3`;
     const res = await fetch(cdnUrl, {
-      cache: "force-cache",
+      cache: "no-store",
       signal: AbortSignal.timeout(6_000),
     });
     if (res.ok) {
@@ -135,7 +135,9 @@ async function handleVoiceRequest(params: {
     profile.sampleLine ||
     "Halo, salam kenal! Aku siap bantu konten harianmu jadi makin viral.";
   const sampleKey =
-    params.slug === "ruang-iman-mascot" ? "lumen" : profile.geminiVoice.toLowerCase();
+    params.slug === "ruang-iman-mascot" && profile.geminiVoice === "Orus"
+      ? "lumen"
+      : profile.geminiVoice.toLowerCase();
 
   // 1. Live Google Gemini 3.8 Flash TTS (when FAL_KEY is available in Vercel env)
   const falKey = (process.env.FAL_KEY || "").trim();

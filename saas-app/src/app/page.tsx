@@ -30,15 +30,15 @@ const PAGE_META: Record<NavPage, { title: string; subtitle: string }> = {
   },
   brand: {
     title: "1. Setup Akun",
-    subtitle: "Hubungkan IG, target, paket bulanan, gaya video & warna brand",
+    subtitle: "Accounts & Platform, Goals, dan Paket Konten Bulanan",
   },
   ideas: {
     title: "2. Ide & Berita",
     subtitle: "Pool Niche Viral Dunia + Brief Akun + Riset Berita Indonesia ber-skor",
   },
   characters: {
-    title: "3. Karakter",
-    subtitle: "Karakter Utama, Multi-Karakter, Random Figuran & Sample Intro 5 Detik",
+    title: "3. Character & Style",
+    subtitle: "1. Brand ID · 2. Character (Suara & Pool) · 3. Video Style",
   },
   plan: {
     title: "4. Content Plan",
@@ -361,7 +361,7 @@ export default function ReelsStudioApp() {
             />
           )}
 
-          {/* 1. SETUP AKUN: 1. Accounts & Platform -> 2. Goals -> 3. Package -> 4. Brand ID -> 5. Character -> 6. Video Style */}
+          {/* 1. SETUP AKUN: 1. Accounts & Platform -> 2. Goals -> 3. Package */}
           {activePage === "brand" && activeClient && (
             <div className="space-y-3">
               {/* 1. Accounts & Platform */}
@@ -372,10 +372,11 @@ export default function ReelsStudioApp() {
                 onToast={setToast}
               />
 
-              {/* 2. Goals -> 3. Package -> 4. Brand ID -> 5. Character -> 6. Video Style */}
+              {/* 2. Goals -> 3. Package */}
               <BrandKitTab
-                key={`brand-${activeClient.id}`}
+                key={`setup-${activeClient.id}`}
                 client={activeClient}
+                sectionMode="setup"
                 onNavigate={setActivePage}
                 onSaved={() => loadData(selectedWorkspace)}
                 onToast={setToast}
@@ -404,24 +405,34 @@ export default function ReelsStudioApp() {
             />
           )}
 
-          {/* 3. KARAKTER (DEDICATED: MULTI-CHARACTER + MAIN CHARACTER + RANDOM FIGURAN + 5s INTRO) */}
+          {/* 3. CHARACTER & STYLE: 1. Brand ID -> 2. Character -> 3. Video Style */}
           {activePage === "characters" && activeClient && (
-            <PlanningPoolsPanel
-              key={`chars-${activeClient.id}`}
+            <BrandKitTab
+              key={`charstyle-${activeClient.id}`}
               client={activeClient}
-              activeView="characters"
+              sectionMode="character-style"
               onNavigate={setActivePage}
-              onClientUpdated={() => loadData(selectedWorkspace)}
-              onWorkspaceCreated={(newId) => {
-                setSelectedWorkspace(newId);
-                loadData(newId);
-              }}
+              onSaved={() => loadData(selectedWorkspace)}
               onToast={setToast}
-              onEpisodesDrafted={() => {
-                loadData(selectedWorkspace);
-                setExecuteSubTab("queue");
-                setActivePage("execute");
-              }}
+              characterSlot={
+                <PlanningPoolsPanel
+                  key={`chars-${activeClient.id}`}
+                  client={activeClient}
+                  activeView="characters"
+                  onNavigate={setActivePage}
+                  onClientUpdated={() => loadData(selectedWorkspace)}
+                  onWorkspaceCreated={(newId) => {
+                    setSelectedWorkspace(newId);
+                    loadData(newId);
+                  }}
+                  onToast={setToast}
+                  onEpisodesDrafted={() => {
+                    loadData(selectedWorkspace);
+                    setExecuteSubTab("queue");
+                    setActivePage("execute");
+                  }}
+                />
+              }
             />
           )}
 

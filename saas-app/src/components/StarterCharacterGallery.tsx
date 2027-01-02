@@ -10,7 +10,12 @@ import {
   starterToPlanningCharacter,
 } from "@/lib/starter-characters";
 import { PlanningCharacter } from "@/lib/studio-types";
-import { INDONESIAN_VOICE_PROFILES, resolveVoiceProfile } from "@/lib/voice-profiles";
+import {
+  INDONESIAN_VOICE_PROFILES,
+  LUMEN_INTRO_SCRIPT,
+  UNIFORM_CHARACTER_INTRO_SCRIPT,
+  resolveVoiceProfile,
+} from "@/lib/voice-profiles";
 
 function resolveInitialStyle(stylePreset?: string, styleCategory?: string): StarterStyleId {
   if (styleCategory === "human-ai" || stylePreset?.startsWith("massive-ecommerce-")) {
@@ -43,13 +48,29 @@ export function StarterCharacterGallery({
   const [genderFilter, setGenderFilter] = useState<"all" | "man" | "woman" | "icon">("all");
   const [playingId, setPlayingId] = useState<string | null>(null);
   const [progress, setProgress] = useState<number>(0);
+  const [elapsedSec, setElapsedSec] = useState<number>(0);
+  const [totalSec, setTotalSec] = useState<number>(6);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [voiceOverrides, setVoiceOverrides] = useState<Record<string, string>>({});
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  function getAllowedVoicesForPreset(preset: StarterCharacterPreset) {
+    if (preset.gender === "man") {
+      return INDONESIAN_VOICE_PROFILES.filter((v) => v.gender === "man");
+    }
+    if (preset.gender === "woman") {
+      return INDONESIAN_VOICE_PROFILES.filter((v) => v.gender === "woman");
+    }
+    return INDONESIAN_VOICE_PROFILES;
+  }
+
   function getSelectedVoice(preset: StarterCharacterPreset, poolEntry?: PlanningCharacter): string {
-    return voiceOverrides[preset.id] || poolEntry?.voice || preset.voice;
+    const raw = voiceOverrides[preset.id] || poolEntry?.voice || preset.voice;
+    const allowed = getAllowedVoicesForPreset(preset);
+    const resolved = resolveVoiceProfile(raw);
+    if (allowed.some((v) => v.id === resolved.id)) return resolved.id;
+    return allowed[0]?.id || resolved.id;
   }
 
   async function handleSelectVoice(
@@ -64,6 +85,10 @@ export function StarterCharacterGallery({
       );
       const vp = resolveVoiceProfile(newVoice);
       await onUpdatePool(next, `🎙️ Suara "${preset.name}" diubah ke ${vp.label}`);
+    }
+    // If this card is currently playing intro, immediately audition the newly picked voice!
+    if (playingId === preset.id) {
+      handlePlayIntro(preset, newVoice, true);
     }
   }
 
@@ -106,16 +131,27 @@ export function StarterCharacterGallery({
     }
     setPlayingId(null);
     setProgress(0);
+    setElapsedSec(0);
   }
 
-  async function handlePlayIntro(preset: StarterCharacterPreset, selectedVoice: string) {
-    if (playingId === preset.id) {
+  async function handlePlayIntro(
+    preset: StarterCharacterPreset,
+    selectedVoice: string,
+    forceRestart = false
+  ) {
+    if (playingId === preset.id && !forceRestart) {
       stopAudio();
       return;
     }
     stopAudio();
     setPlayingId(preset.id);
-    setProgress(8);
+    setProgress(4);
+    setElapsedSec(0);
+    const vp = resolveVoiceProfile(selectedVoice);
+    const introScript =
+      preset.slug === "ruang-iman-mascot" && vp.geminiVoice === "Orus"
+        ? LUMEN_INTRO_SCRIPT
+        : UNIFORM_CHARACTER_INTRO_SCRIPT;
     try {
       const res = await fetch("/api/planning/character-intro", {
         method: "POST",
@@ -124,7 +160,7 @@ export function StarterCharacterGallery({
           name: preset.name,
           voice: selectedVoice,
           slug: preset.slug,
-          introLine: preset.introLine,
+          introLine: introScript,
         }),
       });
       if (!res.ok) {
@@ -136,6 +172,11 @@ export function StarterCharacterGallery({
       const url = URL.createObjectURL(blob);
       const audio = new Audio(url);
       audioRef.current = audio;
+      audio.onloadedmetadata = () => {
+        if (audio.duration && Number.isFinite(audio.duration)) {
+          setTotalSec(Math.max(4, Math.round(audio.duration)));
+        }
+      };
       audio.onended = () => {
         URL.revokeObjectURL(url);
         stopAudio();
@@ -146,9 +187,11 @@ export function StarterCharacterGallery({
       };
       timerRef.current = setInterval(() => {
         if (audio.duration && Number.isFinite(audio.duration)) {
+          setElapsedSec(Math.floor(audio.currentTime));
+          setTotalSec(Math.max(4, Math.round(audio.duration)));
           setProgress(Math.min(100, Math.round((audio.currentTime / audio.duration) * 100)));
         }
-      }, 120);
+      }, 90);
       await audio.play();
     } catch {
       stopAudio();
@@ -351,30 +394,49 @@ export function StarterCharacterGallery({
                   : "border-white/[0.07] bg-[#0C1220] hover:border-white/[0.15]"
               }`}
             >
-              {/* Portrait Image */}
-              <div className="relative aspect-square w-full overflow-hidden bg-slate-900">
+              {/* Portrait Image — Transforms into Live Video Introduction Stage when Playing! */}
+              <div
+                className={`relative aspect-square w-full overflow-hidden bg-slate-900 ${
+                  isPlaying ? "ring-2 ring-inset ring-emerald-400/80" : ""
+                }`}
+              >
                 <img
                   src={preset.avatarUrl}
                   alt={preset.name}
                   loading="lazy"
-                  className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
-                />
-                {/* Top Left Gender / Exclusive Badge */}
-                <span
-                  className={`absolute left-2 top-2 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold backdrop-blur-md ${
-                    preset.isExclusiveMascot
-                      ? "border-amber-400/60 bg-amber-950/85 text-amber-200"
-                      : preset.gender === "man"
-                      ? "border-sky-400/40 bg-slate-950/75 text-sky-300"
-                      : "border-rose-400/40 bg-slate-950/75 text-rose-300"
+                  className={`h-full w-full object-cover transition duration-300 ${
+                    isPlaying ? "animate-char-talk brightness-105" : "group-hover:scale-[1.03]"
                   }`}
-                >
-                  {preset.isExclusiveMascot
-                    ? "✦ Eksklusif"
-                    : preset.gender === "man"
-                    ? "Pria"
-                    : "Wanita"}
-                </span>
+                />
+
+                {/* Subtle cinematic studio vignette + bottom gradient during video intro playback */}
+                {isPlaying && (
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/20 to-slate-950/30" />
+                )}
+
+                {/* Top Left Gender / Exclusive Badge OR Live Intro Video Indicator */}
+                {isPlaying ? (
+                  <span className="absolute left-2 top-2 inline-flex items-center gap-1.5 rounded-md border border-emerald-400/60 bg-slate-950/85 px-2 py-0.5 text-[10px] font-semibold text-emerald-300 backdrop-blur-md">
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping" />
+                    INTRO 0:0{Math.min(9, elapsedSec)} / 0:0{Math.min(9, totalSec)}
+                  </span>
+                ) : (
+                  <span
+                    className={`absolute left-2 top-2 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold backdrop-blur-md ${
+                      preset.isExclusiveMascot
+                        ? "border-amber-400/60 bg-amber-950/85 text-amber-200"
+                        : preset.gender === "man"
+                        ? "border-sky-400/40 bg-slate-950/75 text-sky-300"
+                        : "border-rose-400/40 bg-slate-950/75 text-rose-300"
+                    }`}
+                  >
+                    {preset.isExclusiveMascot
+                      ? "✦ Eksklusif"
+                      : preset.gender === "man"
+                      ? "Pria"
+                      : "Wanita"}
+                  </span>
+                )}
 
                 {/* Top Right Active / Main Status */}
                 {isMain ? (
@@ -389,7 +451,59 @@ export function StarterCharacterGallery({
                   </span>
                 ) : null}
 
-                {/* Bottom Overlay Play 5s Intro Button */}
+                {/* Live Video-Style Talking Subtitles + Equalizer while Playing */}
+                {isPlaying && (() => {
+                  const scriptText =
+                    preset.slug === "ruang-iman-mascot" && voiceProfile.geminiVoice === "Orus"
+                      ? LUMEN_INTRO_SCRIPT
+                      : UNIFORM_CHARACTER_INTRO_SCRIPT;
+                  const words = scriptText.split(" ");
+                  const activeWordIdx = Math.min(
+                    words.length - 1,
+                    Math.floor((progress / 100) * words.length)
+                  );
+                  const windowStart = Math.max(0, activeWordIdx - 3);
+                  const visibleChunk = words.slice(windowStart, windowStart + 9);
+
+                  return (
+                    <div className="pointer-events-none absolute inset-x-2 bottom-10 flex flex-col items-center gap-1.5">
+                      {/* Animated 6-Bar Equalizer */}
+                      <div className="flex h-3.5 items-end gap-0.5 rounded-full bg-slate-950/75 px-2 py-0.5 backdrop-blur-md">
+                        {[0, 0.12, 0.24, 0.08, 0.2, 0.15].map((delay, idx) => (
+                          <span
+                            key={idx}
+                            style={{ animationDelay: `${delay}s` }}
+                            className="animate-eq-bar h-2.5 w-0.5 rounded-full bg-emerald-400"
+                          />
+                        ))}
+                      </div>
+                      {/* Reels-Style Karaoke Floating Subtitle Pill */}
+                      <div className="max-w-full rounded-lg border border-white/15 bg-slate-950/85 px-2.5 py-1.5 text-center text-[10.5px] font-semibold leading-snug text-white shadow-lg backdrop-blur-md">
+                        {visibleChunk.map((w, i) => {
+                          const globalIdx = windowStart + i;
+                          const isCurrent = globalIdx === activeWordIdx;
+                          const isPast = globalIdx < activeWordIdx;
+                          return (
+                            <span
+                              key={globalIdx}
+                              className={
+                                isCurrent
+                                  ? "text-amber-300 font-bold"
+                                  : isPast
+                                  ? "text-white"
+                                  : "text-slate-400"
+                              }
+                            >
+                              {w}{" "}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })()}
+
+                {/* Bottom Overlay Play Video Intro Button */}
                 <button
                   type="button"
                   onClick={() => handlePlayIntro(preset, activeVoice)}
@@ -407,7 +521,7 @@ export function StarterCharacterGallery({
                   ) : (
                     <>
                       <Play className="h-2.5 w-2.5 fill-current" />
-                      Intro 5s
+                      Video Intro
                     </>
                   )}
                 </button>
@@ -441,7 +555,7 @@ export function StarterCharacterGallery({
                   </p>
                 </div>
 
-                {/* Built-in Native Indonesian Voice Selector (Google Gemini TTS) */}
+                {/* Built-in Gender-Matched Native Indonesian Voice Selector (Man -> Male Voices, Woman -> Female Voices) */}
                 <div className="flex items-center gap-1 rounded-lg border border-white/[0.07] bg-slate-950/70 px-2 py-1">
                   <Volume2 className="h-3 w-3 shrink-0 text-emerald-400" />
                   <select
@@ -450,20 +564,36 @@ export function StarterCharacterGallery({
                     onChange={(e) => handleSelectVoice(preset, e.target.value, poolEntry)}
                     className="w-full bg-transparent text-[10px] font-medium text-slate-200 outline-none cursor-pointer"
                   >
-                    <optgroup label="Suara Pria (Indonesia Lokal)" className="bg-slate-900 text-slate-200">
-                      {INDONESIAN_VOICE_PROFILES.filter((v) => v.gender === "man").map((v) => (
+                    {preset.gender === "man" ? (
+                      INDONESIAN_VOICE_PROFILES.filter((v) => v.gender === "man").map((v) => (
                         <option key={v.id} value={v.id} className="bg-slate-900 text-white">
                           {v.label}
                         </option>
-                      ))}
-                    </optgroup>
-                    <optgroup label="Suara Wanita (Indonesia Lokal)" className="bg-slate-900 text-slate-200">
-                      {INDONESIAN_VOICE_PROFILES.filter((v) => v.gender === "woman").map((v) => (
+                      ))
+                    ) : preset.gender === "woman" ? (
+                      INDONESIAN_VOICE_PROFILES.filter((v) => v.gender === "woman").map((v) => (
                         <option key={v.id} value={v.id} className="bg-slate-900 text-white">
                           {v.label}
                         </option>
-                      ))}
-                    </optgroup>
+                      ))
+                    ) : (
+                      <>
+                        <optgroup label="Suara Pria (Indonesia Lokal)" className="bg-slate-900 text-slate-200">
+                          {INDONESIAN_VOICE_PROFILES.filter((v) => v.gender === "man").map((v) => (
+                            <option key={v.id} value={v.id} className="bg-slate-900 text-white">
+                              {v.label}
+                            </option>
+                          ))}
+                        </optgroup>
+                        <optgroup label="Suara Wanita (Indonesia Lokal)" className="bg-slate-900 text-slate-200">
+                          {INDONESIAN_VOICE_PROFILES.filter((v) => v.gender === "woman").map((v) => (
+                            <option key={v.id} value={v.id} className="bg-slate-900 text-white">
+                              {v.label}
+                            </option>
+                          ))}
+                        </optgroup>
+                      </>
+                    )}
                   </select>
                 </div>
 
